@@ -750,16 +750,19 @@ impl<'a> TreeCopy<'a> {
 }
 
 /// The errors of a finished copy or move, followed by warnings about items that are done but
-/// left something behind. A job with only warnings still succeeds.
+/// left something behind. A job with only warnings still succeeds. A cancelled job has only them.
 fn finished_message(
+    cancelled: bool,
     failed_count: u32,
     last_error: Option<String>,
     warnings: Vec<String>,
 ) -> Option<String> {
-    let messages: Vec<String> = file_operation_error_from_counts(failed_count, last_error)
-        .into_iter()
-        .chain(warnings)
-        .collect();
+    let error = if cancelled {
+        None
+    } else {
+        file_operation_error_from_counts(failed_count, last_error)
+    };
+    let messages: Vec<String> = error.into_iter().chain(warnings).collect();
     (!messages.is_empty()).then(|| messages.join("\n"))
 }
 
@@ -1343,24 +1346,23 @@ fn target_stamp(path: &Path) -> std::io::Result<CopyStamp> {
     .and_then(copy_stamp_of)
 }
 
-/// The stamp of what is at the place of a copy. Fails when that is another file, or the source
-/// itself: a link that took the place of a folder on the way can lead back to it.
-fn stamp_of_copy(copy: &Path, file: &CopiedFile) -> std::io::Result<CopyStamp> {
-    #[cfg(unix)]
-    let (stamp, identity) = {
-        let metadata = current_metadata(copy)?;
-        let identity = stamp_of(metadata.clone()).identity;
-        (copy_stamp_of(metadata)?, identity)
-    };
-    #[cfg(windows)]
-    let (stamp, identity) = (copy_stamp(copy)?, source_stamp(copy)?.identity);
-    if identity == file.source.identity {
+/// The stamp of a copy, unless what is there now is the source itself: a link that took the place
+/// of a folder on the way can lead back to it.
+#[cfg(unix)]
+fn stamp_of_copy(copy: &Path, source: &SourceStamp) -> std::io::Result<CopyStamp> {
+    let metadata = current_metadata(copy)?;
+    if stamp_of(metadata.clone()).identity == source.identity {
         return Err(std::io::Error::other("its place leads to the original"));
     }
-    if file.number.is_some_and(|number| number != identity) {
-        return Err(std::io::Error::other("another file took its place"));
+    copy_stamp_of(metadata)
+}
+
+#[cfg(windows)]
+fn stamp_of_copy(copy: &Path, source: &SourceStamp) -> std::io::Result<CopyStamp> {
+    if source_stamp(copy)?.identity == source.identity {
+        return Err(std::io::Error::other("its place leads to the original"));
     }
-    Ok(stamp)
+    copy_stamp(copy)
 }
 
 struct CopiedFile {
@@ -1371,35 +1373,6 @@ struct CopiedFile {
     copy: Option<CopyStamp>,
     /// Why the drive did not confirm the copy.
     unconfirmed: Option<String>,
-    /// Device and number of the copy, on drives that never give a file another one.
-    number: Option<(u64, u64)>,
-}
-
-/// Whether a file keeps its number here as long as it exists. FAT and network drives make them up.
-#[cfg(target_os = "linux")]
-fn keeps_file_numbers(path: &Path) -> bool {
-    // ext, Btrfs, XFS, tmpfs, F2FS, ZFS and the NTFS driver of the kernel.
-    const KEEPING: [i64; 7] = [
-        0xEF53,
-        0x9123_683E,
-        0x5846_5342,
-        0x0102_1994,
-        0xF2F5_2010,
-        0x2FC1_2FC1,
-        0x7366_746E,
-    ];
-    let Ok(path) = cstring_path(path) else {
-        return false;
-    };
-    // SAFETY: zeros are valid for this struct of numbers, and `path` is a C string.
-    let mut details: libc::statfs = unsafe { std::mem::zeroed() };
-    let known = unsafe { libc::statfs(path.as_ptr(), &mut details) } == 0;
-    known && KEEPING.contains(&(details.f_type as i64))
-}
-
-#[cfg(windows)]
-fn keeps_file_numbers(_path: &Path) -> bool {
-    false
 }
 
 /// What a move to another volume copied: the sources go only once the copy is in place, and only
@@ -1410,7 +1383,6 @@ struct CopiedForMove {
     files: Vec<CopiedFile>,
     /// Folders, parents first.
     folders: Vec<PathBuf>,
-    keeps_numbers: bool,
 }
 
 impl CopiedForMove {
@@ -1441,7 +1413,7 @@ impl CopiedForMove {
                 }
                 continue;
             }
-            match stamp_of_copy(&path, file) {
+            match stamp_of_copy(&path, &file.source) {
                 Ok(stamp) if Some(stamp) == file.copy => {
                     if let Err(error) = retry_transient(|| remove_non_folder(&path)) {
                         keep(&path, error.to_string());
@@ -1463,10 +1435,6 @@ impl CopiedForMove {
             if let Err(error) = fs::remove_dir(&path) {
                 keep(&path, error.to_string());
             }
-        }
-        // For example a partial file on a drive that takes no changes any more.
-        if kept.is_none() && !is_missing(dest) {
-            kept = Some(format!("{} was not removed", dest.display()));
         }
         kept.map_or(Ok(()), Err)
     }
@@ -1497,9 +1465,8 @@ struct Moves {
     /// One wait for the drive serves all of them; one per small file would take minutes.
     arrived: Vec<Arrived>,
     waiting_since: Option<std::time::Instant>,
-    /// Merged folders with their targets, the inner ones first, and what to report once they are
-    /// gone.
-    merged_folders: Vec<(PathBuf, PathBuf, Option<MovedPathPair>)>,
+    /// Merged folders, the inner ones first, and what to report once they are gone.
+    merged_folders: Vec<(PathBuf, Option<MovedPathPair>)>,
     /// What went wrong after an item had arrived.
     errors: Vec<(usize, String)>,
     drives: WrittenDrives,
@@ -1531,7 +1498,6 @@ impl Moves {
         } else {
             self.drives.sync(&written_files(&arrived))
         };
-        let mut in_both_places: Vec<PathBuf> = Vec::new();
         for Arrived {
             mut copied,
             source,
@@ -1549,7 +1515,6 @@ impl Moves {
                     }
                     delete_moved_sources(&copied, &source, &dest, &mut deleted)
                 }
-                Err(error) if is_cancelled_io_error(error) => Err(CANCELLED_MESSAGE.to_string()),
                 Err(error) => Err(format!(
                     "{} was kept, as the drive did not confirm its copy: {error}",
                     source.display()
@@ -1560,24 +1525,18 @@ impl Moves {
                 Err(error) => {
                     self.paths.append(&mut deleted);
                     if error == CANCELLED_MESSAGE {
-                        in_both_places.push(source);
+                        self.warnings.push(format!(
+                            "{} was copied to {}, but not everything was removed from its old place",
+                            source.display(),
+                            dest.display()
+                        ));
                     }
                     self.errors.push((item, error));
                 }
             }
         }
-        if let Some(first) = in_both_places.first() {
-            let others = match in_both_places.len() - 1 {
-                0 => String::new(),
-                others => format!(" and {others} more"),
-            };
-            self.warnings.push(format!(
-                "Copied, but not or not completely removed from the old place: {}{others}",
-                first.display()
-            ));
-        }
-        for (folder, target, pair) in std::mem::take(&mut self.merged_folders) {
-            if !is_dir_empty(&folder) || entry_kind(&target) != EntryKind::Dir {
+        for (folder, pair) in std::mem::take(&mut self.merged_folders) {
+            if !is_dir_empty(&folder) {
                 continue;
             }
             match fs::remove_dir(&folder) {
@@ -1610,6 +1569,7 @@ pub(crate) struct WrittenDrives {
     /// Device number, and a folder on it that was opened before the first copy: the system then
     /// also tells about write errors from before the wait. None when the folder cannot be opened.
     drives: Vec<(u64, Option<fs::File>)>,
+    last_folder: Option<PathBuf>,
 }
 
 #[cfg(target_os = "linux")]
@@ -1618,10 +1578,14 @@ impl WrittenDrives {
     pub(crate) fn add(&mut self, folder: &Path) -> std::io::Result<()> {
         use std::os::unix::fs::MetadataExt;
 
+        if self.last_folder.as_deref() == Some(folder) {
+            return Ok(());
+        }
         let device = fs::metadata(folder)?.dev();
         if !self.drives.iter().any(|(known, _)| *known == device) {
             self.drives.push((device, fs::File::open(folder).ok()));
         }
+        self.last_folder = Some(folder.to_path_buf());
         Ok(())
     }
 
@@ -1629,54 +1593,26 @@ impl WrittenDrives {
     /// SSHFS have nothing to wait for: they send the content before a file is closed.
     pub(crate) fn sync(&self, written: &[PathBuf]) -> std::io::Result<Unconfirmed> {
         use std::os::fd::AsRawFd;
-        use std::os::unix::fs::OpenOptionsExt;
 
         #[cfg(test)]
         if let Some(error) = SYNC_ERROR.take() {
             return Err(std::io::Error::from_raw_os_error(error));
         }
-        // A slow stick can need minutes, and the system has no way to stop that. So a thread waits,
-        // and a cancel leaves it behind.
         let sync = |file: &fs::File| {
-            let file = file.try_clone()?;
-            let (done, result) = std::sync::mpsc::channel();
-            std::thread::Builder::new().spawn(move || {
-                // SAFETY: the file is open.
-                let synced = if unsafe { libc::syncfs(file.as_raw_fd()) } == 0 {
-                    Ok(())
-                } else {
-                    Err(std::io::Error::last_os_error())
-                };
-                let _ = done.send(synced);
-            })?;
-            loop {
-                match result.recv_timeout(Duration::from_millis(100)) {
-                    Ok(synced) => return synced,
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) if is_cancel_requested() => {
-                        return Err(cancelled_io_error());
-                    }
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                    Err(error) => return Err(std::io::Error::other(error)),
-                }
+            // SAFETY: the file is open.
+            if unsafe { libc::syncfs(file.as_raw_fd()) } == 0 {
+                Ok(())
+            } else {
+                Err(std::io::Error::last_os_error())
             }
         };
         for (_, folder) in &self.drives {
             match folder {
                 Some(folder) => sync(folder)?,
                 None => {
-                    // Any file on the drive will do. Never through a link or into a pipe.
-                    let file = written.iter().find_map(|path| {
-                        let mut options = fs::OpenOptions::new();
-                        options
-                            .read(true)
-                            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-                        options
-                            .open(path)
-                            .ok()
-                            .filter(|file| file.metadata().is_ok_and(|metadata| metadata.is_file()))
-                    });
-                    let error = "its folder cannot be opened";
-                    sync(&file.ok_or_else(|| std::io::Error::other(error))?)?;
+                    for path in written {
+                        sync(&fs::File::open(path)?)?;
+                    }
                 }
             }
         }
@@ -1769,22 +1705,11 @@ fn copy_for_move_below(
             Some(copy).filter(|copy| copied_bytes.is_none_or(|bytes| bytes == copy.size))
         };
         let is_complete = is_folder || copy.is_some();
-        #[cfg(unix)]
-        let number = (copied.keeps_numbers && copy.is_some())
-            .then(|| {
-                fs::symlink_metadata(&dest)
-                    .map(|metadata| stamp_of(metadata).identity)
-                    .ok()
-            })
-            .flatten();
-        #[cfg(windows)]
-        let number = None;
         copied.files.push(CopiedFile {
             path: relative.to_path_buf(),
             source: stamp.clone(),
             copy,
             unconfirmed: None,
-            number,
         });
         let now = source_stamp(&source)
             .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
@@ -1846,10 +1771,7 @@ fn copy_to_drive(
         .drives
         .add(temporary.parent().unwrap_or(temporary))
         .map_err(|error| format!("{}: {}", temporary.display(), error))?;
-    let mut copied = CopiedForMove {
-        keeps_numbers: keeps_file_numbers(temporary.parent().unwrap_or(temporary)),
-        ..Default::default()
-    };
+    let mut copied = CopiedForMove::default();
     match copy_for_move(source, temporary, &mut copied) {
         Ok(()) => Ok(copied),
         Err(error) => {
@@ -1887,30 +1809,21 @@ fn delete_moved_source(file: &CopiedFile, source: &Path, copy: &Path) -> Result<
             "the drive did not confirm its copy, so it was kept: {error}"
         ));
     }
-    let found = stamp_of_copy(copy, file)
+    let found = stamp_of_copy(copy, &file.source)
         .map_err(|error| format!("its copy cannot be checked, so it was kept: {error}"))?;
     if found != made {
         return Err("its copy changed, so it was kept".to_string());
     }
+    let now = source_stamp(source)
+        .map_err(|error| format!("it cannot be checked, so it was kept in both places: {error}"))?;
+    if now != file.source {
+        return Err("it changed after it was copied, so it was kept in both places".to_string());
+    }
     #[cfg(test)]
-    let mut before_delete = BEFORE_DELETE.take();
-    // Checked again before every try, as a scanner on Windows can hold the file for a while.
-    retry_transient(|| {
-        let now = source_stamp(source).map_err(|error| {
-            let reason = format!("it cannot be checked, so it was kept in both places: {error}");
-            std::io::Error::other(reason)
-        })?;
-        if now != file.source {
-            let reason = "it changed after it was copied, so it was kept in both places";
-            return Err(std::io::Error::other(reason));
-        }
-        #[cfg(test)]
-        if let Some(action) = before_delete.take() {
-            action(source);
-        }
-        remove_non_folder(source)
-    })
-    .map_err(|error| error.to_string())
+    if let Some(action) = BEFORE_DELETE.take() {
+        action(source);
+    }
+    retry_transient(|| remove_non_folder(source)).map_err(|error| error.to_string())
 }
 
 /// Deletes the sources of a copied move, published at `dest`, that did not change since they
@@ -1943,18 +1856,11 @@ fn delete_moved_sources(
     if let Some(error) = first_error {
         return Err(error);
     }
-    for (index, folder) in copied.folders.iter().enumerate().rev() {
+    for folder in copied.folders.iter().rev() {
+        check_cancel()?;
         let folder = below(source, folder);
         // Fails when something appeared in the folder meanwhile; that stays.
-        let removed = check_cancel().and_then(|()| {
-            fs::remove_dir(&folder).map_err(|error| format!("{}: {}", folder.display(), error))
-        });
-        if let Err(error) = removed {
-            for folder in &copied.folders[index + 1..] {
-                let _ = fs::create_dir(below(source, folder));
-            }
-            return Err(error);
-        }
+        fs::remove_dir(&folder).map_err(|error| format!("{}: {}", folder.display(), error))?;
     }
     Ok(())
 }
@@ -1979,7 +1885,7 @@ fn move_entry(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), Strin
     let staged = StagedMove::Copied(copy_to_drive(source, &temporary, moves)?);
     let hidden = hide_temporary(&temporary);
     let published = check_cancel().and_then(|()| {
-        rename_copy(&temporary, dest).map_err(|error| copy_error_message(dest, &error))
+        rename_exclusive(&temporary, dest).map_err(|error| format!("{}: {}", dest.display(), error))
     });
     if let Err(error) = published {
         return Err(take_back(staged, source, &temporary, hidden, error, moves));
@@ -2000,53 +1906,10 @@ fn ensure_replace_allowed(source: &Path, dest: &Path) -> Result<(), String> {
     ensure_replace_keeps_source(source, dest)
 }
 
-thread_local! {
-    /// The files that a job is going to replace, as they were when it began: their turn can come
-    /// much later.
-    static AGREED_TARGETS: std::cell::RefCell<HashMap<String, CopyStamp>> = Default::default();
-}
-
-fn note_agreed_targets(targets: impl IntoIterator<Item = PathBuf>) {
-    let stamps = targets.into_iter().filter_map(|target| {
-        let stamp = target_stamp(&target).ok()?;
-        Some((path_resolution_key(&target), stamp))
-    });
-    AGREED_TARGETS.set(stamps.collect());
-}
-
-/// The targets that a job may replace.
-fn agreed_targets(
-    sources: &[String],
-    destination: &Path,
-    legacy: Option<ConflictResolution>,
-    resolutions: Option<&HashMap<String, ConflictResolution>>,
-) -> Vec<PathBuf> {
-    if let Some(resolutions) = resolutions {
-        return resolutions
-            .iter()
-            .filter(|(_, resolution)| **resolution == ConflictResolution::Replace)
-            .map(|(path, _)| PathBuf::from(path))
-            .collect();
-    }
-    if legacy != Some(ConflictResolution::Replace) {
-        return Vec::new();
-    }
-    let names = sources
-        .iter()
-        .filter_map(|path| Path::new(path).file_name());
-    names.map(|name| destination.join(name)).collect()
-}
-
 /// The file that a transfer is going to replace, None for a folder.
 fn replaced_stamp(dest: &Path, folder: bool) -> Result<Option<CopyStamp>, String> {
     if folder || !path_entry_exists(dest) {
         return Ok(None);
-    }
-    // Taken out, as a second source with the same name replaces what the first one brought.
-    let agreed =
-        AGREED_TARGETS.with_borrow_mut(|targets| targets.remove(&path_resolution_key(dest)));
-    if agreed.is_some() {
-        return Ok(agreed);
     }
     target_stamp(dest)
         .map(Some)
@@ -2113,24 +1976,6 @@ fn retry_transient<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io
     }
 }
 
-/// Gives a finished copy its name. Windows refuses to rename a folder while a scanner reads one of
-/// its new files, so this waits up to four seconds.
-fn rename_copy(from: &Path, to: &Path) -> std::io::Result<()> {
-    #[cfg(windows)]
-    for attempt in 1..20 {
-        match retry_transient(|| rename_exclusive(from, to)) {
-            Err(error) if matches!(error.raw_os_error(), Some(5 | 32 | 33)) => {
-                if check_cancel().is_err() {
-                    return Err(cancelled_io_error());
-                }
-                std::thread::sleep(Duration::from_millis(10 * attempt));
-            }
-            result => return result,
-        }
-    }
-    rename_exclusive(from, to)
-}
-
 /// Renames a file over another file in one step, so `dest` is never missing. `old` is the file as
 /// it was when the transfer began.
 fn replace_file(from: &Path, dest: &Path, old: Option<CopyStamp>) -> std::io::Result<()> {
@@ -2181,7 +2026,7 @@ fn publish_replacement(
     let at_dest = |error: &dyn std::fmt::Display| format!("{}: {}", dest.display(), error);
     match entry_kind(dest) {
         EntryKind::Missing => {
-            return rename_copy(temporary, dest)
+            return rename_exclusive(temporary, dest)
                 .map(|()| None)
                 .map_err(|e| at_dest(&e))
         }
@@ -2201,7 +2046,7 @@ fn publish_replacement(
     let aside = free_sibling_path(dest)?;
     rename_exclusive(dest, &aside).map_err(|error| at_dest(&error))?;
     let hidden = hide_temporary(&aside);
-    if let Err(error) = rename_copy(temporary, dest) {
+    if let Err(error) = rename_exclusive(temporary, dest) {
         return Err(match rename_exclusive(&aside, dest) {
             Ok(()) => {
                 unhide(dest, hidden);
@@ -2489,9 +2334,7 @@ fn move_merge_children(
         )?;
     }
     check_cancel()?;
-    moves
-        .merged_folders
-        .push((source.to_path_buf(), dest.to_path_buf(), None));
+    moves.merged_folders.push((source.to_path_buf(), None));
     Ok(())
 }
 
@@ -2537,7 +2380,7 @@ fn move_merge(
                 let unique_dest = unique_sibling_path(dest)?;
                 fs::create_dir_all(&unique_dest).map_err(|error| error.to_string())?;
                 move_merge_children(source, &unique_dest, resolutions, skipped, moves)?;
-                if let Some((_, _, pair)) = moves.merged_folders.last_mut() {
+                if let Some((_, pair)) = moves.merged_folders.last_mut() {
                     *pair = Some(moved_path_pair(source, &unique_dest));
                 }
                 Ok(())
@@ -2581,12 +2424,6 @@ pub(crate) fn copy_items_impl(
         return (operation_failed(error), false);
     }
 
-    note_agreed_targets(agreed_targets(
-        &source_paths,
-        destination,
-        legacy_resolution,
-        merge_map.as_ref(),
-    ));
     let _cancel_scope = CancelScope::enter(cancel);
     let mut copied_count: u32 = 0;
     let mut failed_count: u32 = 0;
@@ -2744,7 +2581,7 @@ pub(crate) fn copy_items_impl(
 
     let result = FileOperationResult {
         success: !cancelled && failed_count == 0,
-        error: finished_message(failed_count, last_error, warnings),
+        error: finished_message(cancelled, failed_count, last_error, warnings),
         copied_count: Some(copied_count),
         skipped_count: Some(skipped_count),
         moved_paths: copied_paths,
@@ -2816,12 +2653,6 @@ pub(crate) fn move_items_impl(
         return (operation_failed(error), false);
     }
 
-    note_agreed_targets(agreed_targets(
-        &source_paths,
-        destination,
-        legacy_resolution,
-        merge_map.as_ref(),
-    ));
     let mut moved_items = std::collections::BTreeSet::new();
     let mut failed_count: u32 = 0;
     let _cancel_scope = CancelScope::enter(cancel);
@@ -2928,7 +2759,6 @@ pub(crate) fn move_items_impl(
     if cancelled {
         // What had arrived before the cancel is still moved to its end.
         let _finish_scope = CancelScope::enter(None);
-        with_progress(|progress| progress.paused.store(false, Ordering::Relaxed));
         moves.finish();
     } else {
         moves.finish();
@@ -2947,7 +2777,7 @@ pub(crate) fn move_items_impl(
 
     let result = FileOperationResult {
         success: !cancelled && failed_count == 0,
-        error: finished_message(failed_count, last_error, moves.warnings),
+        error: finished_message(cancelled, failed_count, last_error, moves.warnings),
         copied_count: Some(moved_items.len() as u32),
         skipped_count: Some(skipped_count),
         moved_paths: moves.paths,
@@ -6060,10 +5890,8 @@ pub(crate) mod tests {
                 source: source_stamp(&source.join("link")).unwrap(),
                 copy: None,
                 unconfirmed: None,
-                number: None,
             }],
             folders: vec![PathBuf::new()],
-            keeps_numbers: false,
         };
 
         assert!(delete_moved_sources(&copied, &source, &copy, &mut Vec::new()).is_err());
@@ -6071,192 +5899,6 @@ pub(crate) mod tests {
         copied.remove_copies(&copy).unwrap();
         assert!(!copy.exists());
         assert_eq!(read_file(&content.join("a.txt")), b"a");
-    }
-
-    /// The second of two files is edited while the first one is on its way.
-    #[test]
-    fn a_target_whose_turn_comes_later_is_not_replaced_after_an_edit() {
-        for (is_move, by_path) in [(false, false), (false, true), (true, false), (true, true)] {
-            let temp = tempdir().unwrap();
-            let destination = temp.path().join("destination");
-            let names = ["a.txt", "b.txt"];
-            let mut sources = Vec::new();
-            for name in names {
-                let source = temp.path().join("source").join(name);
-                write_file(&source, b"new");
-                write_file(&destination.join(name), b"old");
-                sources.push(source.to_string_lossy().to_string());
-            }
-            let resolutions = names.map(|name| PathResolution {
-                destination_path: destination.join(name).to_string_lossy().to_string(),
-                resolution: "replace".to_string(),
-            });
-            let progress = Arc::new(JobProgress::default());
-            progress.paused.store(true, Ordering::Relaxed);
-            let folder = destination.to_string_lossy().to_string();
-            let worker = scoped_job(progress.clone(), Arc::default(), move |cancel| {
-                let transfer = if is_move {
-                    move_items_impl
-                } else {
-                    copy_items_impl
-                };
-                let (all, each) = if by_path {
-                    (None, Some(Vec::from(resolutions)))
-                } else {
-                    (Some("replace".to_string()), None)
-                };
-                transfer(sources, folder, all, each, Some(cancel)).0
-            });
-            std::thread::sleep(Duration::from_millis(300));
-            write_file(&destination.join("b.txt"), b"edited");
-            progress.paused.store(false, Ordering::Relaxed);
-            let result = worker.join().unwrap();
-
-            assert!(!result.success, "move {is_move}, by path {by_path}");
-            assert_eq!(read_file(&destination.join("a.txt")), b"new");
-            assert_eq!(read_file(&destination.join("b.txt")), b"edited");
-            assert_eq!(read_file(&temp.path().join("source").join("b.txt")), b"new");
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_source_stays_when_another_file_with_the_same_size_and_time_took_the_place() {
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let source = temp.path().join("a.txt");
-        write_file(&source, b"one");
-        let mut moves = Moves::default();
-        let dest = other.path().join("a.txt");
-        move_entry(&source, &dest, &mut moves).unwrap();
-        let modified = fs::metadata(&dest).unwrap().modified().unwrap();
-        fs::rename(&dest, other.path().join("away.txt")).unwrap();
-        write_file(&dest, b"two");
-        set_modified(&dest, modified);
-
-        moves.finish();
-        assert_eq!(moves.errors.len(), 1);
-        assert_eq!(read_file(&source), b"one");
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_cancel_during_a_pause_ends_the_job_and_tells_what_failed() {
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let first = temp.path().join("a.txt");
-        write_file(&first, b"a");
-        // Large enough that the pause comes while it is copied.
-        let second = temp.path().join("b.bin");
-        write_file(&second, &vec![7; 96 * 1024 * 1024]);
-        let progress = Arc::new(JobProgress::default());
-        let cancel = Arc::new(AtomicBool::new(false));
-        let sources = [&first, &second].map(|path| path.to_string_lossy().to_string());
-        let folder = other.path().to_string_lossy().to_string();
-        let worker = scoped_job(progress.clone(), cancel.clone(), move |cancel| {
-            SYNC_ERROR.set(Some(libc::EIO));
-            move_items_impl(sources.to_vec(), folder, None, None, Some(cancel))
-        });
-        while !other.path().join("a.txt").exists() {
-            std::thread::yield_now();
-        }
-        progress.paused.store(true, Ordering::Relaxed);
-        std::thread::sleep(Duration::from_millis(150));
-        cancel.store(true, Ordering::Relaxed);
-        for _ in 0..100 {
-            if worker.is_finished() {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        }
-        assert!(worker.is_finished(), "still waits for the end of the pause");
-
-        let (result, cancelled) = worker.join().unwrap();
-        assert!(cancelled);
-        let error = result.error.unwrap();
-        assert!(
-            error.contains("the drive did not confirm its copy"),
-            "{error}"
-        );
-        assert_eq!(read_file(&first), b"a");
-        assert!(second.exists());
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_partial_copy_that_cannot_be_removed_is_told() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let Some((temp, other)) = two_drives() else {
-            return;
-        };
-        let source = temp.path().join("a.bin");
-        write_file(&source, &vec![7; 96 * 1024 * 1024]);
-        let target = other.path().join("target");
-        fs::create_dir(&target).unwrap();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let sources = vec![source.to_string_lossy().to_string()];
-        let folder = target.to_string_lossy().to_string();
-        let worker = scoped_job(Arc::default(), cancel.clone(), move |cancel| {
-            move_items_impl(sources, folder, None, None, Some(cancel)).0
-        });
-        while fs::read_dir(&target).unwrap().count() == 0 && !worker.is_finished() {
-            std::thread::yield_now();
-        }
-        // The folder takes no changes any more, like a drive that went read-only.
-        fs::set_permissions(&target, fs::Permissions::from_mode(0o500)).unwrap();
-        cancel.store(true, Ordering::Relaxed);
-        let result = worker.join().unwrap();
-        fs::set_permissions(&target, fs::Permissions::from_mode(0o700)).unwrap();
-
-        assert!(source.exists());
-        // Root may still change the folder.
-        if fs::read_dir(&target).unwrap().count() > 0 {
-            assert!(result.error.unwrap().contains("was not removed"));
-        }
-    }
-
-    #[test]
-    fn a_cancel_during_the_deletes_gives_one_message() {
-        let temp = tempdir().unwrap();
-        let mut moves = Moves::default();
-        for index in 0..5 {
-            let source = temp.path().join(format!("{index}.txt"));
-            write_file(&source, b"a");
-            let dest = temp.path().join(format!("moved-{index}.txt"));
-            let mut copied = CopiedForMove::default();
-            copy_for_move(&source, &dest, &mut copied).unwrap();
-            finish_move(StagedMove::Copied(copied), &source, &dest, &mut moves);
-        }
-        let _scope = CancelScope::enter(Some(&Arc::new(AtomicBool::new(true))));
-        moves.finish();
-        assert_eq!(moves.warnings.len(), 1);
-        assert!(
-            moves.warnings[0].contains("0.txt and 4 more"),
-            "{}",
-            moves.warnings[0]
-        );
-        assert!(temp.path().join("4.txt").exists());
-    }
-
-    #[test]
-    fn source_folders_come_back_when_one_of_them_cannot_go() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("folder");
-        write_file(&source.join("sub").join("a.txt"), b"a");
-        let target = temp.path().join("moved");
-        let mut copied = CopiedForMove::default();
-        copy_for_move(&source, &target, &mut copied).unwrap();
-        write_file(&source.join("late.txt"), b"late");
-
-        let mut moved = Vec::new();
-        assert!(delete_moved_sources(&copied, &source, &target, &mut moved).is_err());
-        // An undo moves the file back into its folder.
-        assert_eq!(moved.len(), 1);
-        assert!(source.join("sub").is_dir());
-        assert_eq!(read_file(&source.join("late.txt")), b"late");
     }
 
     #[cfg(target_os = "linux")]
