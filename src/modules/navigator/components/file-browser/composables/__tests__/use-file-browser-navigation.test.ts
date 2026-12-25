@@ -731,6 +731,77 @@ describe('useFileBrowserNavigation changes by other programs', () => {
     }
   });
 
+  it('does not read the next folder because of a read that hangs in the last one', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(1000);
+      void folder.navigation.readDir('/other');
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS * 2);
+      expect(folder.reads).toHaveLength(1);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('waits the normal time for a hanging read again once a read of the user was shown', async () => {
+    const folder = await watchFolder(20);
+
+    function hang() {
+      resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
+    }
+
+    try {
+      hang();
+      hang();
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS + 1000);
+      void folder.navigation.refresh();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(folder.reads).toHaveLength(1);
+
+      hang();
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS + 6000);
+      expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('stays in the folder when a newer read shows it before the parent was checked', async () => {
+    const folder = await watchFolder(20);
+    let answerParentCheck!: () => void;
+    vi.mocked(invoke).mockImplementation(async (command: string) => command === 'check_readable_dir'
+      ? new Promise<void>((resolve) => {
+          answerParentCheck = resolve;
+        })
+      : undefined);
+    resolveDirectoryContentsMock
+      .mockRejectedValueOnce(new Error('not found'))
+      .mockRejectedValueOnce(new Error('not found'));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(answerParentCheck).toBeDefined();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS + 6000);
+      expect(folder.reads).toHaveLength(1);
+
+      answerParentCheck();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(folder.navigation.currentPath.value).toBe('/data');
+    }
+    finally {
+      vi.mocked(invoke).mockReset();
+      folder.close();
+    }
+  });
+
   it('leaves a hanging refresh of the user alone', async () => {
     const folder = await watchFolder(20);
     resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));

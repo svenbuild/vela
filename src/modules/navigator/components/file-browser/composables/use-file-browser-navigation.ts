@@ -316,7 +316,11 @@ export function useFileBrowserNavigation(
       return;
     }
 
-    const hungReadTimer = setTimeout(scheduleWatcherRefresh, hungReadMs);
+    const hungReadTimer = setTimeout(() => {
+      if (watchedPath === path) {
+        scheduleWatcherRefresh();
+      }
+    }, hungReadMs);
     await silentRefresh(undefined, true);
     clearTimeout(hungReadTimer);
 
@@ -329,10 +333,7 @@ export function useFileBrowserNavigation(
     watcherRefreshReadyAt = endedAt + Math.min(pause, DIR_WATCHER_MAX_PAUSE_MS);
 
     // The result was dropped, for example because of a rename somewhere else.
-    if (isLastDirChangeShown()) {
-      hungReadMs = DIR_WATCHER_HUNG_READ_MS;
-    }
-    else {
+    if (!isLastDirChangeShown()) {
       scheduleWatcherRefresh();
     }
   }
@@ -517,6 +518,7 @@ export function useFileBrowserNavigation(
     primeDirectoryMetadataCaches(result, readOptions);
     dirContents.value = result;
     shownReadCount.value += 1;
+    hungReadMs = DIR_WATCHER_HUNG_READ_MS;
     shownReadOrder = options.readOrder;
     shownReadInvalidatedMetadata = options.invalidateLinkMetadata;
     currentPath.value = result.path;
@@ -709,6 +711,7 @@ export function useFileBrowserNavigation(
       primeDirectoryMetadataCaches(visibleResult, readOptions);
       dirContents.value = visibleResult;
       shownReadCount.value += 1;
+      hungReadMs = DIR_WATCHER_HUNG_READ_MS;
       shownReadOrder = readOrder;
       shownReadInvalidatedMetadata = true;
 
@@ -746,9 +749,11 @@ export function useFileBrowserNavigation(
    */
   async function navigateToNearestExistingAncestor(startingGeneration = readGeneration): Promise<void> {
     let generation = startingGeneration;
+    // A newer refresh of this folder decides on its own whether the folder is gone.
+    const refreshGeneration = silentRefreshGeneration;
 
     function isStale(): boolean {
-      return isDisposed || readGeneration !== generation;
+      return isDisposed || readGeneration !== generation || silentRefreshGeneration !== refreshGeneration;
     }
 
     let pathToTry = getParentOfPath(currentPath.value);
