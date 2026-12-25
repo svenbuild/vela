@@ -25,21 +25,10 @@
   --drive-progress-glow-red: none;
 
   /* Sizes */
-  --nav-sidebar-width: var(--vela-nav-width);
   --quick-access-panel-width: 260px;
   --window-toolbar-height: var(--vela-commandbar);
-  --action-toolbar-height: var(--vela-navrow);
-  --workspace-toolbar-height: var(--vela-tabstrip);
-  --info-panel-header-height: 32px;
-  --info-panel-sub-header-height: 16px;
   --info-panel-properties-header-height: 36px;
-  --info-panel-properties-rows-min-width: var(--vela-properties-min-width);
-  --navigator-sorting-header-height: var(--vela-row-head);
-  --tab-height: var(--vela-tab);
-  --tab-rail-padding: 2px;
   --tab-segment-height: var(--vela-tab);
-  --control-button-width: var(--vela-control);
-  --dir-entry-transition: background-color var(--vela-dur) var(--vela-ease), color var(--vela-dur) var(--vela-ease);
   --ring-outline-offset: calc(-1 * var(--vela-border));
 
   /* No blur and no shadows: panels are separated by the bg gap or a 1 px line */
@@ -48,7 +37,6 @@
   --shadow-lg: none;
   --radius: var(--vela-r-menu);
   --radius-full: var(--vela-r-pill);
-  --radius-xl: var(--vela-r-panel);
   --radius-lg: var(--vela-r-menu);
   --radius-md: var(--vela-r-tile);
   --radius-sm: var(--vela-r-tile);

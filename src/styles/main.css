@@ -1,7 +1,6 @@
 @import "./preflight.css";
 
 @layer base {
-  /* Override preflight default hover cursor for buttons and button-like elements */
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -104,31 +103,6 @@
     }
   }
 
-  /* Menus and dialogs fade and move 4 px (Glyph glide) */
-  @keyframes vela-ui-fade-in-scale {
-    from {
-      opacity: 0;
-      transform: translateY(calc(-1 * var(--vela-shift)));
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes vela-ui-fade-out-scale {
-    from {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    to {
-      opacity: 0;
-      transform: translateY(calc(-1 * var(--vela-shift)));
-    }
-  }
-
   @keyframes vela-ui-spin {
     from {
       transform: rotate(0deg);
@@ -159,26 +133,6 @@
     }
   }
 
-  @keyframes vela-ui-accordion-up {
-    from {
-      height: var(--reka-accordion-content-height);
-    }
-
-    to {
-      height: 0;
-    }
-  }
-
-  @keyframes vela-ui-accordion-down {
-    from {
-      height: 0;
-    }
-
-    to {
-      height: var(--reka-accordion-content-height);
-    }
-  }
-
   /* CSS animations */
   .animate-fade-in {
     --animate-fade-in-duration: var(--vela-dur-slow);
@@ -194,18 +148,6 @@
 
   .animate-vela-ui-spin {
     animation: vela-ui-spin 1s linear infinite;
-  }
-
-  /* Vue transitions */
-  .fade-slide-top-enter-active,
-  .fade-slide-top-leave-active {
-    transition: opacity var(--vela-dur) var(--vela-ease), transform var(--vela-dur) var(--vela-ease);
-  }
-
-  .fade-slide-top-enter-from,
-  .fade-slide-top-leave-to {
-    opacity: 0;
-    transform: translateY(var(--vela-shift));
   }
 }
 
@@ -230,9 +172,3 @@
   transition-delay: 0s !important;
   transition-duration: 0s !important;
 }
-
-/* Skeleton fade-in support (must be unlayered to override the component's base animation rule) */
-.vela-ui-skeleton.animate-fade-in {
-  animation: vela-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease forwards, vela-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 0.5s) infinite;
-}
-

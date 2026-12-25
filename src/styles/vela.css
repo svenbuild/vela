@@ -74,7 +74,7 @@
   letter-spacing: var(--vela-dot-track);
 }
 
-/* Round icon button (24, or 28 with --lg); --round adds the s2 circle, --on turns it white */
+/* Round icon button (24, or 28 with --lg); --round adds the s2 circle */
 .vela-icon-button {
   display: grid;
   width: var(--vela-control-sm);
@@ -105,12 +105,6 @@
 
 .vela-icon-button--round:hover:not(:disabled) {
   background-color: var(--vela-s3);
-}
-
-.vela-icon-button--on,
-.vela-icon-button--on:hover:not(:disabled) {
-  background-color: var(--vela-fg);
-  color: var(--vela-ink);
 }
 
 .vela-icon-button:disabled {

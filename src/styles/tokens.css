@@ -99,7 +99,6 @@
   --vela-text-sm: calc(12px * var(--vela-text-scale));     /* secondary text in rows (type) */
   --vela-text-md: calc(13px * var(--vela-text-scale));     /* default: rows, menus, nav pane, tabs */
   --vela-text-lg: calc(15px * var(--vela-text-scale));     /* dialog titles, file name in details pane */
-  --vela-text-xl: calc(20px * var(--vela-text-scale));     /* page titles in Space Grotesk */
   --vela-text-2xl: calc(30px * var(--vela-text-scale));    /* greeting on the home page (weight 300) */
   --vela-text-hero: calc(48px * var(--vela-text-scale));   /* headline of a Wrapped slide */
   --vela-text-num: calc(11.5px * var(--vela-text-scale));  /* Space Mono numbers in rows: dates, sizes, properties */
@@ -140,7 +139,6 @@
   --vela-pad-pill: 10px;       /* inline padding of rows, nav items, menu items, pills */
   --vela-context-menu-width: 250px;
   --vela-context-menu-max-width: 300px;
-  --vela-pad-menu: 6px;        /* inner padding of menus and popovers */
   --vela-pad-panel: 14px;      /* inner padding of the details pane */
   --vela-gap-icon: 9px;        /* icon to text in rows, nav items and menu items */
 
@@ -151,14 +149,11 @@
   /* ---- layout widths ---- */
   --vela-nav-width: 208px;     /* navigation pane */
   --vela-details-width: 248px; /* details / preview pane */
-  --vela-pane-min-width: 280px;  /* a file pane never gets narrower; more panes scroll the split */
-  --vela-pane-min-height: 180px;
 
   /* ---- component sizes ---- */
   --vela-control-lg: 34px;         /* large button, user folder card height */
   --vela-statusbtn: 20px;          /* button in the status bar */
   --vela-mark-size: 20px;          /* Vela mark in the command bar */
-  --vela-divider-height: 12px;     /* thin divider between tab parts */
   --vela-tab-close: 18px;          /* close button of a tab */
   --vela-grip-width: 3px;          /* grip of a resize handle */
   --vela-dot-size: 6px;            /* the accent dot */
@@ -184,9 +179,7 @@
   --vela-grid-dot: 1px;            /* dot radius of that grid */
   --vela-select-indent: 2rem;      /* room for the check mark in menu items */
   --vela-toolbar-address-min: 140px;
-  --vela-page-gutter: 64px;        /* side padding of placeholder pages */
   --vela-preview-height: 220px;    /* preview in the details pane */
-  --vela-properties-min-width: 200px;
   --vela-property-label-min: 80px; /* label column in the details pane */
 
   /* ---- radii (Glyph "corners" and the Appearance corner scale multiply, circles stay circles) ---- */
