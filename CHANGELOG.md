@@ -5,6 +5,16 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- Switching, opening and closing tabs takes about 40 % less time.
+- Files that another program creates or changes in the open folder show after
+  about 0.1 seconds instead of 0.8, also while a download or another program
+  keeps writing. While you edit a name, the list waits.
+- The file list shows sooner after the start.
+- Thumbnails fade in as quickly as everything else and follow the animation
+  speed setting.
+- Batch renaming, adding to favorites and deleting thousands of items no longer
+  stops the window, and folders open faster when many files have tags.
+
 ## [1.2.1] - 2026-12-22
 
 - Much faster with large folders. Selecting or copying everything in a folder
