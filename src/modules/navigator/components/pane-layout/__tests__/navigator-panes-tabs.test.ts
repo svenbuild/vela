@@ -391,6 +391,19 @@ describe('switching tabs in a pane', () => {
     expect(getListed()).toEqual(['/two/two-a.txt', '/two/two-b.txt']);
   });
 
+  it('keeps a tab whose share is not connected next to another pane, and opens it with the Refresh button', async () => {
+    await mountPanes(['one', 'offline'], ['two']);
+    await switchTo('offline');
+    const errorView = getPaneElement().querySelector('[data-e2e-root="file-browser-access-error"]')!;
+    expect(getTab('offline').path).toBe('/offline');
+    expect(getListed(1)).toEqual(['/two/two-a.txt', '/two/two-b.txt']);
+
+    setFolder('/offline', ['back.txt']);
+    [...errorView.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Refresh')!.click();
+    await settle();
+    expect(getListed()).toEqual(['/offline/back.txt']);
+  });
+
   it('closes the filter of the left tab', async () => {
     await mountPanes(['one', 'two']);
     getPane().focusFilter();

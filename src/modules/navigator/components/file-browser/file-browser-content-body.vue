@@ -44,6 +44,7 @@ const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.value.currentPat
       v-else-if="ctx.error.value"
       :error="ctx.error.value"
       @go-home="ctx.navigateToHome"
+      @refresh="ctx.retryFailedRead"
     />
 
     <ContextMenu

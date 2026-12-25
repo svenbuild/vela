@@ -84,5 +84,6 @@ withDefaults(defineProps<{
 .empty-state__footer {
   display: flex;
   justify-content: center;
+  gap: 8px;
 }
 </style>

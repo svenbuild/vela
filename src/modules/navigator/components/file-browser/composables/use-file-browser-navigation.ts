@@ -171,6 +171,11 @@ export function useFileBrowserNavigation(
   let automaticReadStartedAt: number | null = null;
   let hungReadMs = DIR_WATCHER_HUNG_READ_MS;
   let shownAt = -1;
+  let failedRead: {
+    path: string;
+    addToHistory: boolean;
+    historyIndex?: number;
+  } | null = null;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
   let startedWatcherOperations = 0;
@@ -510,6 +515,12 @@ export function useFileBrowserNavigation(
     return buildDirContentsFromEntries(path, toRaw(currentTab.dirEntries));
   }
 
+  function addHistoryEntry(path: string): void {
+    history.value.splice(historyIndex.value + 1);
+    history.value.push(path);
+    historyIndex.value = history.value.length - 1;
+  }
+
   function applyDirectoryContents(
     result: DirContents,
     readOptions: ReadDirOptions,
@@ -546,12 +557,7 @@ export function useFileBrowserNavigation(
     }
 
     if (options.addToHistory) {
-      if (historyIndex.value < history.value.length - 1) {
-        history.value.splice(historyIndex.value + 1);
-      }
-
-      history.value.push(result.path);
-      historyIndex.value = history.value.length - 1;
+      addHistoryEntry(result.path);
     }
     else if (options.historyIndex !== undefined) {
       historyIndex.value = options.historyIndex;
@@ -902,6 +908,11 @@ export function useFileBrowserNavigation(
 
       const errorMessage = caughtError instanceof Error ? caughtError.message : String(caughtError);
       error.value = translateArchiveErrorMessage(errorMessage);
+      failedRead = {
+        path: normalizedPath,
+        addToHistory,
+        historyIndex,
+      };
       console.error(caughtError);
     }
     finally {
@@ -994,6 +1005,14 @@ export function useFileBrowserNavigation(
     }
   }
 
+  /** Reads the folder of the error view again, which can be another one than the current folder. */
+  async function retryFailedRead() {
+    if (failedRead) {
+      const { path, addToHistory, historyIndex } = failedRead;
+      await readDir(path, addToHistory && path !== currentPath.value, true, true, historyIndex);
+    }
+  }
+
   async function openFiles(paths: string[]) {
     const navigableItemTargets = await Promise.all(
       paths.map(path => resolveNavigableItemTarget(path, true)),
@@ -1021,14 +1040,40 @@ export function useFileBrowserNavigation(
     await openFiles([path]);
   }
 
+  /** Keeps the folder of a tab whose drive or share is not connected, so it opens again later. */
+  async function handleUnreadableTabFolder(path: string, addToHistory: boolean) {
+    const generation = readGeneration;
+    const exists = await invoke<boolean | null>('path_exists_with_timeout', {
+      path,
+      directoryOnly: true,
+    }).catch(() => false);
+
+    if (isDisposed || generation !== readGeneration) {
+      return;
+    }
+
+    if (exists !== null) {
+      await navigateToDefaultDirectory();
+      return;
+    }
+
+    currentPath.value = path;
+    pathInput.value = path;
+
+    if (addToHistory) {
+      addHistoryEntry(path);
+    }
+  }
+
   async function init() {
     const currentTab = tab();
 
     if (currentTab?.path) {
-      await readDir(currentTab.path, !arePathsEquivalent(history.value[historyIndex.value] ?? '', currentTab.path));
+      const isNewInHistory = !arePathsEquivalent(history.value[historyIndex.value] ?? '', currentTab.path);
+      await readDir(currentTab.path, isNewInHistory);
 
       if (error.value) {
-        await navigateToDefaultDirectory();
+        await handleUnreadableTabFolder(getNavigationPath(currentTab.path), isNewInHistory);
       }
       else {
         schedulePendingDirectoryRecordIfCurrent(currentTab.path);
@@ -1173,6 +1218,7 @@ export function useFileBrowserNavigation(
     goBack,
     goForward,
     refresh,
+    retryFailedRead,
     openFile,
     openFiles,
     init,

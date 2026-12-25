@@ -335,6 +335,144 @@ async function mountRefreshedFolder(
   };
 }
 
+describe('useFileBrowserNavigation folder that cannot be read when its tab opens', () => {
+  const sharePath = '/run/user/1000/gvfs/smb-share:server=nas,share=media/docs';
+
+  /** Answers of `path_exists_with_timeout`: false, or null when the share is not connected. */
+  function openTab(exists: boolean | null | Promise<boolean | null>, history: TabHistory = {
+    paths: [],
+    index: -1,
+  }) {
+    const tab = reactive<Tab>({
+      id: 'tab',
+      name: 'docs',
+      path: sharePath,
+      type: 'directory',
+      filterQuery: '',
+      dirEntries: [],
+      selectedDirEntries: [],
+    });
+    const tabHistory = reactive(history);
+    workspacesStoreMock.tabHistory = tabHistory;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementation(async command => command === 'path_exists_with_timeout' ? exists : true);
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => {
+      if (path === sharePath) {
+        throw new Error('not connected');
+      }
+
+      return createDirContents(path);
+    });
+
+    return {
+      tab,
+      tabHistory,
+      ...mountFileBrowser(tab),
+    };
+  }
+
+  afterEach(() => {
+    vi.mocked(console.error).mockRestore();
+    vi.mocked(invoke).mockReset().mockResolvedValue(undefined);
+  });
+
+  it('keeps the folder of a share that is not connected and opens it with Refresh', async () => {
+    const { tab, tabHistory, navigation, wrapper } = openTab(null);
+    await navigation.init();
+
+    expect(tab.path).toBe(sharePath);
+    expect(navigation.error.value).toBe('not connected');
+    expect(navigation.isLoading.value).toBe(false);
+    expect(navigation.currentPath.value).toBe(sharePath);
+    expect(navigation.pathInput.value).toBe(sharePath);
+    expect(tabHistory).toEqual({
+      paths: [sharePath],
+      index: 0,
+    });
+
+    await navigation.refresh();
+    expect(tab.path).toBe(sharePath);
+    expect(navigation.error.value).toBe('not connected');
+
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    await navigation.retryFailedRead();
+    expect(navigation.error.value).toBeNull();
+    expect(navigation.dirContents.value?.path).toBe(sharePath);
+    expect(tabHistory.paths).toEqual([sharePath]);
+    wrapper.unmount();
+  });
+
+  it('opens the folder of the error view again, not the one shown before', async () => {
+    const { tab, tabHistory, navigation, wrapper } = openTab(false);
+    tab.path = '/home';
+    await navigation.init();
+    await navigation.navigateToPath(sharePath);
+    expect(navigation.error.value).toBe('not connected');
+    expect(navigation.currentPath.value).toBe('/home');
+
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    await navigation.retryFailedRead();
+    expect(tab.path).toBe(sharePath);
+    expect(tabHistory).toEqual({
+      paths: ['/home', sharePath],
+      index: 1,
+    });
+    wrapper.unmount();
+  });
+
+  it('returns to the folder with Back after the share was opened at its top', async () => {
+    const { tab, navigation, wrapper } = openTab(null);
+    await navigation.init();
+    resolveDirectoryContentsMock.mockImplementation(async (path: string) => createDirContents(path));
+    await navigation.navigateToPath('/run/user/1000/gvfs/smb-share:server=nas,share=media');
+    await navigation.goBack();
+
+    expect(tab.path).toBe(sharePath);
+    expect(navigation.error.value).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('adds no second history entry when the tab is opened again', async () => {
+    const { tabHistory, navigation, wrapper } = openTab(null, {
+      paths: ['/a', sharePath, '/c'],
+      index: 1,
+    });
+    await navigation.init();
+
+    expect(tabHistory).toEqual({
+      paths: ['/a', sharePath, '/c'],
+      index: 1,
+    });
+    wrapper.unmount();
+  });
+
+  it('opens the default folder when the folder is gone', async () => {
+    const { tab, navigation, wrapper } = openTab(false);
+    await navigation.init();
+
+    expect(tab.path).toBe('/home');
+    expect(navigation.error.value).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('leaves a newer navigation alone that starts during the check', async () => {
+    let finishCheck!: (exists: null) => void;
+    const { tab, tabHistory, navigation, wrapper } = openTab(new Promise((resolve) => {
+      finishCheck = resolve;
+    }));
+    const opening = navigation.init();
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('path_exists_with_timeout', expect.anything()));
+    await navigation.navigateToPath('/other');
+    finishCheck(null);
+    await opening;
+
+    expect(tab.path).toBe('/other');
+    expect(navigation.currentPath.value).toBe('/other');
+    expect(tabHistory.paths).toEqual(['/other']);
+    wrapper.unmount();
+  });
+});
+
 describe('useFileBrowserNavigation large folders', () => {
   function createEntry(name: string, size: number): DirEntry {
     return {

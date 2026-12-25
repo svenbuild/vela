@@ -15,6 +15,7 @@ defineProps<{
 
 defineEmits<{
   goHome: [];
+  refresh: [];
 }>();
 
 const { t } = useI18n();
@@ -32,6 +33,13 @@ const { t } = useI18n();
       :bordered="false"
     >
       <template #footer>
+        <Button
+          variant="secondary"
+          size="sm"
+          @click="$emit('refresh')"
+        >
+          {{ t('fileBrowser.refresh') }}
+        </Button>
         <Button
           variant="secondary"
           size="sm"

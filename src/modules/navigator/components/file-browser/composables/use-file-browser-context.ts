@@ -62,6 +62,7 @@ export interface FileBrowserContext {
   navigateToPath: (path: string) => void | Promise<void>;
 
   refresh: () => void;
+  retryFailedRead: () => void;
 
   requestFocusEntryAfterRefresh: (parentDirectoryPath: string, entryPath: string) => void;
 

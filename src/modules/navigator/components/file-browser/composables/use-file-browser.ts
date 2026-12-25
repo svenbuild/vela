@@ -177,6 +177,7 @@ function setupNavigationDataSource(
     },
     goForward: navigation.goForward,
     refresh: () => folderSearch.isActive.value ? folderSearch.restart() : navigation.refresh(),
+    retryFailedRead: navigation.retryFailedRead,
     openFile: navigation.openFile,
     openFiles: navigation.openFiles,
     silentRefresh: navigation.silentRefresh,
@@ -656,6 +657,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     goBack: dataSource.goBack,
     goForward: dataSource.goForward,
     refresh: dataSource.refresh,
+    retryFailedRead: dataSource.retryFailedRead,
     openFile: dataSource.openFile,
 
     filterQuery: dataSource.filterQuery,

@@ -27,6 +27,9 @@ the heading format `## [version] - date`.
   lost it. A cancel now also works while the drive is still writing.
 - SMB shares of the Linux desktop: when saving a new text file fails, a file that
   somebody else made with this name meanwhile is kept.
+- A tab whose folder is on a network share or drive that is not connected keeps
+  its folder instead of changing to the default folder. It says that the folder
+  cannot be opened and has a Refresh button for when the share is back.
 
 ## [1.2.3] - 2026-12-25
 
