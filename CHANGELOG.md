@@ -17,6 +17,12 @@ the heading format `## [version] - date`.
   a move that fails or is cancelled removes only what it copied itself, and a
   file is deleted at its old place only when its copy is still the one that was
   made. Before, files that somebody added or edited meanwhile could be lost.
+- Moving to another drive is safer. The files get their names there once they are
+  complete, and the originals go only when the drive has written the copies and
+  the copies are still as they were made. A move that fails or is cancelled
+  removes only what it copied itself. Before, files that somebody added or edited
+  meanwhile could be lost, and so could all files when a USB stick was pulled out
+  right after the move. A large move now ends when the drive is really done.
 - Replacing a file: if the old file is edited while the new one is copied, it is
   kept.
 
