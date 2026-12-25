@@ -8,6 +8,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { stubMatchMedia, stubViewTransition } from '@/test-support/browser-stubs';
 import { USER_SETTINGS_SCHEMA_VERSION, USER_SETTINGS_SCHEMA_VERSION_KEY } from '@/stores/schemas/user-settings';
 import {
   USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT,
@@ -85,13 +86,13 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
-function createUserSettingsBootstrap(theme: Theme): StartupStorageFileBootstrap {
+function createBootstrap(data: Record<string, unknown>): StartupStorageFileBootstrap {
   return {
     path: '/tmp/user-data/user-settings.json',
     status: 'ready',
     data: {
       __schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
-      theme,
+      ...data,
     },
     schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
     error: null,
@@ -99,34 +100,31 @@ function createUserSettingsBootstrap(theme: Theme): StartupStorageFileBootstrap 
   };
 }
 
-describe('user settings theme sync', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    document.documentElement.className = '';
-    document.documentElement.style.cssText = '';
-    emitMock.mockReset().mockResolvedValue(undefined);
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-    themeEventCallbacks.clear();
-    listenMock.mockReset().mockImplementation(async (
-      eventName: string,
-      callback: SettingsEventCallback,
-    ) => {
-      themeEventCallbacks.set(eventName, callback);
+function createUserSettingsBootstrap(theme: Theme): StartupStorageFileBootstrap {
+  return createBootstrap({ theme });
+}
 
-      return vi.fn();
-    });
+beforeEach(() => {
+  setActivePinia(createPinia());
+  document.documentElement.className = '';
+  document.documentElement.style.cssText = '';
+  emitMock.mockReset().mockResolvedValue(undefined);
+  lazyStoreSaveMock.mockReset();
+  lazyStoreSetMock.mockReset();
+  themeEventCallbacks.clear();
+  listenMock.mockReset().mockImplementation(async (
+    eventName: string,
+    callback: SettingsEventCallback,
+  ) => {
+    themeEventCallbacks.set(eventName, callback);
 
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
+    return vi.fn();
   });
 
+  stubMatchMedia();
+});
+
+describe('user settings theme sync', () => {
   describe('theme transition', () => {
     const startViewTransitionMock = vi.fn((applyThemeChange: () => void) => {
       applyThemeChange();
@@ -149,19 +147,10 @@ describe('user settings theme sync', () => {
     beforeEach(() => {
       vi.mocked(invoke).mockReset();
       startViewTransitionMock.mockClear();
-      Object.defineProperty(document, 'startViewTransition', {
-        configurable: true,
-        writable: true,
-        value: startViewTransitionMock,
-      });
-      Object.defineProperty(document.documentElement, 'animate', {
-        configurable: true,
-        writable: true,
-        value: vi.fn(() => ({
-          finished: Promise.resolve(),
-          cancel: vi.fn(),
-        })),
-      });
+      stubViewTransition(startViewTransitionMock, vi.fn(() => ({
+        finished: Promise.resolve(),
+        cancel: vi.fn(),
+      })));
     });
 
     afterEach(() => {
@@ -243,31 +232,6 @@ describe('user settings theme sync', () => {
 });
 
 describe('user settings folder settings path lifecycle', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    emitMock.mockReset().mockResolvedValue(undefined);
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-    themeEventCallbacks.clear();
-    listenMock.mockReset().mockImplementation(async (
-      eventName: string,
-      callback: SettingsEventCallback,
-    ) => {
-      themeEventCallbacks.set(eventName, callback);
-
-      return vi.fn();
-    });
-
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
-  });
-
   it('remaps folder settings when a directory is renamed', async () => {
     const userSettingsStore = useUserSettingsStore();
     await userSettingsStore.init(createUserSettingsBootstrap('dark'));
@@ -390,34 +354,6 @@ describe('user settings folder settings path lifecycle', () => {
 });
 
 describe('user settings infusion blend settings', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    emitMock.mockReset().mockResolvedValue(undefined);
-    listenMock.mockReset().mockResolvedValue(vi.fn());
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
-  });
-
-  function createBootstrap(data: Record<string, unknown>): StartupStorageFileBootstrap {
-    return {
-      path: '/tmp/user-data/user-settings.json',
-      status: 'ready',
-      data: {
-        __schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
-        ...data,
-      },
-      schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
-      error: null,
-      recovery: null,
-    };
-  }
-
   it('stores the latest schema version for a new profile, so the next start keeps its defaults', async () => {
     const userSettingsStore = useUserSettingsStore();
     await userSettingsStore.init({
@@ -490,31 +426,6 @@ describe('user settings infusion blend settings', () => {
 });
 
 describe('user settings info panel visibility', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    emitMock.mockReset().mockResolvedValue(undefined);
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-    themeEventCallbacks.clear();
-    listenMock.mockReset().mockImplementation(async (
-      eventName: string,
-      callback: SettingsEventCallback,
-    ) => {
-      themeEventCallbacks.set(eventName, callback);
-
-      return vi.fn();
-    });
-
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
-  });
-
   it('shows the info panel when saved settings never stored a choice', async () => {
     const userSettingsStore = useUserSettingsStore();
 
@@ -562,45 +473,14 @@ describe('user settings info panel visibility', () => {
 });
 
 describe('default terminal setting', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    emitMock.mockReset().mockResolvedValue(undefined);
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-    themeEventCallbacks.clear();
-    listenMock.mockReset().mockImplementation(async (
-      eventName: string,
-      callback: SettingsEventCallback,
-    ) => {
-      themeEventCallbacks.set(eventName, callback);
-      return vi.fn();
-    });
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
-  });
-
   it('keeps a saved custom terminal instead of resetting it', async () => {
     const userSettingsStore = useUserSettingsStore();
 
-    await userSettingsStore.init({
-      path: '/tmp/user-data/user-settings.json',
-      status: 'ready',
-      data: {
-        '__schemaVersion': USER_SETTINGS_SCHEMA_VERSION,
-        'terminal.mode': 'custom',
-        'terminal.customCommand': 'kitty',
-        'terminal.customArgs': '--directory {directory}',
-      },
-      schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
-      error: null,
-      recovery: null,
-    });
+    await userSettingsStore.init(createBootstrap({
+      'terminal.mode': 'custom',
+      'terminal.customCommand': 'kitty',
+      'terminal.customArgs': '--directory {directory}',
+    }));
 
     expect(userSettingsStore.userSettings.terminal).toEqual({
       mode: 'custom',

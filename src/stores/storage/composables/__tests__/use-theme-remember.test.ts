@@ -7,6 +7,7 @@ import { ref } from 'vue';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { stubMatchMedia } from '@/test-support/browser-stubs';
 import type { Theme } from '@/types/user-settings';
 
 const rememberWindowBackground = vi.fn();
@@ -23,14 +24,7 @@ describe('useTheme remembering the page colour', () => {
   beforeEach(() => {
     rememberWindowBackground.mockClear();
     document.documentElement.className = '';
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
+    stubMatchMedia();
   });
 
   it('starts with the one apply of the stored settings', () => {

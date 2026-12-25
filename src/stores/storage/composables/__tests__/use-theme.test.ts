@@ -7,6 +7,7 @@ import { nextTick, ref } from 'vue';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { stubMatchMedia, stubViewTransition } from '@/test-support/browser-stubs';
 import type { AppearanceSettings, Theme } from '@/types/user-settings';
 import { themeVersion } from '@/modules/glyph-palette';
 import { createDefaultAppearance, presetPalette } from '@/modules/appearance';
@@ -21,24 +22,8 @@ describe('useTheme', () => {
     });
     document.documentElement.className = '';
     document.documentElement.style.cssText = '';
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-      })),
-    });
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: undefined,
-    });
-    Object.defineProperty(document.documentElement, 'animate', {
-      configurable: true,
-      writable: true,
-      value: undefined,
-    });
+    stubMatchMedia();
+    stubViewTransition(undefined, undefined);
   });
 
   it('does not use a view transition while transitions are disabled', async () => {
@@ -55,16 +40,7 @@ describe('useTheme', () => {
       };
     });
 
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: startViewTransitionMock,
-    });
-    Object.defineProperty(document.documentElement, 'animate', {
-      configurable: true,
-      writable: true,
-      value: animateMock,
-    });
+    stubViewTransition(startViewTransitionMock, animateMock);
 
     const theme = ref<Theme>('dark');
     const transitionsEnabled = ref(false);
@@ -106,16 +82,7 @@ describe('useTheme', () => {
       };
     });
 
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: startViewTransitionMock,
-    });
-    Object.defineProperty(document.documentElement, 'animate', {
-      configurable: true,
-      writable: true,
-      value: animateMock,
-    });
+    stubViewTransition(startViewTransitionMock, animateMock);
 
     const theme = ref<Theme>('dark');
     useTheme(theme);
@@ -173,22 +140,13 @@ describe('useTheme', () => {
     vi.stubGlobal('cancelAnimationFrame', (id: number) => {
       frames[id - 1] = () => undefined;
     });
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: (callback: () => void) => {
-        transitionCallback = callback;
-        return {
-          ready: new Promise(() => undefined),
-          skipTransition: vi.fn(),
-        };
-      },
-    });
-    Object.defineProperty(document.documentElement, 'animate', {
-      configurable: true,
-      writable: true,
-      value: vi.fn(),
-    });
+    stubViewTransition((callback: () => void) => {
+      transitionCallback = callback;
+      return {
+        ready: new Promise(() => undefined),
+        skipTransition: vi.fn(),
+      };
+    }, vi.fn());
 
     const theme = ref<Theme>('dark');
     const appearance = ref<AppearanceSettings>({
