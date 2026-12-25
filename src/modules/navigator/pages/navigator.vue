@@ -38,10 +38,9 @@ import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { prefetchShellMenu } from '@/modules/navigator/components/file-browser/utils/shell-menu';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
-import type { FileBrowserInstance as FileBrowserTabInstance } from '@/modules/navigator/components/file-browser';
+import type { FileBrowserInstance } from '@/modules/navigator/components/file-browser';
 import { isFileBrowserEmptyAreaClickTarget } from '@/modules/navigator/components/file-browser/utils/file-browser-empty-area-click-target';
 import type { AddressBarEditorMode } from '@/modules/navigator/components/file-browser/address-bar-editor-utils';
-import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
 import FileBrowserDragOverlay from '@/modules/navigator/components/file-browser/file-browser-drag-overlay.vue';
@@ -94,34 +93,6 @@ import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-pas
 import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 import { copyPathText } from '@/utils/copy-path-text';
-
-type FileBrowserInstance = FileBrowserTabInstance & {
-  isFilterOpen?: boolean;
-  currentPath?: string;
-  selectedEntries?: Ref<DirEntry[]> | DirEntry[];
-  focusFilter?: () => void;
-  openAddressBarEditor?: (mode: AddressBarEditorMode) => void;
-  openCopiedPath?: () => Promise<boolean>;
-  navigateToPath?: (path: string) => Promise<void>;
-  refresh?: () => void | Promise<void>;
-  requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string | string[], expiresAt?: number) => void;
-  startRename?: (entry: DirEntry) => void;
-  startBatchRename?: (entries: DirEntry[]) => void;
-  getFocusedEntryRect?: () => DOMRect | null;
-  selectEntryNearestTo?: (sourceRect: DOMRect | null) => Promise<void>;
-  navigateUp?: (extendSelection?: boolean) => void;
-  navigateDown?: (extendSelection?: boolean) => void;
-  navigateLeft?: (extendSelection?: boolean) => void;
-  navigateRight?: (extendSelection?: boolean) => void;
-  openSelected?: () => void;
-  goBack?: () => void | Promise<void>;
-  goForward?: () => void | Promise<void>;
-  navigateToParent?: () => void | Promise<void>;
-  openNewItemDialog?: (type: 'file' | 'directory') => void;
-  printEntry?: (entry?: DirEntry) => Promise<void>;
-  openProperties?: (entries: DirEntry[]) => Promise<void>;
-  performSelectionAction?: (action: ContextMenuAction) => void;
-};
 
 const workspacesStore = useWorkspacesStore();
 const userSettingsStore = useUserSettingsStore();
@@ -511,16 +482,12 @@ function handleCurrentDirChange(entry: DirEntry | null, paneId: string) {
   }
 }
 
-function handlePaneFocus(paneId: string) {
-  workspacesStore.focusPane(paneId);
-}
-
 function handlePaneEmptyAreaPointerDown(paneId: string, event: PointerEvent) {
   if (event.button !== 0 || !isFileBrowserEmptyAreaClickTarget(event.target)) {
     return;
   }
 
-  handlePaneFocus(paneId);
+  workspacesStore.focusPane(paneId);
 }
 
 function setPaneRef(element: FileBrowserInstance | null, paneId: string) {
@@ -622,10 +589,6 @@ function getNavigatorActionContext(currentDirectoryPath?: string) {
   );
 }
 
-function getFocusedTabFallbackPath(): string | undefined {
-  return workspacesStore.currentTab?.path;
-}
-
 function getActiveCurrentPath(): string | undefined {
   const pane = getActivePaneRef();
 
@@ -633,15 +596,7 @@ function getActiveCurrentPath(): string | undefined {
     return pane.currentPath;
   }
 
-  return getFocusedTabFallbackPath();
-}
-
-function handleFilterShortcut() {
-  getActivePaneRef()?.focusFilter?.();
-}
-
-function handleSubfolderSearchShortcut() {
-  getActivePaneRef()?.focusSubfolderSearch?.();
+  return workspacesStore.currentTab?.path;
 }
 
 // Ctrl+Shift+F, also from another page: the active pane opens its filter bar with This PC on.
@@ -954,10 +909,6 @@ async function openTerminalWithOptions(asAdmin: boolean) {
   await terminalsStore.openConfiguredTerminal(actionContext.actionDirectoryPath, asAdmin);
 }
 
-async function handleOpenNewTabShortcut() {
-  await workspacesStore.openNewTab();
-}
-
 async function handleDuplicateCurrentTabShortcut() {
   const currentPath = getActiveCurrentPath();
   const target = resolveDuplicateCurrentTabShortcutTarget(
@@ -990,26 +941,6 @@ async function handleCloseCurrentTabShortcut() {
   if (tab) {
     await workspacesStore.closeTab(tab);
   }
-}
-
-async function handleRestoreLastClosedTabShortcut() {
-  return workspacesStore.restoreLastClosedTab();
-}
-
-async function handleSwitchToNextTabShortcut() {
-  return workspacesStore.switchToAdjacentTab('next');
-}
-
-async function handleSwitchToPreviousTabShortcut() {
-  return workspacesStore.switchToAdjacentTab('previous');
-}
-
-async function handleOpenTerminalShortcut() {
-  await openTerminalWithOptions(false);
-}
-
-async function handleOpenTerminalAdminShortcut() {
-  await openTerminalWithOptions(true);
 }
 
 function isNavigationPanelFocused(): boolean {
@@ -1119,18 +1050,6 @@ function handleOpenSelectedShortcut(): boolean {
   return callActivePaneMethod('openSelected');
 }
 
-function handleNavigateHistoryBackShortcut(): boolean {
-  return callActivePaneMethod('goBack');
-}
-
-function handleNavigateHistoryForwardShortcut(): boolean {
-  return callActivePaneMethod('goForward');
-}
-
-function handleGoUpDirectoryShortcut(): boolean {
-  return callActivePaneMethod('navigateToParent');
-}
-
 // The layer guards only apply to the keyboard. The command bar's New menu calls this without an
 // event while its own dropdown is still open.
 function handleCreateNewItemShortcut(type: 'file' | 'directory', event?: KeyboardEvent | MouseEvent): boolean {
@@ -1152,8 +1071,8 @@ function handleCreateNewItemShortcut(type: 'file' | 'directory', event?: Keyboar
 function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleAddressBar', () => openAddressBarEditor('path'));
   shortcutsStore.registerHandler('openEntry', () => openAddressBarEditor('entry'));
-  shortcutsStore.registerHandler('toggleFilter', handleFilterShortcut);
-  shortcutsStore.registerHandler('searchSubfolders', handleSubfolderSearchShortcut);
+  shortcutsStore.registerHandler('toggleFilter', () => getActivePaneRef()?.focusFilter());
+  shortcutsStore.registerHandler('searchSubfolders', () => getActivePaneRef()?.focusSubfolderSearch());
   shortcutsStore.registerHandler('reloadCurrentDirectory', handleReloadShortcut);
   shortcutsStore.registerHandler('createNewFile', event => handleCreateNewItemShortcut('file', event));
   shortcutsStore.registerHandler('createNewDirectory', event => handleCreateNewItemShortcut('directory', event));
@@ -1189,14 +1108,14 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('quickView', handleQuickViewShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('print', handlePrintShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('properties', handlePropertiesShortcut, { checkItemSelected: hasSelectedItems });
-  shortcutsStore.registerHandler('openNewTab', handleOpenNewTabShortcut);
+  shortcutsStore.registerHandler('openNewTab', () => workspacesStore.openNewTab());
   shortcutsStore.registerHandler('duplicateCurrentTab', handleDuplicateCurrentTabShortcut);
   shortcutsStore.registerHandler('closeCurrentTab', handleCloseCurrentTabShortcut);
-  shortcutsStore.registerHandler('restoreLastClosedTab', handleRestoreLastClosedTabShortcut);
-  shortcutsStore.registerHandler('switchToNextTab', handleSwitchToNextTabShortcut);
-  shortcutsStore.registerHandler('switchToPreviousTab', handleSwitchToPreviousTabShortcut);
-  shortcutsStore.registerHandler('openTerminal', handleOpenTerminalShortcut);
-  shortcutsStore.registerHandler('openTerminalAdmin', handleOpenTerminalAdminShortcut);
+  shortcutsStore.registerHandler('restoreLastClosedTab', () => workspacesStore.restoreLastClosedTab());
+  shortcutsStore.registerHandler('switchToNextTab', () => workspacesStore.switchToAdjacentTab('next'));
+  shortcutsStore.registerHandler('switchToPreviousTab', () => workspacesStore.switchToAdjacentTab('previous'));
+  shortcutsStore.registerHandler('openTerminal', () => openTerminalWithOptions(false));
+  shortcutsStore.registerHandler('openTerminalAdmin', () => openTerminalWithOptions(true));
   shortcutsStore.registerHandler('navigateUp', event => callActivePaneNavigate('navigateUp', event));
   shortcutsStore.registerHandler('navigateDown', event => callActivePaneNavigate('navigateDown', event));
   shortcutsStore.registerHandler('navigateLeft', event => callActivePaneNavigate('navigateLeft', event));
@@ -1204,9 +1123,9 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('navigateFirst', event => callActivePaneNavigate('navigateFirst', event));
   shortcutsStore.registerHandler('navigateLast', event => callActivePaneNavigate('navigateLast', event));
   shortcutsStore.registerHandler('openSelected', handleOpenSelectedShortcut, { checkItemSelected: hasSelectedItems });
-  shortcutsStore.registerHandler('navigateHistoryBack', handleNavigateHistoryBackShortcut);
-  shortcutsStore.registerHandler('navigateHistoryForward', handleNavigateHistoryForwardShortcut);
-  shortcutsStore.registerHandler('goUpDirectory', handleGoUpDirectoryShortcut);
+  shortcutsStore.registerHandler('navigateHistoryBack', () => callActivePaneMethod('goBack'));
+  shortcutsStore.registerHandler('navigateHistoryForward', () => callActivePaneMethod('goForward'));
+  shortcutsStore.registerHandler('goUpDirectory', () => callActivePaneMethod('navigateToParent'));
   shortcutsStore.registerHandler('switchToLeftPane', () => switchToAdjacentPane('left'));
   shortcutsStore.registerHandler('switchToRightPane', () => switchToAdjacentPane('right'));
   shortcutsStore.registerHandler('switchToUpperPane', () => switchToAdjacentPane('top'));
@@ -1309,7 +1228,7 @@ onUnmounted(() => {
                   v-if="visibleLayout"
                   :layout="visibleLayout"
                   @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
-                  @pane-focus="handlePaneFocus"
+                  @pane-focus="workspacesStore.focusPane"
                   @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
                   @update:selected-entries="handleSelectionChange"
                   @update:selected-details="handleSelectionDetails"
@@ -1400,7 +1319,7 @@ onUnmounted(() => {
             v-if="visibleLayout"
             :layout="visibleLayout"
             @pane-ref="(element, paneId) => setPaneRef(element as FileBrowserInstance | null, paneId)"
-            @pane-focus="handlePaneFocus"
+            @pane-focus="workspacesStore.focusPane"
             @pane-empty-area-pointerdown="handlePaneEmptyAreaPointerDown"
             @update:selected-entries="handleSelectionChange"
             @update:selected-details="handleSelectionDetails"
