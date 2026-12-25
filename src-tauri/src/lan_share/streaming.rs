@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::UNIX_EPOCH;
 
 use axum::body::Body;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
@@ -225,10 +226,61 @@ pub(super) async fn stream_file_response(
     request_headers: &HeaderMap,
     render_html: bool,
 ) -> Response {
-    match tokio::fs::File::open(path).await {
-        Ok(file) => stream_open_file(file, path, request_headers, render_html, true).await,
-        Err(_) => internal_error("Failed to read file"),
+    let Ok(file) = tokio::fs::File::open(path).await else {
+        return internal_error("Failed to read file");
+    };
+    let tag = image_tag(&file, path).await;
+    let response = stream_open_file(file, path, request_headers, render_html, true).await;
+    match tag {
+        Some(tag) if !response.status().is_server_error() => {
+            revalidated(response, &tag, request_headers)
+        }
+        _ => response,
     }
+}
+
+/// Only for images: a player joins ranges of a video, which a weak ETag does not allow.
+async fn image_tag(file: &tokio::fs::File, path: &Path) -> Option<HeaderValue> {
+    if mime_guess::from_path(path).first()?.type_() != "image" {
+        return None;
+    }
+    let metadata = file.metadata().await.ok()?;
+    let modified = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    HeaderValue::from_str(&format!(
+        "W/\"{:x}-{:x}\"",
+        metadata.len(),
+        modified.as_nanos()
+    ))
+    .ok()
+}
+
+fn has_tag(request_headers: &HeaderMap, tag: &HeaderValue) -> bool {
+    request_headers
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .any(|value| value.trim() == tag)
+}
+
+/// The browser may keep the picture, but asks every time whether it is still the same and
+/// still shared. When it has this version, the answer is a 304 without the picture.
+fn revalidated(mut response: Response, tag: &HeaderValue, request_headers: &HeaderMap) -> Response {
+    if has_tag(request_headers, tag) {
+        *response.status_mut() = StatusCode::NOT_MODIFIED;
+        // `Body::empty()` would get a Content-Length of 0, but the picture is not empty.
+        *response.body_mut() =
+            Body::from_stream(futures_util::stream::empty::<std::io::Result<Vec<u8>>>());
+        response.headers_mut().remove(header::CONTENT_LENGTH);
+        response.headers_mut().remove(header::CONTENT_RANGE);
+    }
+    let headers = response.headers_mut();
+    headers.insert(header::ETAG, tag.clone());
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-cache"),
+    );
+    response
 }
 
 /// Streams an already opened file; `path` only gives the MIME type and file name.
@@ -383,6 +435,76 @@ mod tests {
 
         // Other tests may serve files at the same time.
         assert!(lan_bytes_sent() - before >= 5100);
+    }
+
+    async fn conditional(path: &Path, tag: Option<&HeaderValue>, range: bool) -> Response {
+        let mut headers = HeaderMap::new();
+        if let Some(tag) = tag {
+            headers.insert(header::IF_NONE_MATCH, tag.clone());
+        }
+        if range {
+            headers.insert(header::RANGE, HeaderValue::from_static("bytes=1-2"));
+        }
+        stream_file_response(path, &headers, false).await
+    }
+
+    #[tokio::test]
+    async fn an_image_is_sent_again_only_after_a_change() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("photo.jpg");
+        std::fs::write(&path, "12345").unwrap();
+        let first = conditional(&path, None, false).await;
+        assert_eq!(first.status(), StatusCode::OK);
+        assert_eq!(first.headers()[header::CACHE_CONTROL], "private, no-cache");
+        let tag = first.headers()[header::ETAG].clone();
+        assert!(tag.to_str().unwrap().starts_with("W/\""));
+
+        let same = conditional(&path, Some(&tag), false).await;
+        assert_eq!(same.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(same.headers()[header::ETAG], tag);
+        assert_eq!(same.headers()[header::CACHE_CONTROL], "private, no-cache");
+        assert_eq!(same.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+        assert_eq!(same.headers()[header::CONTENT_SECURITY_POLICY], "sandbox");
+        assert!(!same.headers().contains_key(header::CONTENT_LENGTH));
+        let body = axum::body::to_bytes(same.into_body(), usize::MAX).await;
+        assert!(body.unwrap().is_empty());
+        let several = HeaderValue::from_str(&format!("\"x\", {}", tag.to_str().unwrap())).unwrap();
+        assert_eq!(
+            conditional(&path, Some(&several), false).await.status(),
+            StatusCode::NOT_MODIFIED
+        );
+
+        let range = conditional(&path, None, true).await;
+        assert_eq!(range.status(), StatusCode::PARTIAL_CONTENT);
+
+        // Same size, other time; then same time, other size.
+        let modified = path.metadata().unwrap().modified().unwrap();
+        let set_modified = |time| {
+            let file = std::fs::File::options().write(true).open(&path).unwrap();
+            file.set_modified(time).unwrap();
+        };
+        set_modified(modified + std::time::Duration::from_millis(20));
+        let changed = conditional(&path, Some(&tag), false).await;
+        assert_eq!(changed.status(), StatusCode::OK);
+        std::fs::write(&path, "123456").unwrap();
+        set_modified(modified);
+        let changed = conditional(&path, Some(&tag), false).await;
+        assert_eq!(changed.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn only_images_may_be_kept() {
+        let temp = tempfile::tempdir().unwrap();
+        for name in ["clip.mp4", "song.mp3", "a.pdf", "a.txt", "noext"] {
+            let path = temp.path().join(name);
+            std::fs::write(&path, "12345").unwrap();
+            let response = conditional(&path, None, false).await;
+            assert!(!response.headers().contains_key(header::ETAG), "{name}");
+            assert!(
+                !response.headers().contains_key(header::CACHE_CONTROL),
+                "{name}"
+            );
+        }
     }
 
     #[tokio::test]

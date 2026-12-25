@@ -7,6 +7,10 @@ the heading format `## [version] - date`.
 
 - The details pane shows the new number of items when another program adds or
   removes files in the open folder and nothing is selected.
+- LAN share: a browser that already has a photo no longer downloads it again when
+  the page is reloaded or the photo is opened again. Photos of shares without a
+  password can stay in the visitor's browser cache for that; with a password
+  nothing is kept, as before.
 
 ## [1.2.2] - 2026-12-25
 

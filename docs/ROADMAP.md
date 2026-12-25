@@ -142,6 +142,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Ctrl+Shift+C copies the paths of the selection (Explorer's Copy as path), else the current folder | in progress | Type check, lint and shortcut tests. Not yet checked in the running app. |
 | LAN sharing | done | Linux: shared a file, a folder (FTP and stream) and two files; curl fetched them; Stop closes both ports, also during a running download. Glyph look in the app and on the served page. Random links, per-share options (upload, HTTPS only, stop after, password) and web mode: covered by tests, check in the running app open. IP link first, IP of the default-route card, mDNS switch (off by default): tests, not yet checked in the running app |
 | LAN share tests run offline | done | HTTP and HTTPS listen on loopback only. Tests simulate mDNS registration and verify link changes without advertising files to other devices. |
+| LAN share: the visitor's browser reuses photos it already has (ETag, 304) | done | Linux (isolated X11, share page in headless Firefox and Chromium) |
 | Several LAN shares at once, readable link names, host name `explorer.local` in Settings, neutral share pages | done | Linux (isolated X11): two shares fetched with curl, unknown name 404, stop one keeps the other, Stop all frees the ports. |
 
 ## M6 Release

@@ -747,6 +747,12 @@ mod tests {
         let left = current_results(LAN_SERVER.lock().await.as_ref().unwrap());
         assert!(left.iter().all(|share| share.id != switched.id));
         assert_eq!(left.len(), 2);
+        assert_eq!(
+            status(port_and_path(&switched.address).1 + "files/a.txt")
+                .await
+                .unwrap(),
+            not_found
+        );
 
         stop_lan_share(&first.id).await.unwrap();
         assert_eq!(status(path_a).await.unwrap(), not_found);

@@ -308,6 +308,7 @@ mod tests {
         let folder_a = temp.path().join("a");
         std::fs::create_dir(&folder_a).unwrap();
         std::fs::write(folder_a.join("a.txt"), "file a").unwrap();
+        std::fs::write(folder_a.join("photo.jpg"), "photo").unwrap();
         std::fs::write(temp.path().join("b.txt"), "file b").unwrap();
         std::fs::write(temp.path().join("secret.txt"), "secret").unwrap();
 
@@ -348,7 +349,19 @@ mod tests {
     }
 
     async fn get_with(router: &Router, uri: &str, password: Option<&str>) -> Response {
+        get_tagged(router, uri, password, None).await
+    }
+
+    async fn get_tagged(
+        router: &Router,
+        uri: &str,
+        password: Option<&str>,
+        tag: Option<&HeaderValue>,
+    ) -> Response {
         let mut request = Request::builder().uri(uri);
+        if let Some(tag) = tag {
+            request = request.header(header::IF_NONE_MATCH, tag);
+        }
         if let Some(password) = password {
             let encoded =
                 base64::engine::general_purpose::STANDARD.encode(format!("any:{password}"));
@@ -534,6 +547,54 @@ mod tests {
         let https = build_share_dispatch_router(fixture.shares.clone(), true);
         let response = get_with(&https, "/fotos/files/a.txt", Some("geheim")).await;
         assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    /// What the browser kept is no way into a share that has ended or is protected now.
+    #[tokio::test(start_paused = true)]
+    async fn a_known_image_is_still_checked() {
+        let fixture = fixture();
+        let uri = "/fotos/files/photo.jpg";
+        let first = get_with(&fixture.router, uri, None).await;
+        assert_eq!(first.headers()[header::CACHE_CONTROL], "private, no-cache");
+        let tag = first.headers()[header::ETAG].clone();
+        let again =
+            |password: Option<&'static str>| get_tagged(&fixture.router, uri, password, Some(&tag));
+        let same = again(None).await;
+        assert_eq!(same.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(same.headers()[header::REFERRER_POLICY], "no-referrer");
+        assert!(!same.headers().contains_key(header::CONTENT_LENGTH));
+
+        with_options(&fixture, "fotos", |options| {
+            options.password_hash = Some(password_hash("geheim"));
+        });
+        for (password, status) in [
+            (None, StatusCode::UNAUTHORIZED),
+            (Some("falsch"), StatusCode::UNAUTHORIZED),
+            (Some("geheim"), StatusCode::NOT_MODIFIED),
+        ] {
+            let response = again(password).await;
+            assert_eq!(response.status(), status);
+            assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        }
+
+        with_options(&fixture, "fotos", |options| options.https_only = true);
+        assert_eq!(again(Some("geheim")).await.status(), StatusCode::NOT_FOUND);
+        with_options(&fixture, "fotos", |options| options.https_only = false);
+
+        // A switch to another file keeps the link, not the old folder.
+        let folder = std::mem::replace(
+            &mut fixture.shares.write().unwrap()[0].router,
+            build_stream_router(state(fixture._temp.path().join("b.txt"))),
+        );
+        assert_eq!(again(Some("geheim")).await.status(), StatusCode::NOT_FOUND);
+        fixture.shares.write().unwrap()[0].router = folder;
+        assert_eq!(
+            again(Some("geheim")).await.status(),
+            StatusCode::NOT_MODIFIED
+        );
+
+        remove_share(&fixture.shares, "fotos").unwrap();
+        assert_eq!(again(Some("geheim")).await.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
