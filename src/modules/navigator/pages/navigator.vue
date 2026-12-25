@@ -1403,7 +1403,8 @@ onUnmounted(() => {
               :class="{ 'navigator-page__info-panel-slide--visible': infoPanelSlideVisible }"
               :style="{
                 ...infoPanelTransitionStyle,
-                '--info-panel-content-min-width': `${infoPanelLayout.MIN_WIDTH_PX}px`,
+                // Without the free edge, so the scrollbar in it stays in view in a narrow pane.
+                '--info-panel-content-min-width': `calc(${infoPanelLayout.MIN_WIDTH_PX}px - var(--vela-pad-panel))`,
               }"
             >
               <InfoPanel
