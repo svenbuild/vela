@@ -7,7 +7,7 @@
 //! UTF-8 JSON. Every struct takes defaults for missing fields, so an older or newer peer still
 //! understands the message.
 
-use std::io::{self, Read, Write};
+use std::io;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -320,22 +320,18 @@ pub fn decode_message_body<T: DeserializeOwned>(body: &[u8]) -> io::Result<T> {
     serde_json::from_slice(body).map_err(io::Error::from)
 }
 
-pub fn read_message<T: DeserializeOwned>(reader: &mut impl Read) -> io::Result<T> {
-    let mut length_bytes = [0u8; 4];
-    reader.read_exact(&mut length_bytes)?;
-    let mut body = vec![0u8; message_length(length_bytes)?];
-    reader.read_exact(&mut body)?;
-    decode_message_body(&body)
-}
-
-pub fn write_message<T: Serialize>(writer: &mut impl Write, message: &T) -> io::Result<()> {
-    writer.write_all(&encode_message(message)?)?;
-    writer.flush()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Read;
+
+    fn read_message<T: DeserializeOwned>(reader: &mut impl Read) -> io::Result<T> {
+        let mut length_bytes = [0u8; 4];
+        reader.read_exact(&mut length_bytes)?;
+        let mut body = vec![0u8; message_length(length_bytes)?];
+        reader.read_exact(&mut body)?;
+        decode_message_body(&body)
+    }
 
     fn sample_request() -> DialogRequest {
         DialogRequest {
@@ -366,9 +362,8 @@ mod tests {
     #[test]
     fn message_survives_a_round_trip_through_a_stream() {
         let request = sample_request();
-        let mut stream = Vec::new();
-        write_message(&mut stream, &request).unwrap();
-        write_message(&mut stream, &DialogResponse::cancelled(2)).unwrap();
+        let mut stream = encode_message(&request).unwrap();
+        stream.extend(encode_message(&DialogResponse::cancelled(2)).unwrap());
 
         let mut reader = stream.as_slice();
         let decoded_request: DialogRequest = read_message(&mut reader).unwrap();
