@@ -200,16 +200,7 @@ pub(super) fn get_mimeapps_entries(mime_type: &str) -> MimeappsEntries {
         read_mimeapps_file(&base.join("mimeapps.list"), mime_type, &mut entries);
     }
 
-    let data_home = env::var("XDG_DATA_HOME")
-        .ok()
-        .map(PathBuf::from)
-        .or_else(|| {
-            env::var("HOME")
-                .ok()
-                .map(|home| PathBuf::from(home).join(".local/share"))
-        });
-
-    if let Some(base) = data_home.as_ref() {
+    if let Some(base) = data_home() {
         read_mimeapps_file(
             &base.join("applications").join("mimeapps.list"),
             mime_type,
@@ -222,9 +213,7 @@ pub(super) fn get_mimeapps_entries(mime_type: &str) -> MimeappsEntries {
         read_mimeapps_file(&base.join("mimeapps.list"), mime_type, &mut entries);
     }
 
-    let data_dirs =
-        env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
-    for base in data_dirs.split(':').map(PathBuf::from) {
+    for base in data_dirs() {
         read_mimeapps_file(
             &base.join("applications").join("mimeapps.list"),
             mime_type,
@@ -256,23 +245,7 @@ pub(super) fn get_xdg_default_app(mime_type: &str) -> Option<String> {
 fn get_mimeinfo_cache_apps(mime_type: &str) -> Vec<String> {
     let mut results: Vec<String> = Vec::new();
 
-    let data_home = env::var("XDG_DATA_HOME")
-        .ok()
-        .map(PathBuf::from)
-        .or_else(|| {
-            env::var("HOME")
-                .ok()
-                .map(|home| PathBuf::from(home).join(".local/share"))
-        });
-
-    if let Some(base) = data_home.as_ref() {
-        let cache_path = base.join("applications").join("mimeinfo.cache");
-        merge_desktop_ids(&mut results, &read_mimeinfo_cache(&cache_path, mime_type));
-    }
-
-    let data_dirs =
-        env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
-    for base in data_dirs.split(':').map(PathBuf::from) {
+    for base in base_dirs() {
         let cache_path = base.join("applications").join("mimeinfo.cache");
         merge_desktop_ids(&mut results, &read_mimeinfo_cache(&cache_path, mime_type));
     }
@@ -570,7 +543,7 @@ fn resolve_icon_path(icon_value: &str, desktop_file: Option<&PathBuf>) -> Option
     let sizes = [
         "32x32", "48x48", "24x24", "16x16", "64x64", "128x128", "scalable",
     ];
-    for base in get_icon_dirs() {
+    for base in base_dirs() {
         for size in sizes {
             let apps = base.join("icons/hicolor").join(size).join("apps");
             candidates.extend(file_names.iter().map(|name| apps.join(name)));
@@ -588,44 +561,32 @@ fn resolve_icon_path(icon_value: &str, desktop_file: Option<&PathBuf>) -> Option
         .find_map(|candidate| load_icon_file(candidate))
 }
 
-fn get_icon_dirs() -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = Vec::new();
-
+fn data_home() -> Option<PathBuf> {
     if let Ok(data_home) = env::var("XDG_DATA_HOME") {
-        dirs.push(PathBuf::from(data_home));
-    } else if let Ok(home) = env::var("HOME") {
-        dirs.push(PathBuf::from(home).join(".local/share"));
+        return Some(PathBuf::from(data_home));
     }
+    let home = env::var("HOME").ok()?;
+    Some(PathBuf::from(home).join(".local/share"))
+}
 
-    if let Ok(data_dirs) = env::var("XDG_DATA_DIRS") {
-        for entry in data_dirs.split(':') {
-            dirs.push(PathBuf::from(entry));
-        }
-    } else {
-        dirs.push(PathBuf::from("/usr/local/share"));
-        dirs.push(PathBuf::from("/usr/share"));
-    }
+fn data_dirs() -> Vec<PathBuf> {
+    env::var("XDG_DATA_DIRS")
+        .unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string())
+        .split(':')
+        .map(PathBuf::from)
+        .collect()
+}
 
-    dirs
+/// The folders that can hold `applications` and `icons`, the user's own first.
+fn base_dirs() -> Vec<PathBuf> {
+    data_home().into_iter().chain(data_dirs()).collect()
 }
 
 fn application_dirs() -> Vec<PathBuf> {
-    let mut search_dirs: Vec<PathBuf> = Vec::new();
-
-    if let Ok(data_home) = env::var("XDG_DATA_HOME") {
-        search_dirs.push(PathBuf::from(data_home).join("applications"));
-    } else if let Ok(home) = env::var("HOME") {
-        search_dirs.push(PathBuf::from(home).join(".local/share/applications"));
-    }
-
-    if let Ok(data_dirs) = env::var("XDG_DATA_DIRS") {
-        for entry in data_dirs.split(':') {
-            search_dirs.push(PathBuf::from(entry).join("applications"));
-        }
-    } else {
-        search_dirs.push(PathBuf::from("/usr/local/share/applications"));
-        search_dirs.push(PathBuf::from("/usr/share/applications"));
-    }
+    let mut search_dirs: Vec<PathBuf> = base_dirs()
+        .iter()
+        .map(|base| base.join("applications"))
+        .collect();
 
     if let Ok(home) = env::var("HOME") {
         search_dirs
@@ -759,7 +720,7 @@ mod tests {
             folders.join(" ")
         };
         let entries = get_mimeapps_entries("text/x-test");
-        println!("\n=> {}", list(get_icon_dirs()));
+        println!("\n=> {}", list(base_dirs()));
         println!("=> {}", list(application_dirs()));
         println!("=> {}", entries.default_app.unwrap());
         println!("=> {}", entries.other_apps.join(" "));
