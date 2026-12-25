@@ -104,16 +104,12 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
     @media (min-width: 768px) {
       .tab-bar {
         position: relative;
-        display: flex;
         width: 100%;
         min-width: 0;
         max-width: 100%;
         flex-wrap: nowrap;
         justify-content: flex-start;
         align-items: center;
-        margin-bottom: 24px;
-        padding: 4px;
-        gap: 4px;
         overflow: auto hidden;
         border: 1px solid var(--border);
         border-radius: 999px;
@@ -135,35 +131,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       .tab-bar::-webkit-scrollbar-thumb {
         border-radius: 3px;
         background-color: var(--border);
-      }
-
-      .tab-button {
-        display: flex;
-        flex: 0 0 auto;
-        min-width: min-content;
-        margin: 0;
-        padding: 10px 16px;
-        border: none;
-        border-radius: 999px;
-        font-size: 0.875rem;
-        font-weight: 500;
-        white-space: nowrap;
-        background: transparent;
-        color: var(--text-muted);
-        transition-duration: 150ms;
-        transition-property: background-color, color, box-shadow;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        box-shadow: none;
-      }
-
-      .tab-button:hover {
-        color: var(--text);
-        background: rgba(255, 255, 255, 0.04);
-      }
-
-      .tab-button[aria-selected="true"] {
-        background-color: var(--accent);
-        color: #000000;
       }
     }
 
@@ -191,7 +158,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
         width: fit-content;
         max-width: calc(100vw - 32px);
       }
+    }
 
+    /* Both layouts above */
+    @media (min-width: 768px), (max-width: 767px) {
       .tab-button {
         display: flex;
         flex: 0 0 auto;
