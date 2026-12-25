@@ -184,8 +184,10 @@ async function startArchiveJob(
           if (archiveParent) paths.push(joinPath(archiveParent, getPathDisplayName(detail.resultPath)));
 
           // Folders that show their size were measured while the archive was still being unpacked.
+          // A size the user is waiting for keeps counting.
           const folderPrefix = canonicalizePath(detail.resultPath).replace(/\/?$/, '/');
-          const measuredPaths = [...dirSizesStore.sizes.keys()].filter(path => path.startsWith(folderPrefix));
+          const measuredPaths = [...dirSizesStore.sizes.keys()].filter(path =>
+            path.startsWith(folderPrefix) && !dirSizesStore.isFullScanRunning(path));
           await dirSizesStore.refreshSizesAfterCopyMove([], detail.resultPath, measuredPaths);
           workspacesStore.handleDirectoryContentsChanged(paths, true);
         }

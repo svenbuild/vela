@@ -32,7 +32,8 @@ vi.mock('@/stores/storage/workspaces', () => ({
 }));
 vi.mock('@/stores/runtime/dir-sizes', () => ({
   useDirSizesStore: () => ({
-    sizes: new Map(['/d/photos', '/d/photos/2026', '/dx'].map(path => [path, {}])),
+    sizes: new Map(['/d/photos', '/d/photos/2026', '/d/counting', '/dx'].map(path => [path, {}])),
+    isFullScanRunning: (path: string) => path === '/d/counting',
     refreshSizesAfterCopyMove: refreshSizes,
   }),
 }));

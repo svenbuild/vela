@@ -827,11 +827,14 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   }
 
   function invalidate(paths: string[]) {
+    const statusCenterStore = useStatusCenterStore();
     const requestIds = paths.flatMap(path => explicitRequestIds.get(path) ?? []);
 
     for (const path of paths) {
-      if (explicitRequestIds.has(path)) {
-        useStatusCenterStore().completeOperation(`dir-size-${path}`, 'cancelled');
+      const operationId = `dir-size-${path}`;
+
+      if (explicitRequestIds.has(path) && statusCenterStore.activeOperations.some(({ id }) => id === operationId)) {
+        statusCenterStore.completeOperation(operationId, 'cancelled');
       }
 
       sizes.value.delete(path);

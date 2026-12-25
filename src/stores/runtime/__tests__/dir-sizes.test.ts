@@ -384,6 +384,32 @@ describe('useDirSizesStore directory size watch', () => {
     await scan;
   });
 
+  it('leaves an older finished operation as it is when a hidden scan is invalidated', async () => {
+    const store = useDirSizesStore();
+    const statusCenterStore = useStatusCenterStore();
+    const path = '/drive/photos';
+    statusCenterStore.addOperation({
+      id: `dir-size-${path}`,
+      type: 'dir-size',
+      status: 'in-progress',
+      label: '',
+      path,
+    });
+    statusCenterStore.completeOperation(`dir-size-${path}`);
+    const prepared = deferred<void>();
+    invokeMock.mockImplementation((command: string) =>
+      command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(true));
+
+    const scan = store.requestSizeFull(path, { showInStatusCenter: false });
+    await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    expect(store.isFullScanRunning(path)).toBe(true);
+    await store.invalidate([path]);
+
+    expect(statusCenterStore.completedOperations.map(operation => operation.status)).toEqual(['completed']);
+    prepared.resolve();
+    await scan;
+  });
+
   it('keeps zero-byte partial results out of the size column and returns them to Properties', async () => {
     const store = useDirSizesStore();
     const path = '/drive/photos';
