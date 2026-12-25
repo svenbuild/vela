@@ -660,37 +660,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       loadMediaContent(index);
     }
 
-    function navigateWithAnimation (targetIndex, direction) {
-      if (isAnimating) return;
-      if (targetIndex < 0 || targetIndex >= mediaFileList.length) return;
-      isAnimating = true;
-
-      var containerWidth = viewerContent.offsetWidth;
-      var slideOutX = direction === "next" ? -containerWidth : containerWidth;
-      var slideInX = direction === "next" ? containerWidth : -containerWidth;
-
-      viewerContent.style.transition = "transform 200ms ease-out";
-      viewerContent.style.transform = "translateX(" + slideOutX + "px)";
-
-      function afterSlideOut () {
-        viewerContent.removeEventListener("transitionend", afterSlideOut);
-        loadMediaContent(targetIndex);
-        viewerContent.style.transition = "none";
-        viewerContent.style.transform = "translateX(" + slideInX + "px)";
-        void viewerContent.offsetHeight;
-        viewerContent.style.transition = "transform 200ms ease-out";
-        viewerContent.style.transform = "translateX(0)";
-        function afterSlideIn () {
-          viewerContent.removeEventListener("transitionend", afterSlideIn);
-          viewerContent.style.transition = "";
-          viewerContent.style.transform = "";
-          isAnimating = false;
-        }
-        viewerContent.addEventListener("transitionend", afterSlideIn);
-      }
-      viewerContent.addEventListener("transitionend", afterSlideOut);
-    }
-
     function commitSwipeAnimation (targetIndex, direction, currentDragX) {
       if (isAnimating) return;
       isAnimating = true;
@@ -744,14 +713,15 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
     }
 
     function navigatePrev () {
-      if (currentMediaIndex > 0) {
-        navigateWithAnimation(currentMediaIndex - 1, "prev");
+      // The folder can have been replaced by a shorter one since the item was opened.
+      if (currentMediaIndex > 0 && currentMediaIndex <= mediaFileList.length) {
+        commitSwipeAnimation(currentMediaIndex - 1, "prev", 0);
       }
     }
 
     function navigateNext () {
       if (currentMediaIndex < mediaFileList.length - 1) {
-        navigateWithAnimation(currentMediaIndex + 1, "next");
+        commitSwipeAnimation(currentMediaIndex + 1, "next", 0);
       }
     }
 
