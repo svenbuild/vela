@@ -12,17 +12,10 @@ import {
   createRenameEntry,
   createTrashEntry,
   readSourceIdentities,
+  type PathState,
 } from '@/composables/file-operation-undo';
 
-type Fingerprint = {
-  isDir: boolean;
-  entries: number;
-  digest: number;
-  identity: number;
-  complete: boolean;
-  size: number;
-  modifiedMs: number;
-};
+type Fingerprint = NonNullable<PathState['fingerprint']> & { identity: number };
 
 const mocks = vi.hoisted(() => ({
   disk: new Map<string, Fingerprint>(),

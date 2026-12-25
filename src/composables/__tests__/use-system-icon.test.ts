@@ -45,7 +45,7 @@ describe('useSystemIcon', () => {
       size: ref(32),
     }));
 
-    await waitForSystemIcon(() => firstResult?.systemIconSrc.value, 'icon-a');
+    await vi.waitFor(() => expect(firstResult?.systemIconSrc.value).toBe('icon-a'));
 
     const secondScope = effectScope();
     const secondResult = secondScope.run(() => useSystemIcon({
@@ -55,7 +55,7 @@ describe('useSystemIcon', () => {
       size: ref(32),
     }));
 
-    await waitForSystemIcon(() => secondResult?.systemIconSrc.value, 'icon-b');
+    await vi.waitFor(() => expect(secondResult?.systemIconSrc.value).toBe('icon-b'));
 
     expect(invokeMock).toHaveBeenCalledTimes(2);
     expect(invokeMock).toHaveBeenNthCalledWith(1, 'get_system_icon', {
@@ -90,7 +90,7 @@ describe('useSystemIcon', () => {
       size: ref(32),
     }));
 
-    await waitForSystemIcon(() => firstResult?.systemIconSrc.value, 'txt-icon');
+    await vi.waitFor(() => expect(firstResult?.systemIconSrc.value).toBe('txt-icon'));
 
     const secondScope = effectScope();
     const secondResult = secondScope.run(() => useSystemIcon({
@@ -100,7 +100,7 @@ describe('useSystemIcon', () => {
       size: ref(32),
     }));
 
-    await waitForSystemIcon(() => secondResult?.systemIconSrc.value, 'txt-icon');
+    await vi.waitFor(() => expect(secondResult?.systemIconSrc.value).toBe('txt-icon'));
 
     expect(invokeMock).toHaveBeenCalledTimes(1);
 
@@ -108,16 +108,3 @@ describe('useSystemIcon', () => {
     secondScope.stop();
   });
 });
-
-async function waitForSystemIcon(readValue: () => string | null | undefined, expectedValue: string) {
-  for (let attemptIndex = 0; attemptIndex < 20; attemptIndex += 1) {
-    if (readValue() === expectedValue) {
-      return;
-    }
-
-    await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-
-  expect(readValue()).toBe(expectedValue);
-}

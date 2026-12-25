@@ -170,14 +170,18 @@ describe('copy and move with archives', () => {
         read_only: null,
       },
     } as DirContents);
+    mockArchiveInvoke([]);
+  });
+
+  function mockArchiveInvoke(conflicts: { destination_path: string }[]) {
     mocks.invoke.mockImplementation(async (command: string, args: { paths?: string[] }) => {
       if (command === 'paths_are_directories') {
         return (args.paths ?? []).map(() => false);
       }
 
-      return command === 'check_extract_conflicts' ? [] : false;
+      return command === 'check_extract_conflicts' ? conflicts : false;
     });
-  });
+  }
 
   it('adds pasted items to an archive folder', async () => {
     const outcome = await useCopyMoveWithConflicts().performCopyMoveWithConflicts(['/other/b.txt'], '/d/a.zip/sub', 'copy');
@@ -236,13 +240,7 @@ describe('copy and move with archives', () => {
   });
 
   it('records no move for cut entries kept with a new name', async () => {
-    mocks.invoke.mockImplementation(async (command: string, args: { paths?: string[] }) => {
-      if (command === 'paths_are_directories') {
-        return (args.paths ?? []).map(() => false);
-      }
-
-      return [{ destination_path: '/out/x.txt' }];
-    });
+    mockArchiveInvoke([{ destination_path: '/out/x.txt' }]);
     const copyMove = useCopyMoveWithConflicts();
     const pending = copyMove.performCopyMoveWithConflicts(entries, '/out', 'move');
     await vi.waitFor(() => expect(copyMove.conflictDialogState.value.conflicts).toHaveLength(1));
@@ -263,13 +261,7 @@ describe('copy and move with archives', () => {
   });
 
   it('keeps cut entries when one conflict was skipped', async () => {
-    mocks.invoke.mockImplementation(async (command: string, args: { paths?: string[] }) => {
-      if (command === 'paths_are_directories') {
-        return (args.paths ?? []).map(() => false);
-      }
-
-      return [{ destination_path: '/out/x.txt' }];
-    });
+    mockArchiveInvoke([{ destination_path: '/out/x.txt' }]);
     const copyMove = useCopyMoveWithConflicts();
     const pending = copyMove.performCopyMoveWithConflicts(entries, '/out', 'move');
     await vi.waitFor(() => expect(copyMove.conflictDialogState.value.conflicts).toHaveLength(1));
@@ -287,13 +279,7 @@ describe('copy and move with archives', () => {
   });
 
   it('does nothing when the conflict dialog is cancelled', async () => {
-    mocks.invoke.mockImplementation(async (command: string, args: { paths?: string[] }) => {
-      if (command === 'paths_are_directories') {
-        return (args.paths ?? []).map(() => false);
-      }
-
-      return [{ destination_path: '/out/x.txt' }];
-    });
+    mockArchiveInvoke([{ destination_path: '/out/x.txt' }]);
     const copyMove = useCopyMoveWithConflicts();
     const pending = copyMove.performCopyMoveWithConflicts(entries, '/out', 'move');
     await vi.waitFor(() => expect(copyMove.conflictDialogState.value.conflicts).toHaveLength(1));

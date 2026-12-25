@@ -28,19 +28,25 @@ function createViewport(clientHeight: number): HTMLElement {
   return viewport;
 }
 
-function mountNumberVirtualList(viewport: HTMLElement): {
+function mountNumberVirtualList(
+  viewport: HTMLElement | ComponentPublicInstance,
+  numbers = Array.from({ length: 100 }, (_, index) => index),
+  padding: {
+    paddingStartPx?: number;
+    paddingEndPx?: number;
+  } = {},
+): {
   virtualList: NumberVerticalVirtualList;
   wrapper: ReturnType<typeof mount>;
 } {
   let virtualList: NumberVerticalVirtualList | null = null;
   const wrapper = mount(defineComponent({
     setup() {
-      const items = computed(() =>
-        Array.from({ length: 100 }, (_, index) => index));
       virtualList = useVerticalVirtualList({
-        items,
+        items: computed(() => numbers),
         getItemSize: () => 32,
         overscanPx: 0,
+        ...padding,
       });
       virtualList.setScrollViewportRef(viewport);
 
@@ -101,26 +107,11 @@ describe('useVerticalVirtualList', () => {
       viewportElement: undefined,
       $el: content,
     } as unknown as ComponentPublicInstance;
-    let virtualList: NumberVerticalVirtualList | null = null;
+    const { virtualList, wrapper } = mountNumberVirtualList(viewportComponent);
 
-    const wrapper = mount(defineComponent({
-      setup() {
-        const items = computed(() =>
-          Array.from({ length: 100 }, (_, index) => index));
-        virtualList = useVerticalVirtualList({
-          items,
-          getItemSize: () => 32,
-          overscanPx: 0,
-        });
-        virtualList.setScrollViewportRef(viewportComponent);
-
-        return () => h('div');
-      },
-    }));
-
-    expect(virtualList!.scrollViewportRef.value).toBe(viewport);
-    expect(virtualList!.viewportHeight.value).toBe(96);
-    expect(virtualList!.visibleItems.value).toHaveLength(3);
+    expect(virtualList.scrollViewportRef.value).toBe(viewport);
+    expect(virtualList.viewportHeight.value).toBe(96);
+    expect(virtualList.visibleItems.value).toHaveLength(3);
 
     wrapper.unmount();
   });
@@ -145,27 +136,10 @@ describe('useVerticalVirtualList', () => {
 
   it('offsets items and the total height by the list padding', () => {
     const viewport = createViewport(96);
-    let virtualList: NumberVerticalVirtualList | null = null;
-    const wrapper = mount(defineComponent({
-      setup() {
-        virtualList = useVerticalVirtualList({
-          items: computed(() => [0, 1, 2]),
-          getItemSize: () => 32,
-          overscanPx: 0,
-          paddingStartPx: 6,
-          paddingEndPx: 4,
-        });
-        virtualList.setScrollViewportRef(viewport);
-
-        return () => h('div');
-      },
-    }));
-
-    if (!virtualList) {
-      throw new Error('Expected virtual list to mount');
-    }
-
-    const mountedList: NumberVerticalVirtualList = virtualList;
+    const { virtualList: mountedList, wrapper } = mountNumberVirtualList(viewport, [0, 1, 2], {
+      paddingStartPx: 6,
+      paddingEndPx: 4,
+    });
 
     expect(mountedList.virtualItems.value.map(item => item.start)).toEqual([6, 38, 70]);
     expect(mountedList.totalHeightPx.value).toBe(106);

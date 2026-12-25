@@ -3,10 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { computed, effectScope, ref, type Ref } from 'vue';
+import {
+  computed, effectScope, ref, type EffectScope, type Ref,
+} from 'vue';
+import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import NavigatorItemIconPlaceholder from '@/components/icons/navigator-item-icon-placeholder.vue';
 
@@ -47,6 +50,29 @@ vi.mock('@/composables/use-system-icon', () => ({
   },
 }));
 
+const iconScopes: EffectScope[] = [];
+
+function mountIcon(item: {
+  path?: string;
+  isDir?: boolean;
+  extension?: string | null;
+  enabled?: boolean;
+} = {}) {
+  const scope = effectScope();
+  iconScopes.push(scope);
+  return scope.run(() => useNavigatorItemIcon({
+    path: ref(item.path ?? 'C:/Projects/app.ts'),
+    isDir: ref(item.isDir ?? false),
+    extension: ref(item.extension === undefined ? 'ts' : item.extension),
+    size: ref(32),
+    enabled: item.enabled === undefined ? undefined : ref(item.enabled),
+  }));
+}
+
+afterEach(() => {
+  iconScopes.splice(0).forEach(scope => scope.stop());
+});
+
 describe('useNavigatorItemIcon', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -60,27 +86,15 @@ describe('useNavigatorItemIcon', () => {
     userSettingsStoreMock.userSettings.navigator.folderIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.default;
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
 
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const folderScope = effectScope();
-    const folderResult = folderScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects'),
-      isDir: ref(true),
-      extension: ref(null),
-      size: ref(32),
-    }));
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects/app.ts'),
-      isDir: ref(false),
-      extension: ref('ts'),
-      size: ref(32),
-    }));
+    const folderResult = mountIcon({
+      path: 'C:/Projects',
+      isDir: true,
+      extension: null,
+    });
+    const fileResult = mountIcon();
 
     expect(folderResult?.iconSrc.value).toBeNull();
     expect(fileResult?.iconSrc.value).toBe('system-icon');
-
-    folderScope.stop();
-    fileScope.stop();
   });
 
   it.each([
@@ -92,23 +106,17 @@ describe('useNavigatorItemIcon', () => {
     ['Makefile', null, null],
   ])('asks Windows for the icon of %s in the mixed theme only when Vela has none or the file brings one', async (name, ext, expected) => {
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.mixed;
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const scope = effectScope();
-    const result = scope.run(() => useNavigatorItemIcon({
-      path: ref(`C:/Projects/${name}`),
-      isDir: ref(false),
-      extension: ref(ext),
-      size: ref(32),
-    }));
+    const result = mountIcon({
+      path: `C:/Projects/${name}`,
+      extension: ext,
+    });
 
     expect(result?.iconSrc.value).toBe(expected);
-    scope.stop();
   });
 
   it('shows the Vela icon while Windows looks for a custom one, and always in the Vela theme', async () => {
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.mixed;
     systemIconState.isPending = true;
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
     const scope = effectScope();
     const params = {
       path: ref('C:/Projects/a.vtproj'),
@@ -129,33 +137,20 @@ describe('useNavigatorItemIcon', () => {
   it('uses the default fallback when icon theme resolution is disabled', async () => {
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
 
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref(''),
-      isDir: ref(false),
-      extension: ref(null),
-      size: ref(32),
-      enabled: ref(false),
-    }));
+    const fileResult = mountIcon({
+      path: '',
+      extension: null,
+      enabled: false,
+    });
 
     expect(fileResult?.iconSrc.value).toBeNull();
-
-    fileScope.stop();
   });
 
   it('shows a placeholder while the system icon is pending and fades it in once loaded', async () => {
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
     systemIconState.isPending = true;
 
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects/app.ts'),
-      isDir: ref(false),
-      extension: ref('ts'),
-      size: ref(32),
-    }));
+    const fileResult = mountIcon();
 
     expect(fileResult?.iconSrc.value).toBeNull();
     expect(fileResult?.fallbackIconComponent.value).toBe(NavigatorItemIconPlaceholder);
@@ -165,26 +160,15 @@ describe('useNavigatorItemIcon', () => {
 
     expect(fileResult?.iconSrc.value).toBe('system-icon');
     expect(fileResult?.iconRevealClass.value).toBe('animate-fade-in-fast');
-
-    fileScope.stop();
   });
 
   it('does not animate a system icon that is ready on first render', async () => {
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.system;
 
-    const { useNavigatorItemIcon } = await import('@/composables/use-navigator-item-icon');
-    const fileScope = effectScope();
-    const fileResult = fileScope.run(() => useNavigatorItemIcon({
-      path: ref('C:/Projects/app.ts'),
-      isDir: ref(false),
-      extension: ref('ts'),
-      size: ref(32),
-    }));
+    const fileResult = mountIcon();
 
     expect(fileResult?.iconSrc.value).toBe('system-icon');
     expect(fileResult?.iconRevealClass.value).toBeUndefined();
-
-    fileScope.stop();
   });
 });
 
