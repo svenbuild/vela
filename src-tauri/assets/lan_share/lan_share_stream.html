@@ -712,7 +712,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
           if (Math.abs(dragX) >= SWIPE_THRESHOLD) {
             if (dragX < 0 && currentMediaIndex < mediaFileList.length - 1) {
               commitSwipeAnimation(currentMediaIndex + 1, "next", dragX);
-            } else if (dragX > 0 && currentMediaIndex > 0) {
+            } else if (dragX > 0 && currentMediaIndex > 0 && currentMediaIndex <= mediaFileList.length) {
               commitSwipeAnimation(currentMediaIndex - 1, "prev", dragX);
             } else {
               cancelSwipeDrag();
