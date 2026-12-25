@@ -7,6 +7,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
+import { getPrioritizedPaths } from '../utils/get-prioritized-paths';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import { getNavigatorSortSettingsForLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
@@ -131,7 +132,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
         const paths = entries
           .filter(entry => entry.is_dir)
           .map(entry => entry.path);
-        const pathsNeedingItemCounts = getPrioritizedItemCountPaths(
+        const pathsNeedingItemCounts = getPrioritizedPaths(
           paths,
           getVirtualRowEntries(options.visibleRows.value).map(entry => entry.path),
           path => itemCountsStore.hasSufficientItemCount(path),
@@ -173,32 +174,4 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
     },
     { immediate: true },
   );
-}
-
-function getPrioritizedItemCountPaths(
-  paths: string[],
-  visiblePaths: string[],
-  hasSufficientItemCount: (path: string) => boolean,
-): string[] {
-  const visiblePathSet = new Set(visiblePaths);
-  const visiblePathsNeedingItemCounts: string[] = [];
-  const backgroundPathsNeedingItemCounts: string[] = [];
-
-  for (const path of paths) {
-    if (hasSufficientItemCount(path)) {
-      continue;
-    }
-
-    if (visiblePathSet.has(path)) {
-      visiblePathsNeedingItemCounts.push(path);
-    }
-    else {
-      backgroundPathsNeedingItemCounts.push(path);
-    }
-  }
-
-  return [
-    ...visiblePathsNeedingItemCounts,
-    ...backgroundPathsNeedingItemCounts,
-  ];
 }

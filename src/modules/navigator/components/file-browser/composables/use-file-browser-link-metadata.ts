@@ -9,6 +9,7 @@ import type { DirEntry, ReadDirOptions } from '@/types/dir-entry';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
+import { getPrioritizedPaths } from '../utils/get-prioritized-paths';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import {
   getNavigatorSortSettingsForLayout,
@@ -159,7 +160,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
         isHydratingDirectoryLinkMetadata.value = true;
         const paths = entries.map(entry => entry.path);
         linkMetadataStore.setSortMetadataScope(paths);
-        const pathsNeedingMetadata = getPrioritizedLinkMetadataPaths(
+        const pathsNeedingMetadata = getPrioritizedPaths(
           paths,
           getVirtualRowEntries(options.visibleRows.value).map(entry => entry.path),
           path => linkMetadataStore.hasSufficientMetadata(path, requestOptions),
@@ -220,32 +221,4 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
   return {
     isLinkMetadataLoading: computed(() => isHydratingDirectoryLinkMetadata.value),
   };
-}
-
-function getPrioritizedLinkMetadataPaths(
-  paths: string[],
-  visiblePaths: string[],
-  hasSufficientMetadata: (path: string) => boolean,
-): string[] {
-  const visiblePathSet = new Set(visiblePaths);
-  const visiblePathsNeedingMetadata: string[] = [];
-  const backgroundPathsNeedingMetadata: string[] = [];
-
-  for (const path of paths) {
-    if (hasSufficientMetadata(path)) {
-      continue;
-    }
-
-    if (visiblePathSet.has(path)) {
-      visiblePathsNeedingMetadata.push(path);
-    }
-    else {
-      backgroundPathsNeedingMetadata.push(path);
-    }
-  }
-
-  return [
-    ...visiblePathsNeedingMetadata,
-    ...backgroundPathsNeedingMetadata,
-  ];
 }
