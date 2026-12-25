@@ -18,6 +18,11 @@ const router = vi.hoisted(() => ({}));
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 vi.mock('vue-router', () => ({ useRouter: () => router }));
 vi.mock('@/utils/open-navigator-directory', () => ({ openNavigatorContainingDirectory: reveal }));
+const toastCustom = vi.hoisted(() => vi.fn());
+vi.mock('@/components/ui/toaster', () => ({
+  toast: { custom: toastCustom },
+  ToastStatic: {},
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 const entry = {
@@ -58,6 +63,7 @@ describe('shell extensions section', () => {
     clearShellMenuCache();
     invoke.mockReset();
     reveal.mockReset();
+    toastCustom.mockReset();
   });
 
   it('shows a loader at once, then the extensions with submenus kept in the room below', async () => {
@@ -228,6 +234,51 @@ describe('shell extensions section', () => {
       commandVerb: 'OpenContaining',
       commandName: 'Dateipfad öffnen',
     });
+  });
+
+  async function runCommand(command: () => Promise<unknown>, selectedEntries = [entry]) {
+    invoke.mockImplementation(async (name: string) => name === 'invoke_shell_context_menu_item'
+      ? command()
+      : {
+          success: true,
+          items: name === 'get_shell_context_menu'
+            ? [{
+                id: 5,
+                name: 'Scan with Defender',
+              }]
+            : [],
+        });
+    const section = renderSection(selectedEntries);
+    await flushPromises();
+    await section.get('button').trigger('select');
+    await flushPromises();
+  }
+
+  it.each([
+    ['a failed result', async () => ({
+      success: false,
+      error: 'Access denied',
+    })],
+    ['a rejected call', async () => {
+      throw 'Access denied';
+    }],
+  ])('tells the user about %s of a command', async (_, command) => {
+    await runCommand(command);
+
+    expect(toastCustom).toHaveBeenCalledOnce();
+    expect(toastCustom.mock.calls[0]?.[1].componentProps.data).toEqual({
+      title: 'Scan with Defender',
+      description: 'Access denied',
+    });
+  });
+
+  it('stays quiet when the user cancels a command', async () => {
+    await runCommand(async () => ({
+      success: false,
+      error: null,
+    }));
+
+    expect(toastCustom).not.toHaveBeenCalled();
   });
 
   it('leaves no trace when nothing loads', async () => {

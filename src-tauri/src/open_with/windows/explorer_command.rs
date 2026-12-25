@@ -197,16 +197,10 @@ unsafe fn invoke_target(array: &IShellItemArray, target: &InvokeTarget) -> OpenW
         },
     };
 
-    match invoke_result {
-        Ok(_) => OpenWithResult {
-            success: true,
-            error: None,
-        },
-        Err(invoke_error) => OpenWithResult {
-            success: false,
-            error: Some(format!("Failed to invoke command: {}", invoke_error)),
-        },
-    }
+    super::shell_attempt(invoke_result).unwrap_or_else(|invoke_error| OpenWithResult {
+        success: false,
+        error: Some(format!("Failed to invoke command: {}", invoke_error)),
+    })
 }
 
 unsafe fn build_menu(

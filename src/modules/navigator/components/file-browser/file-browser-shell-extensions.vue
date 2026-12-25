@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { markRaw, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
@@ -19,6 +19,7 @@ import {
   ContextMenuSubContent,
 } from '@/components/ui/context-menu';
 import { DotLoader } from '@/components/ui/dot-loader';
+import { toast, ToastStatic } from '@/components/ui/toaster';
 import {
   getCachedShellMenu,
   loadShellMenu,
@@ -81,6 +82,17 @@ onMounted(() => {
   loadMenu();
 });
 
+function showCommandError(item: ShellMenuItem, error: unknown) {
+  toast.custom(markRaw(ToastStatic), {
+    componentProps: {
+      data: {
+        title: item.name,
+        description: String(error),
+      },
+    },
+  });
+}
+
 async function invokeMenuItem(item: ShellMenuItem) {
   if (props.selectedEntries.length === 0 || !item.id) return;
 
@@ -92,8 +104,8 @@ async function invokeMenuItem(item: ShellMenuItem) {
         commandName: item.name,
       });
 
-      if (!result.success) {
-        console.error('Failed to invoke modern context menu command:', result.error);
+      if (!result.success && result.error !== null) {
+        showCommandError(item, result.error);
       }
 
       return;
@@ -120,13 +132,13 @@ async function invokeMenuItem(item: ShellMenuItem) {
       });
 
       if (!result.success) {
-        if (result.error !== null) console.error('Failed to invoke shell command:', result.error);
+        if (result.error !== null) showCommandError(item, result.error);
         return;
       }
     }
   }
   catch (invokeError) {
-    console.error('Failed to invoke shell command:', invokeError);
+    showCommandError(item, invokeError);
   }
 }
 </script>
