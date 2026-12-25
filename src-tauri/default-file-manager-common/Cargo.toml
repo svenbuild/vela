@@ -8,3 +8,6 @@ publish = false
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"

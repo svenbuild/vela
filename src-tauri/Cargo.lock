@@ -6257,6 +6257,7 @@ name = "vela-default-file-manager-common"
 version = "1.2.1"
 dependencies = [
  "serde",
+ "winreg 0.56.0",
 ]
 
 [[package]]

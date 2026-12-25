@@ -30,7 +30,7 @@ fn main() {
                 file_name: "vela-launcher.exe",
                 static_crt: false,
                 watched_paths: &[
-                    "../default-file-manager-common/src/lib.rs",
+                    "../default-file-manager-common/src",
                     "../default-file-manager-common/Cargo.toml",
                     "../default-file-manager-launcher/src/main.rs",
                     "../default-file-manager-launcher/Cargo.toml",

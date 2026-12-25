@@ -4,6 +4,11 @@
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(windows)]
+mod registry;
+#[cfg(windows)]
+pub use registry::{restore_registry_roots, snapshot_registry_roots, snapshot_value};
+
 pub const DEFAULT_FILE_MANAGER_DATA_DIR_NAME: &str =
     "io.github.svenbuild.Vela.default-file-manager";
 pub const DEFAULT_FILE_MANAGER_LAUNCH_TARGET_FILE_NAME: &str = "launch-target.txt";
