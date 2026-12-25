@@ -7,8 +7,10 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { isProxy } from 'vue';
+import type { StartupStorageFileBootstrap } from '@/stores/storage/utils/startup-storage-bootstrap';
+import { createDirContents, createFileEntry } from '@/test-support/dir-entries';
 import { createDeferred } from '@/test-support/deferred';
-import type { DirContents, DirEntry } from '@/types/dir-entry';
+import type { DirContents } from '@/types/dir-entry';
 import type { Tab, Workspace } from '@/types/workspaces';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
@@ -207,10 +209,10 @@ describe('workspaces storage tabs and panes', () => {
     const projectsOpen = workspacesStore.activateTab(currentTab);
     const documentsOpen = workspacesStore.openPathInCurrentTab('D:/Documents');
 
-    documentsRead.resolve(createDirContents('D:/Documents', 'D:/Documents/current.txt'));
+    documentsRead.resolve(createContentsWithFile('D:/Documents', 'D:/Documents/current.txt'));
     await documentsOpen;
 
-    projectsRead.resolve(createDirContents('C:/Users/aleks/Projects', 'C:/Users/aleks/Projects/stale.txt'));
+    projectsRead.resolve(createContentsWithFile('C:/Users/aleks/Projects', 'C:/Users/aleks/Projects/stale.txt'));
     await projectsOpen;
 
     expect(currentTab.path).toBe('D:/Documents');
@@ -511,48 +513,11 @@ describe('workspaces storage tabs and panes', () => {
   });
 
   it('hydrates from startup bootstrap without reading workspaces from LazyStore', async () => {
-    invokeMock.mockImplementation((command: string) => {
-      if (command === 'read_dir_with_timeout') {
-        return Promise.resolve({
-          path: 'C:/Users/aleks/Projects',
-          entries: [],
-          total_count: 0,
-          dir_count: 0,
-          file_count: 0,
-          opened_directory_times: {
-            modified_time: 0,
-            accessed_time: 0,
-            created_time: 0,
-          },
-        });
-      }
-
-      if (command === 'get_dir_entry_with_timeout') {
-        return Promise.resolve({
-          path: 'C:/Users/aleks/Projects',
-        });
-      }
-
-      return Promise.resolve(null);
-    });
+    mockDirectoryReadResponses();
 
     const workspacesStore = useWorkspacesStore();
 
-    await workspacesStore.init({
-      path: 'mock/user-workspaces.json',
-      status: 'ready',
-      data: {
-        __schemaVersion: 1,
-        paneWorkspaces: [
-          createWorkspace([
-            [createTab('bootstrapped-tab', 'C:/Users/aleks/Projects')],
-          ]),
-        ],
-      },
-      schemaVersion: 1,
-      error: null,
-      recovery: null,
-    });
+    await workspacesStore.init(createBootstrap(createTab('bootstrapped-tab', 'C:/Users/aleks/Projects')));
 
     expect(lazyStoreGetMock).not.toHaveBeenCalled();
     expect(workspacesStore.currentTab?.path).toBe('C:/Users/aleks/Projects');
@@ -584,48 +549,11 @@ describe('workspaces storage tabs and panes', () => {
   });
 
   it('uses an extended read timeout for likely-slow paths such as WSL mounts', async () => {
-    invokeMock.mockImplementation((command: string) => {
-      if (command === 'read_dir_with_timeout') {
-        return Promise.resolve({
-          path: '//wsl.localhost/Ubuntu-24.04',
-          entries: [],
-          total_count: 0,
-          dir_count: 0,
-          file_count: 0,
-          opened_directory_times: {
-            modified_time: 0,
-            accessed_time: 0,
-            created_time: 0,
-          },
-        });
-      }
-
-      if (command === 'get_dir_entry_with_timeout') {
-        return Promise.resolve({
-          path: '//wsl.localhost/Ubuntu-24.04',
-        });
-      }
-
-      return Promise.resolve(null);
-    });
+    mockDirectoryReadResponses();
 
     const workspacesStore = useWorkspacesStore();
 
-    await workspacesStore.init({
-      path: 'mock/user-workspaces.json',
-      status: 'ready',
-      data: {
-        __schemaVersion: 1,
-        paneWorkspaces: [
-          createWorkspace([
-            [createTab('wsl-tab', '//wsl.localhost/Ubuntu-24.04')],
-          ]),
-        ],
-      },
-      schemaVersion: 1,
-      error: null,
-      recovery: null,
-    });
+    await workspacesStore.init(createBootstrap(createTab('wsl-tab', '//wsl.localhost/Ubuntu-24.04')));
 
     expect(invokeMock).toHaveBeenCalledWith('read_dir_with_timeout', {
       path: '//wsl.localhost/Ubuntu-24.04',
@@ -758,9 +686,9 @@ describe('workspaces moved paths', () => {
 
   it('follows a moved folder and leaves the listing of the source folder alone', () => {
     const movedTab = createTab('moved', '/source/folder');
-    movedTab.dirEntries = [createDirEntry('inside.txt', '/source/folder/inside.txt')];
+    movedTab.dirEntries = [createFileEntry('/source/folder/inside.txt')];
     const sourceTab = createTab('source', '/source');
-    sourceTab.dirEntries = [createDirEntry('folder', '/source/folder')];
+    sourceTab.dirEntries = [createFileEntry('/source/folder')];
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createWorkspace([[movedTab, sourceTab]])];
 
@@ -787,7 +715,7 @@ describe('workspaces path rename', () => {
   });
 
   it('updates listed and selected entries when a file is renamed only by case', () => {
-    const entry = createDirEntry('file.txt', 'C:/Notes/file.txt');
+    const entry = createFileEntry('C:/Notes/file.txt');
     const tab = createTab('notes', 'C:/Notes');
     tab.dirEntries = [entry];
     tab.selectedDirEntries = [entry];
@@ -807,13 +735,13 @@ describe('workspaces path rename', () => {
   });
 
   it('keeps listings raw and leaves unaffected tabs alone on rename', () => {
-    const renamedEntry = createDirEntry('old.txt', 'C:/Notes/old.txt');
-    const otherEntry = createDirEntry('other.txt', 'C:/Notes/other.txt');
+    const renamedEntry = createFileEntry('C:/Notes/old.txt');
+    const otherEntry = createFileEntry('C:/Notes/other.txt');
     const notesTab = createTab('notes', 'C:/Notes');
     notesTab.dirEntries = [renamedEntry, otherEntry];
     notesTab.selectedDirEntries = [otherEntry];
     const photosTab = createTab('photos', 'C:/Photos');
-    photosTab.dirEntries = [createDirEntry('photo.jpg', 'C:/Photos/photo.jpg')];
+    photosTab.dirEntries = [createFileEntry('C:/Photos/photo.jpg')];
     const photosEntries = photosTab.dirEntries;
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createWorkspace([[notesTab, photosTab]])];
@@ -828,7 +756,7 @@ describe('workspaces path rename', () => {
   });
 
   it('updates the tab path and child paths when a directory is renamed only by case', () => {
-    const child = createDirEntry('inside.txt', 'C:/Notes/inside.txt');
+    const child = createFileEntry('C:/Notes/inside.txt');
     const tab = createTab('notes-tab', 'C:/Notes');
     tab.name = 'Notes';
     tab.dirEntries = [child];
@@ -877,26 +805,22 @@ function createWorkspace(paneTabs: Tab[][]): Workspace {
   };
 }
 
-function getPaneTabIds(workspacesStore: ReturnType<typeof useWorkspacesStore>): string[][] {
-  return workspacesStore.panes.map(pane => pane.tabs.map(tab => tab.id));
+function createBootstrap(tab: Tab): StartupStorageFileBootstrap {
+  return {
+    path: 'mock/user-workspaces.json',
+    status: 'ready',
+    data: {
+      __schemaVersion: 1,
+      paneWorkspaces: [createWorkspace([[tab]])],
+    },
+    schemaVersion: 1,
+    error: null,
+    recovery: null,
+  };
 }
 
-function createDirEntry(name: string, path: string): DirEntry {
-  return {
-    name,
-    ext: null,
-    path,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
+function getPaneTabIds(workspacesStore: ReturnType<typeof useWorkspacesStore>): string[][] {
+  return workspacesStore.panes.map(pane => pane.tabs.map(tab => tab.id));
 }
 
 function createTab(id: string, path: string): Tab {
@@ -911,33 +835,11 @@ function createTab(id: string, path: string): Tab {
   };
 }
 
-function createDirContents(path: string, entryPath: string): DirContents {
-  return {
-    path,
-    entries: [{
-      name: entryPath.slice(entryPath.lastIndexOf('/') + 1),
-      ext: 'txt',
-      path: entryPath,
-      size: 0,
-      item_count: null,
-      modified_time: 0,
-      accessed_time: 0,
-      created_time: 0,
-      mime: 'text/plain',
-      is_file: true,
-      is_dir: false,
-      is_symlink: false,
-      is_hidden: false,
-    }],
-    total_count: 1,
-    dir_count: 0,
-    file_count: 1,
-    opened_directory_times: {
-      modified_time: 0,
-      accessed_time: 0,
-      created_time: 0,
-    },
-  };
+function createContentsWithFile(path: string, filePath: string): DirContents {
+  return createDirContents(path, [createFileEntry(filePath, {
+    ext: 'txt',
+    mime: 'text/plain',
+  })]);
 }
 
 function mockDirectoryReadResponses(options?: { existingPaths?: string[] }) {
@@ -951,18 +853,7 @@ function mockDirectoryReadResponses(options?: { existingPaths?: string[] }) {
     }
 
     if (command === 'read_dir_with_timeout') {
-      return Promise.resolve({
-        path: payload?.path ?? '',
-        entries: [],
-        total_count: 0,
-        dir_count: 0,
-        file_count: 0,
-        opened_directory_times: {
-          modified_time: 0,
-          accessed_time: 0,
-          created_time: 0,
-        },
-      });
+      return Promise.resolve(createDirContents(payload?.path ?? ''));
     }
 
     if (command === 'get_dir_entry_with_timeout') {
