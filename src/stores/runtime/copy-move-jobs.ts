@@ -262,6 +262,15 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
 
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
+
+          // Something stayed behind, for example a file that someone else put into the copy.
+          if (payload.error) {
+            showOperationToast({
+              title: i18n.global.t('statusCenter.operationStatusShort.cancelled'),
+              description: describeFileOperationError(payload.error),
+            });
+          }
+
           recordFinishedPart(payload, handlers.getHistoryEntry);
           handlers.resolve(finishedPayloadToResult(payload));
         }

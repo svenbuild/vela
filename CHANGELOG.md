@@ -13,6 +13,12 @@ the heading format `## [version] - date`.
   right-click.
 - The Frequent list of the dashboard takes new files and folders again once it
   holds 100. The one not opened for the longest time makes room.
+- Moving to another drive is safer when somebody else works in the same folders:
+  a move that fails or is cancelled removes only what it copied itself, and a
+  file is deleted at its old place only when its copy is still the one that was
+  made. Before, files that somebody added or edited meanwhile could be lost.
+- Replacing a file: if the old file is edited while the new one is copied, it is
+  kept.
 
 ## [1.2.3] - 2026-12-25
 

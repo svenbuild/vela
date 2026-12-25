@@ -19,7 +19,7 @@ use crate::file_io::hex;
 use crate::file_operations::rename_exclusive;
 #[cfg(target_os = "linux")]
 use crate::utils::server_statx;
-use crate::utils::{path_entry_exists, remove_dir_or_file, unique_path_with_index};
+use crate::utils::{path_entry_exists, remove_non_folder, unique_path_with_index};
 
 const ASIDE_SUFFIX: &str = ".vela-replaced";
 /// How long `Replacement::undo` tries while the share is away.
@@ -387,7 +387,7 @@ impl Replacement {
             Err(_) if is_absent(&self.aside) => return Ok(None),
             Err(error) => return Ok(Some(format!("{kept}. It could not be checked: {error}"))),
         }
-        Ok(remove_dir_or_file(&self.aside)
+        Ok(remove_non_folder(&self.aside)
             .err()
             .map(|error| format!("{kept}. It could not be deleted: {error}")))
     }

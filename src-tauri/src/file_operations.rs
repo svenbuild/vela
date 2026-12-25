@@ -5,8 +5,8 @@
 use crate::dir_reader::path_is_on_removable_drive;
 use crate::utils::{
     current_metadata, delete_path_to_trash, disk_threads, listed_metadata, minimize_delete_paths,
-    normalize_path, path_entry_exists, remove_dir_or_file, source_and_destination_same_directory,
-    unique_path_with_index,
+    normalize_path, path_entry_exists, remove_dir_or_file, remove_non_folder,
+    source_and_destination_same_directory, unique_path_with_index,
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -691,20 +691,19 @@ impl<'a> TreeCopy<'a> {
 }
 
 /// The errors of a finished copy or move, followed by warnings about items that are done but
-/// left something behind. A job with only warnings still succeeds. None for a cancelled job.
+/// left something behind. A job with only warnings still succeeds. A cancelled job has only them.
 fn finished_message(
     cancelled: bool,
     failed_count: u32,
     last_error: Option<String>,
     warnings: Vec<String>,
 ) -> Option<String> {
-    if cancelled {
-        return None;
-    }
-    let messages: Vec<String> = file_operation_error_from_counts(failed_count, last_error)
-        .into_iter()
-        .chain(warnings)
-        .collect();
+    let error = if cancelled {
+        None
+    } else {
+        file_operation_error_from_counts(failed_count, last_error)
+    };
+    let messages: Vec<String> = error.into_iter().chain(warnings).collect();
     (!messages.is_empty()).then(|| messages.join("\n"))
 }
 
@@ -1183,8 +1182,8 @@ struct SourceStamp {
 }
 
 #[cfg(unix)]
-fn source_stamp(path: &Path) -> Option<SourceStamp> {
-    current_metadata(path).ok().map(stamp_of)
+fn source_stamp(path: &Path) -> std::io::Result<SourceStamp> {
+    current_metadata(path).map(stamp_of)
 }
 
 #[cfg(unix)]
@@ -1201,7 +1200,7 @@ fn stamp_of(metadata: fs::Metadata) -> SourceStamp {
 }
 
 #[cfg(windows)]
-fn source_stamp(path: &Path) -> Option<SourceStamp> {
+fn source_stamp(path: &Path) -> std::io::Result<SourceStamp> {
     let wide = wide_path(path);
     let handle = unsafe {
         CreateFileW(
@@ -1215,14 +1214,18 @@ fn source_stamp(path: &Path) -> Option<SourceStamp> {
         )
     };
     if invalid_handle(handle) {
-        return None;
+        return Err(std::io::Error::last_os_error());
     }
     // SAFETY: the struct only holds numbers, for which zeros are valid.
     let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
-    let read = unsafe { GetFileInformationByHandle(handle, &mut info) };
+    let read = if unsafe { GetFileInformationByHandle(handle, &mut info) } == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    };
     unsafe { CloseHandle(handle) };
     let join = |high: u32, low: u32| ((high as u64) << 32) | low as u64;
-    (read != 0).then(|| SourceStamp {
+    read.map(|()| SourceStamp {
         identity: (
             info.dwVolumeSerialNumber as u64,
             join(info.nFileIndexHigh, info.nFileIndexLow),
@@ -1235,16 +1238,89 @@ fn source_stamp(path: &Path) -> Option<SourceStamp> {
     })
 }
 
+/// Size and time of a copy. No identity: a name change or a full cache gives an item another one
+/// on FAT and on network drives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct CopyStamp {
+    size: u64,
+    modified: SystemTime,
+}
+
+/// Fails for a folder, as only what is not a folder is copied or replaced in one piece.
+fn copy_stamp(path: &Path) -> std::io::Result<CopyStamp> {
+    let metadata = current_metadata(path)?;
+    if metadata.is_dir() {
+        return Err(std::io::Error::other("it is a folder"));
+    }
+    Ok(CopyStamp {
+        size: metadata.len(),
+        modified: metadata.modified()?,
+    })
+}
+
+struct CopiedFile {
+    path: PathBuf,
+    source: SourceStamp,
+    /// None for a link that arrived as the folder it points to. Such a source is never deleted.
+    copy: Option<CopyStamp>,
+}
+
 /// What a move to another volume copied: the sources go only once the copy is in place, and only
 /// those that are still the item that was copied. Paths are relative to the moved item, so the
 /// copy can be published under another name.
 #[derive(Default)]
 struct CopiedForMove {
-    created: bool,
-    /// Each copied file, the stamp of its source and the size of its copy.
-    files: Vec<(PathBuf, SourceStamp, u64)>,
+    files: Vec<CopiedFile>,
     /// Folders, parents first.
     folders: Vec<PathBuf>,
+}
+
+impl CopiedForMove {
+    /// Takes the copy at `dest` back. Whatever this move did not make, or what was changed since,
+    /// stays, and the result says so.
+    fn remove_copies(&self, dest: &Path) -> Result<(), String> {
+        let mut kept = None;
+        let mut keep = |path: &Path, reason: String| {
+            if path_entry_exists(path) {
+                kept.get_or_insert(format!("{} was not removed: {reason}", path.display()));
+            }
+        };
+        for file in &self.files {
+            let path = below(dest, &file.path);
+            match copy_stamp(&path) {
+                Ok(stamp) if Some(stamp) == file.copy => {
+                    if let Err(error) = remove_non_folder(&path) {
+                        keep(&path, error.to_string());
+                    }
+                }
+                Ok(_) => keep(&path, "it changed after it was copied".to_string()),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    // Without an answer from the drive nothing more can be decided here.
+                    current_metadata(dest)
+                        .map_err(|error| format!("{} was not removed: {error}", dest.display()))?;
+                    keep(&path, error.to_string());
+                }
+            }
+        }
+        for folder in self.folders.iter().rev() {
+            let path = below(dest, folder);
+            // Fails when something else is in the folder; that stays.
+            if let Err(error) = fs::remove_dir(&path) {
+                keep(&path, error.to_string());
+            }
+        }
+        kept.map_or(Ok(()), Err)
+    }
+}
+
+/// What a move did so far.
+#[derive(Default)]
+struct Moves {
+    /// Every item moved on the way, so a move that stops halfway still reports what it moved.
+    paths: Vec<MovedPathPair>,
+    /// Items that a finished, failed or cancelled move left behind.
+    warnings: Vec<String>,
 }
 
 /// A move that has arrived at its target. A renamed source is gone; a copied one is still there.
@@ -1266,6 +1342,34 @@ fn copy_for_move(source: &Path, dest: &Path, copied: &mut CopiedForMove) -> Resu
     copy_for_move_below(source, dest, Path::new(""), copied)
 }
 
+/// Checks a finished copy: the source did not change meanwhile and all of it arrived.
+fn checked_copy(
+    source: &Path,
+    dest: &Path,
+    stamp: &SourceStamp,
+    copied_bytes: Option<u64>,
+) -> Result<Option<CopyStamp>, String> {
+    let now = source_stamp(source)
+        .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
+    if now != *stamp {
+        return Err(format!(
+            "{} changed while it was moved, so it was not moved",
+            source.display()
+        ));
+    }
+    if copied_bytes.is_none() && entry_kind(dest) == EntryKind::Dir {
+        return Ok(None);
+    }
+    let copy = copy_stamp(dest).map_err(|error| format!("{}: {}", dest.display(), error))?;
+    if copied_bytes.is_some_and(|bytes| bytes != stamp.size || bytes != copy.size) {
+        return Err(format!(
+            "{} was not copied completely, so it was not moved",
+            source.display()
+        ));
+    }
+    Ok(Some(copy))
+}
+
 fn copy_for_move_below(
     source_root: &Path,
     dest_root: &Path,
@@ -1276,34 +1380,26 @@ fn copy_for_move_below(
     let (source, dest) = (below(source_root, relative), below(dest_root, relative));
     if entry_kind(&source) != EntryKind::Dir {
         let stamp = source_stamp(&source)
-            .ok_or_else(|| format!("{}: the item cannot be read", source.display()))?;
+            .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
         // A failed copy removes its own partial file; what is at `dest` then may belong to
-        // someone else, so only a finished copy counts as created here.
+        // someone else, so only a finished copy counts as made here.
         let copied_bytes = copy_leaf_counted(&source, &dest)?;
-        copied.created = true;
-        if source_stamp(&source).as_ref() != Some(&stamp) {
-            return Err(format!(
-                "{} changed while it was moved, so it was not moved",
-                source.display()
-            ));
-        }
-        let copy_size = current_metadata(&dest)
-            .map_err(|error| format!("{}: {}", dest.display(), error))?
-            .len();
-        if copied_bytes.is_some_and(|bytes| bytes != stamp.size || bytes != copy_size) {
-            return Err(format!(
-                "{} was not copied completely, so it was not moved",
-                source.display()
-            ));
-        }
-        copied
-            .files
-            .push((relative.to_path_buf(), stamp, copy_size));
+        let copy = match checked_copy(&source, &dest, &stamp, copied_bytes) {
+            Ok(copy) => copy,
+            Err(error) => {
+                let _ = remove_non_folder(&dest);
+                return Err(error);
+            }
+        };
+        copied.files.push(CopiedFile {
+            path: relative.to_path_buf(),
+            source: stamp,
+            copy,
+        });
         return Ok(());
     }
 
     fs::create_dir(&dest).map_err(|error| format!("{}: {}", dest.display(), error))?;
-    copied.created = true;
     copied.folders.push(relative.to_path_buf());
     for entry in
         fs::read_dir(&source).map_err(|error| format!("{}: {}", source.display(), error))?
@@ -1320,8 +1416,13 @@ fn copy_for_move_below(
 }
 
 /// Brings one item to `dest` without replacing anything there and without deleting the source
-/// yet: a rename on the same volume, otherwise a full copy. A failed copy is removed again.
-fn stage_move(source: &Path, dest: &Path) -> Result<StagedMove, String> {
+/// yet: a rename on the same volume, otherwise a full copy. A failed copy is removed again, except
+/// for what someone else put there, which goes to `warnings`.
+fn stage_move(
+    source: &Path,
+    dest: &Path,
+    warnings: &mut Vec<String>,
+) -> Result<StagedMove, String> {
     start_progress_item(source);
     // A pause can end with a cancel; the rename must not run then.
     check_cancel()?;
@@ -1337,9 +1438,7 @@ fn stage_move(source: &Path, dest: &Path) -> Result<StagedMove, String> {
                 Ok(()) => Ok(StagedMove::Copied(copied)),
                 Err(error) => {
                     // Nothing was deleted yet, so the partial copy is all that goes.
-                    if copied.created {
-                        let _ = remove_dir_or_file(dest);
-                    }
+                    warnings.extend(copied.remove_copies(dest).err());
                     Err(error)
                 }
             }
@@ -1348,9 +1447,32 @@ fn stage_move(source: &Path, dest: &Path) -> Result<StagedMove, String> {
     }
 }
 
-/// The copy is still where it was published, as the kind and size it was copied with.
-fn copy_is_in_place(copy: &Path, copy_size: u64) -> bool {
-    current_metadata(copy).is_ok_and(|metadata| !metadata.is_dir() && metadata.len() == copy_size)
+#[cfg(test)]
+thread_local! {
+    /// Runs right before a source is deleted, where another program can come in between.
+    static BEFORE_DELETE: std::cell::RefCell<Option<fn(&Path)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Deletes one source, if its copy is the one that was made and the source is what was copied.
+fn delete_moved_source(file: &CopiedFile, source: &Path, copy: &Path) -> Result<(), String> {
+    let Some(made) = file.copy else {
+        return Err("the link was copied with its content, so it was kept".to_string());
+    };
+    let found = copy_stamp(copy)
+        .map_err(|error| format!("its copy cannot be checked, so it was kept: {error}"))?;
+    if found != made {
+        return Err("its copy changed, so it was kept".to_string());
+    }
+    let now = source_stamp(source)
+        .map_err(|error| format!("it cannot be checked, so it was kept in both places: {error}"))?;
+    if now != file.source {
+        return Err("it changed after it was copied, so it was kept in both places".to_string());
+    }
+    #[cfg(test)]
+    if let Some(action) = BEFORE_DELETE.take() {
+        action(source);
+    }
+    remove_non_folder(source).map_err(|error| error.to_string())
 }
 
 /// Deletes the sources of a copied move, published at `dest`, that did not change since they
@@ -1363,16 +1485,10 @@ fn delete_moved_sources(
     deleted: &mut Vec<MovedPathPair>,
 ) -> Result<(), String> {
     let mut first_error = None;
-    for (relative, stamp, copy_size) in &copied.files {
+    for file in &copied.files {
         check_cancel()?;
-        let (path, copy) = (below(source, relative), below(dest, relative));
-        let removed = if !copy_is_in_place(&copy, *copy_size) {
-            Err("its copy is no longer in place, so it was kept".to_string())
-        } else if source_stamp(&path).as_ref() == Some(stamp) {
-            remove_dir_or_file(&path)
-        } else {
-            Err("it changed after it was copied, so it was kept in both places".to_string())
-        };
+        let (path, copy) = (below(source, &file.path), below(dest, &file.path));
+        let removed = delete_moved_source(file, &path, &copy);
         match removed {
             Ok(()) => deleted.push(moved_path_pair(&path, &copy)),
             Err(error) => {
@@ -1392,13 +1508,13 @@ fn delete_moved_sources(
     Ok(())
 }
 
-/// Ends a staged move and reports what was moved to `moved`: the whole item, or after a failed
+/// Ends a staged move and reports what was moved to `moves`: the whole item, or after a failed
 /// or cancelled delete of the sources, the files that are moved already.
 fn finish_move(
     staged: StagedMove,
     source: &Path,
     dest: &Path,
-    moved: &mut Vec<MovedPathPair>,
+    moves: &mut Moves,
 ) -> Result<(), String> {
     let mut deleted = Vec::new();
     let finished = match staged {
@@ -1406,16 +1522,17 @@ fn finish_move(
         StagedMove::Copied(copied) => delete_moved_sources(&copied, source, dest, &mut deleted),
     };
     match finished {
-        Ok(()) => moved.push(moved_path_pair(source, dest)),
-        Err(_) => moved.append(&mut deleted),
+        Ok(()) => moves.paths.push(moved_path_pair(source, dest)),
+        Err(_) => moves.paths.append(&mut deleted),
     }
     finished
 }
 
 /// Moves one item and never replaces what is at `dest`. On another volume it copies first and
 /// deletes from the source only what was copied and did not change meanwhile.
-fn move_entry(source: &Path, dest: &Path, moved: &mut Vec<MovedPathPair>) -> Result<(), String> {
-    finish_move(stage_move(source, dest)?, source, dest, moved)
+fn move_entry(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), String> {
+    let staged = stage_move(source, dest, &mut moves.warnings)?;
+    finish_move(staged, source, dest, moves)
 }
 
 /// Replace only swaps like with like; a file never replaces a folder or the other way round.
@@ -1427,6 +1544,16 @@ fn ensure_replace_allowed(source: &Path, dest: &Path) -> Result<(), String> {
         ));
     }
     ensure_replace_keeps_source(source, dest)
+}
+
+/// The file that a transfer is going to replace, None for a folder.
+fn replaced_stamp(dest: &Path, folder: bool) -> Result<Option<CopyStamp>, String> {
+    if folder || !path_entry_exists(dest) {
+        return Ok(None);
+    }
+    copy_stamp(dest)
+        .map(Some)
+        .map_err(|error| format!("{}: {}", dest.display(), error))
 }
 
 fn free_sibling_path(dest: &Path) -> Result<PathBuf, String> {
@@ -1518,10 +1645,12 @@ fn replace_file(from: &Path, dest: &Path) -> std::io::Result<()> {
 /// Puts a finished temporary item in place of `dest`. `dest` must still be the kind the user
 /// agreed to replace, and the old item goes only once the new one is in place. `Ok(Some(..))`
 /// means the new item is in place, but the old one could not be removed and is still there.
+/// `old` is the file as it was when the transfer began; one that was edited since is kept.
 fn publish_replacement(
     temporary: &Path,
     dest: &Path,
     folder: bool,
+    old: Option<CopyStamp>,
 ) -> Result<Option<String>, String> {
     let at_dest = |error: &dyn std::fmt::Display| format!("{}: {}", dest.display(), error);
     match entry_kind(dest) {
@@ -1531,9 +1660,12 @@ fn publish_replacement(
                 .map_err(|e| at_dest(&e))
         }
         EntryKind::Leaf if !folder => {
+            if copy_stamp(dest).map_err(|e| at_dest(&e)).map(Some)? != old {
+                return Err(at_dest(&"it changed meanwhile, so it was not replaced"));
+            }
             return replace_file(temporary, dest)
                 .map(|()| None)
-                .map_err(|e| at_dest(&e))
+                .map_err(|e| at_dest(&e));
         }
         EntryKind::Dir if folder => {}
         _ => {
@@ -1577,6 +1709,7 @@ fn publish_replacement(
 fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Result<(), String> {
     ensure_replace_allowed(source, dest)?;
     let folder = entry_kind(source) == EntryKind::Dir;
+    let old = replaced_stamp(dest, folder)?;
     let temporary = free_sibling_path(dest)?;
     let copied = if folder {
         copy_dir_recursive(source, &temporary)
@@ -1588,7 +1721,7 @@ fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Res
         hidden = hide_temporary(&temporary);
         check_cancel()?;
         check_compared(source, dest.parent().unwrap_or(dest)).unwrap_or(Ok(()))?;
-        publish_replacement(&temporary, dest, folder)
+        publish_replacement(&temporary, dest, folder, old)
     });
     match published {
         Ok(leftover) => {
@@ -1610,7 +1743,11 @@ fn copy_replacing(source: &Path, dest: &Path, warnings: &mut Vec<String>) -> Res
         }
         Err(error) => {
             // The source is still there, so the temporary copy is not needed.
-            let _ = remove_dir_or_file(&temporary);
+            let _ = if folder {
+                remove_dir_or_file(&temporary)
+            } else {
+                remove_non_folder(&temporary).map_err(|error| error.to_string())
+            };
             Err(error)
         }
     }
@@ -1625,7 +1762,7 @@ fn unstage_move(
 ) -> Result<(), String> {
     let undone = match staged {
         // The source is still there.
-        StagedMove::Copied(_) => remove_dir_or_file(temporary),
+        StagedMove::Copied(copied) => copied.remove_copies(temporary),
         StagedMove::Renamed => rename_exclusive(temporary, source)
             .map(|()| unhide(source, hidden))
             .map_err(|error| error.to_string()),
@@ -1638,22 +1775,18 @@ fn unstage_move(
 
 /// Like `copy_replacing`: the item arrives under a free name and replaces `dest` at the end. On
 /// another volume the source stays until the new item is in place.
-fn move_replacing(
-    source: &Path,
-    dest: &Path,
-    moved: &mut Vec<MovedPathPair>,
-    warnings: &mut Vec<String>,
-) -> Result<(), String> {
+fn move_replacing(source: &Path, dest: &Path, moves: &mut Moves) -> Result<(), String> {
     ensure_replace_allowed(source, dest)?;
     let folder = entry_kind(source) == EntryKind::Dir;
+    let old = replaced_stamp(dest, folder)?;
     let temporary = free_sibling_path(dest)?;
-    let staged = stage_move(source, &temporary)?;
+    let staged = stage_move(source, &temporary, &mut moves.warnings)?;
     let hidden = hide_temporary(&temporary);
-    match check_cancel().and_then(|()| publish_replacement(&temporary, dest, folder)) {
+    match check_cancel().and_then(|()| publish_replacement(&temporary, dest, folder, old)) {
         Ok(leftover) => {
             unhide(dest, hidden);
-            warnings.extend(leftover);
-            finish_move(staged, source, dest, moved)
+            moves.warnings.extend(leftover);
+            finish_move(staged, source, dest, moves)
         }
         Err(error) => Err(match unstage_move(staged, source, &temporary, hidden) {
             Ok(()) => error,
@@ -1802,8 +1935,8 @@ fn move_merge_children(
     source: &Path,
     dest: &Path,
     resolutions: &HashMap<String, ConflictResolution>,
-    tally: &mut MergeTally,
-    moved: &mut Vec<MovedPathPair>,
+    skipped: &mut u32,
+    moves: &mut Moves,
 ) -> Result<(), String> {
     for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
         check_cancel()?;
@@ -1814,8 +1947,8 @@ fn move_merge_children(
             &source_path,
             &dest.join(file_name),
             resolutions,
-            tally,
-            moved,
+            skipped,
+            moves,
         )?;
     }
     check_cancel()?;
@@ -1825,14 +1958,14 @@ fn move_merge_children(
     Ok(())
 }
 
-/// Merges `source` into `dest`. Every item moved on the way goes to `moved` right away, so a
+/// Merges `source` into `dest`. Every item moved on the way goes to `moves` right away, so a
 /// merge that stops halfway still reports what it moved.
 fn move_merge(
     source: &Path,
     dest: &Path,
     resolutions: &HashMap<String, ConflictResolution>,
-    tally: &mut MergeTally,
-    moved: &mut Vec<MovedPathPair>,
+    skipped: &mut u32,
+    moves: &mut Moves,
 ) -> Result<(), String> {
     let source_kind = entry_kind(source);
 
@@ -1845,35 +1978,35 @@ fn move_merge(
             if let Some(parent) = dest.parent() {
                 fs::create_dir_all(parent).map_err(|error| error.to_string())?;
             }
-            move_entry(source, dest, moved)
+            move_entry(source, dest, moves)
         }
         (EntryKind::Leaf, _) => match get_path_resolution(resolutions, dest) {
             ConflictResolution::Skip => {
-                tally.skipped += 1;
+                *skipped += 1;
                 Ok(())
             }
-            ConflictResolution::Replace => move_replacing(source, dest, moved, &mut tally.warnings),
+            ConflictResolution::Replace => move_replacing(source, dest, moves),
             ConflictResolution::AutoRename => {
-                move_entry(source, &unique_sibling_path(dest)?, moved)
+                move_entry(source, &unique_sibling_path(dest)?, moves)
             }
         },
         (_, EntryKind::Leaf) => match get_path_resolution(resolutions, dest) {
             ConflictResolution::Skip => {
-                tally.skipped += 1;
+                *skipped += 1;
                 Ok(())
             }
             ConflictResolution::Replace => ensure_replace_allowed(source, dest),
             ConflictResolution::AutoRename => {
                 let unique_dest = unique_sibling_path(dest)?;
                 fs::create_dir_all(&unique_dest).map_err(|error| error.to_string())?;
-                move_merge_children(source, &unique_dest, resolutions, tally, moved)?;
+                move_merge_children(source, &unique_dest, resolutions, skipped, moves)?;
                 if !path_entry_exists(source) {
-                    moved.push(moved_path_pair(source, &unique_dest));
+                    moves.paths.push(moved_path_pair(source, &unique_dest));
                 }
                 Ok(())
             }
         },
-        _ => move_merge_children(source, dest, resolutions, tally, moved),
+        _ => move_merge_children(source, dest, resolutions, skipped, moves),
     }
 }
 
@@ -2144,9 +2277,8 @@ pub(crate) fn move_items_impl(
     let mut failed_count: u32 = 0;
     let _cancel_scope = CancelScope::enter(cancel);
     let mut skipped_count: u32 = 0;
-    let mut moved_paths: Vec<MovedPathPair> = Vec::new();
+    let mut moves = Moves::default();
     let mut last_error: Option<String> = None;
-    let mut warnings = Vec::new();
     let mut cancelled = false;
 
     for source_path_str in &source_paths {
@@ -2178,23 +2310,20 @@ pub(crate) fn move_items_impl(
 
         if let Some(ref map) = merge_map {
             let dest_path = destination.join(&file_name);
-            let mut tally = MergeTally::default();
-            let mut moved_inside = Vec::new();
-            let merge_result = move_merge(source, &dest_path, map, &mut tally, &mut moved_inside);
-            warnings.append(&mut tally.warnings);
+            let mut skipped = 0;
+            let already_moved = moves.paths.len();
+            let merge_result = move_merge(source, &dest_path, map, &mut skipped, &mut moves);
             let source_pair = moved_path_pair(source, &dest_path);
-            let source_was_reported = moved_inside
+            let source_was_reported = moves.paths[already_moved..]
                 .iter()
                 .any(|pair| pair.from == source_pair.from);
-            // Reported even when the merge failed, as these items are moved already.
-            moved_paths.append(&mut moved_inside);
             match merge_result {
                 Ok(()) => {
                     moved_count += 1;
-                    skipped_count += tally.skipped;
+                    skipped_count += skipped;
                     // After the items inside, so their exact pairs come first.
                     if !source_was_reported && !path_entry_exists(source) {
-                        moved_paths.push(source_pair);
+                        moves.paths.push(source_pair);
                     }
                 }
                 Err(error) if error == CANCELLED_MESSAGE => {
@@ -2223,9 +2352,9 @@ pub(crate) fn move_items_impl(
 
         // Reports what was moved itself, also the part of a move that failed later.
         let moved = if replace {
-            move_replacing(source, &final_dest_path, &mut moved_paths, &mut warnings)
+            move_replacing(source, &final_dest_path, &mut moves)
         } else {
-            move_entry(source, &final_dest_path, &mut moved_paths)
+            move_entry(source, &final_dest_path, &mut moves)
         };
         match moved {
             Ok(()) => moved_count += 1,
@@ -2239,10 +2368,10 @@ pub(crate) fn move_items_impl(
 
     let result = FileOperationResult {
         success: !cancelled && failed_count == 0,
-        error: finished_message(cancelled, failed_count, last_error, warnings),
+        error: finished_message(cancelled, failed_count, last_error, moves.warnings),
         copied_count: Some(moved_count),
         skipped_count: Some(skipped_count),
-        moved_paths,
+        moved_paths: moves.paths,
     };
     (result, cancelled)
 }
@@ -3127,7 +3256,7 @@ fn path_identity(path: &Path) -> Option<u64> {
     #[cfg(unix)]
     let stamp = fs::symlink_metadata(path).ok().map(stamp_of);
     #[cfg(windows)]
-    let stamp = source_stamp(path);
+    let stamp = source_stamp(path).ok();
     stamp.map(|stamp| {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         stamp.identity.hash(&mut hasher);
@@ -4846,6 +4975,45 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_target_that_is_edited_during_the_transfer_is_not_replaced() {
+        for is_move in [false, true] {
+            let temp = tempdir().unwrap();
+            let source = temp.path().join("source").join("a.txt");
+            write_file(&source, b"new");
+            let destination = temp.path().join("destination");
+            let target = destination.join("a.txt");
+            write_file(&target, b"old");
+            set_modified(
+                &target,
+                SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000),
+            );
+            let progress = Arc::new(JobProgress::default());
+            progress.paused.store(true, Ordering::Relaxed);
+            let sources = vec![source.to_string_lossy().to_string()];
+            let folder = destination.to_string_lossy().to_string();
+            let worker = scoped_job(progress.clone(), Arc::default(), move |cancel| {
+                let transfer = if is_move {
+                    move_items_impl
+                } else {
+                    copy_items_impl
+                };
+                transfer(sources, folder, Some("replace".into()), None, Some(cancel))
+            });
+
+            std::thread::sleep(Duration::from_millis(300));
+            write_file(&target, b"edited");
+            progress.paused.store(false, Ordering::Relaxed);
+            let (result, _) = worker.join().unwrap();
+
+            assert!(!result.success, "move: {is_move}");
+            assert!(result.error.unwrap().contains("it changed meanwhile"));
+            assert_eq!(read_file(&target), b"edited");
+            assert_eq!(read_file(&source), b"new");
+            assert_eq!(listed_names(&destination), [os("a.txt")]);
+        }
+    }
+
+    #[test]
     fn cancel_during_pause_stops_a_move_before_the_rename() {
         let temp = tempdir().unwrap();
         let source = temp.path().join("a.txt");
@@ -4886,10 +5054,10 @@ pub(crate) mod tests {
         write_file(&source, b"new");
         write_file(&dest, b"old");
 
-        assert!(move_entry(&source, &dest, &mut Vec::new()).is_err());
+        assert!(move_entry(&source, &dest, &mut Moves::default()).is_err());
         let mut copied = CopiedForMove::default();
         assert!(copy_for_move(&source, &dest, &mut copied).is_err());
-        assert!(!copied.created);
+        assert!(copied.files.is_empty());
         assert_eq!(read_file(&dest), b"old");
         assert_eq!(read_file(&source), b"new");
     }
@@ -4905,7 +5073,7 @@ pub(crate) mod tests {
 
         let mut refused = CopiedForMove::default();
         assert!(copy_for_move(&source, &taken, &mut refused).is_err());
-        assert!(!refused.created);
+        assert!(refused.files.is_empty() && refused.folders.is_empty());
         assert_eq!(read_file(&taken.join("a.txt")), b"other");
 
         let target = temp.path().join("moved");
@@ -4942,15 +5110,15 @@ pub(crate) mod tests {
         fs::remove_file(target.join("lost.txt")).unwrap();
 
         // A failed move still reports the file it did move, and keeps the source folder.
-        let mut moved = Vec::new();
+        let mut moves = Moves::default();
         let staged = StagedMove::Copied(copied);
-        assert!(finish_move(staged, &source, &target, &mut moved).is_err());
+        assert!(finish_move(staged, &source, &target, &mut moves).is_err());
         assert_eq!(read_file(&changed), b"two!");
         assert_eq!(read_file(&swapped), b"one");
         assert_eq!(read_file(&lost), b"one");
         assert!(!unchanged.exists());
         assert_eq!(
-            moved,
+            moves.paths,
             [moved_path_pair(&unchanged, &target.join("unchanged.txt"))]
         );
     }
@@ -4971,11 +5139,14 @@ pub(crate) mod tests {
 
         // Only the source: the copy is in place, so its own check stops the delete.
         SERVERS_AWAY.lock().unwrap().push(source.clone());
-        assert!(copy_is_in_place(&target.join("a.txt"), 1));
-        assert_eq!(source_stamp(&file), None);
+        assert_eq!(copy_stamp(&target.join("a.txt")).unwrap().size, 1);
+        assert!(source_stamp(&file).is_err());
         let mut moved = Vec::new();
         let error = delete_moved_sources(&copied, &source, &target, &mut moved).unwrap_err();
-        assert!(error.contains("it changed after it was copied"), "{error}");
+        assert!(
+            error.contains("it cannot be checked, so it was kept"),
+            "{error}"
+        );
         assert!(moved.is_empty());
         assert_eq!(read_file(&file), b"a");
 
@@ -4986,7 +5157,7 @@ pub(crate) mod tests {
         assert!(!root.join("copy").exists());
 
         SERVERS_AWAY.lock().unwrap().push(target.join("a.txt"));
-        assert!(!copy_is_in_place(&target.join("a.txt"), 1));
+        assert!(copy_stamp(&target.join("a.txt")).is_err());
     }
 
     #[cfg(target_os = "linux")]
@@ -5006,24 +5177,23 @@ pub(crate) mod tests {
         let dest = other.path().join("a.txt");
         write_file(&source, b"new");
         write_file(&dest, b"old");
-        let mut moved = Vec::new();
-        let mut warnings = Vec::new();
+        let mut moves = Moves::default();
 
         let away = other.path().to_path_buf();
         crate::utils::SERVERS_AWAY
             .lock()
             .unwrap()
             .push(away.clone());
-        assert!(move_replacing(&source, &dest, &mut moved, &mut warnings).is_err());
+        assert!(move_replacing(&source, &dest, &mut moves).is_err());
         assert_eq!(read_file(&source), b"new");
         assert_eq!(read_file(&dest), b"old");
         assert_eq!(listed_names(other.path()), [os("a.txt")]);
-        assert!(moved.is_empty());
+        assert!(moves.paths.is_empty());
 
         let mut servers = crate::utils::SERVERS_AWAY.lock().unwrap();
         servers.retain(|folder| *folder != away);
         drop(servers);
-        move_replacing(&source, &dest, &mut moved, &mut warnings).unwrap();
+        move_replacing(&source, &dest, &mut moves).unwrap();
         assert_eq!(read_file(&dest), b"new");
         assert!(!source.exists());
     }
@@ -5041,6 +5211,104 @@ pub(crate) mod tests {
         )
         .unwrap_err();
         assert!(error.contains("was not copied completely"), "{error}");
+    }
+
+    #[test]
+    fn a_source_that_turned_into_a_folder_is_not_deleted() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"a");
+        let target = temp.path().join("moved.txt");
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&source, &target, &mut copied).unwrap();
+
+        BEFORE_DELETE.set(Some(|path| {
+            fs::remove_file(path).unwrap();
+            write_file(&path.join("someone.txt"), b"theirs");
+        }));
+        assert!(delete_moved_sources(&copied, &source, &target, &mut Vec::new()).is_err());
+
+        assert_eq!(read_file(&source.join("someone.txt")), b"theirs");
+        assert_eq!(read_file(&target), b"a");
+    }
+
+    #[test]
+    fn a_source_stays_when_its_copy_was_edited_or_swapped() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("folder");
+        for name in ["edited.txt", "folder.txt", "same.txt"] {
+            write_file(&source.join(name), b"one");
+            set_modified(
+                &source.join(name),
+                SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000),
+            );
+        }
+        let target = temp.path().join("moved");
+        let mut copied = CopiedForMove::default();
+        copy_for_move(&source, &target, &mut copied).unwrap();
+
+        // The same size, so only the time tells.
+        write_file(&target.join("edited.txt"), b"two");
+        fs::remove_file(target.join("folder.txt")).unwrap();
+        fs::create_dir(target.join("folder.txt")).unwrap();
+
+        let mut moved = Vec::new();
+        assert!(delete_moved_sources(&copied, &source, &target, &mut moved).is_err());
+        assert_eq!(read_file(&source.join("edited.txt")), b"one");
+        assert_eq!(read_file(&source.join("folder.txt")), b"one");
+        assert_eq!(read_file(&target.join("edited.txt")), b"two");
+        assert!(!source.join("same.txt").exists());
+        assert_eq!(moved.len(), 1);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_cancelled_move_leaves_what_someone_else_put_into_the_copy() {
+        use std::os::unix::fs::MetadataExt;
+
+        let temp = tempdir().unwrap();
+        let Ok(other) = tempfile::tempdir_in("/dev/shm") else {
+            return;
+        };
+        let volume = |path: &Path| fs::metadata(path).unwrap().dev();
+        if volume(temp.path()) == volume(other.path()) {
+            return;
+        }
+        let source = temp.path().join("folder");
+        for index in 0..3000 {
+            write_file(&source.join(format!("{index}.txt")), b"mine");
+        }
+        let copy = other.path().join("folder");
+        let cancel = Arc::new(AtomicBool::new(false));
+        let someone = std::thread::spawn({
+            let (copy, cancel) = (copy.clone(), cancel.clone());
+            move || {
+                while !copy.join("0.txt").exists()
+                    && fs::read_dir(&copy).map_or(true, |list| list.count() < 5)
+                {
+                    std::thread::yield_now();
+                }
+                write_file(&copy.join("theirs").join("note.txt"), b"theirs");
+                cancel.store(true, Ordering::Relaxed);
+            }
+        });
+
+        let (result, cancelled) = move_items_impl(
+            vec![source.to_string_lossy().to_string()],
+            other.path().to_string_lossy().to_string(),
+            None,
+            None,
+            Some(&cancel),
+        );
+        someone.join().unwrap();
+
+        assert!(cancelled);
+        assert!(result.moved_paths.is_empty());
+        assert_eq!(fs::read_dir(&source).unwrap().count(), 3000);
+        assert_eq!(read_file(&copy.join("theirs").join("note.txt")), b"theirs");
+        // Only what this move made is gone, and the user hears about the rest.
+        assert_eq!(listed_names(&copy), [os("theirs")]);
+        assert!(result.error.unwrap().contains(copy.to_str().unwrap()));
     }
 
     #[cfg(unix)]
@@ -5130,7 +5398,7 @@ pub(crate) mod tests {
         let temporary = temp.path().join("staged");
         write_file(&temporary.join("new.txt"), b"new");
 
-        assert_eq!(publish_replacement(&temporary, &dest, true), Ok(None));
+        assert_eq!(publish_replacement(&temporary, &dest, true, None), Ok(None));
 
         assert_eq!(read_file(&dest.join("new.txt")), b"new");
         assert!(!dest.join("old.txt").exists());
@@ -5145,7 +5413,7 @@ pub(crate) mod tests {
         let temporary = temp.path().join("staged");
         write_file(&temporary, b"file");
 
-        assert!(publish_replacement(&temporary, &dest, false).is_err());
+        assert!(publish_replacement(&temporary, &dest, false, None).is_err());
         assert_eq!(read_file(&dest.join("keep.txt")), b"keep");
         assert_eq!(read_file(&temporary), b"file");
     }
@@ -5231,7 +5499,7 @@ pub(crate) mod tests {
         write_file(&source, b"a");
         let temporary = temp.path().join("staged");
 
-        let staged = stage_move(&source, &temporary).unwrap();
+        let staged = stage_move(&source, &temporary, &mut Vec::new()).unwrap();
         unstage_move(staged, &source, &temporary, false).unwrap();
 
         assert_eq!(read_file(&source), b"a");
