@@ -12,6 +12,9 @@ the heading format `## [version] - date`.
 - Linux: copying and moving files to a network folder takes a fraction of the
   time, copying from it about half. A cancel on a slow connection works within
   about a second.
+- Linux: packing to a network folder, extracting a ZIP from one and browsing a
+  ZIP there take a fraction of the time. The check for conflicts before pasting
+  a folder over an older copy there is faster too.
 - The file list shows sooner after the start.
 - Thumbnails fade in as quickly as everything else and follow the animation
   speed setting.
