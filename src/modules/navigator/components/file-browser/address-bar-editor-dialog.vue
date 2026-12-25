@@ -1338,13 +1338,8 @@ function restoreAddressBarInputFocusAfterScrollbarPointerDown(event: PointerEven
   });
 }
 
-function close(): void {
-  isOpen.value = false;
-}
-
 defineExpose({
   open,
-  close,
 });
 </script>
 

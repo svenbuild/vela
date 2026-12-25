@@ -206,17 +206,6 @@ function queueWatchSync() {
   return watchQueue;
 }
 
-function getDriveByPath(path: string): DriveInfo | null {
-  const normalizedPath = path.toUpperCase();
-
-  return drives.value.find((drive) => {
-    const drivePath = drive.path.toUpperCase();
-    return drivePath === normalizedPath
-      || drivePath === normalizedPath.replace(/\/$/, '')
-      || drivePath + '/' === normalizedPath;
-  }) ?? null;
-}
-
 export function useDrives() {
   if (!userSettingsStoreRef) {
     userSettingsStoreRef = useUserSettingsStore();
@@ -248,10 +237,8 @@ export function useDrives() {
     unmountedDrives,
     isLoading,
     error,
-    fetchDrives,
     refresh,
-    getDriveByPath,
   };
 }
 
-export { drives as sharedDrives, getDriveByPath, refresh as refreshDrives };
+export { drives as sharedDrives, refresh as refreshDrives };

@@ -53,11 +53,6 @@ watch(isOpen, (newValue) => {
   }
 });
 
-watch(releases, () => {
-  const currentVersionRelease = releases.value.find(release => release.version === appVersion.value);
-  selectedVersion.value = currentVersionRelease?.version || releases.value[0]?.version || '';
-});
-
 function selectVersion(version: string) {
   selectedVersion.value = version;
   isMobileNavOpen.value = false;

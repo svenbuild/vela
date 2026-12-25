@@ -37,9 +37,7 @@ import {
 } from '../utils/file-browser-virtual-rows';
 
 export type {
-  FileBrowserGridEntryVariant,
   FileBrowserGridItemsVirtualRow,
-  FileBrowserGridSectionKey,
   FileBrowserGridSectionVirtualRow,
   FileBrowserListSectionVirtualRow,
   FileBrowserListVirtualRow,
@@ -949,16 +947,6 @@ export function useFileBrowserVirtualLayout(options: {
     return false;
   };
 
-  async function scrollToIndex(index: number, align: ScrollLogicalPosition = 'nearest'): Promise<boolean> {
-    const entry = options.entries.value[index];
-
-    if (!entry) {
-      return false;
-    }
-
-    return scrollToPath(entry.path, align);
-  }
-
   function getGridNavigationEntry(path: string, direction: FileBrowserGridDirection): DirEntry | null {
     return getFileBrowserGridNavigationEntry(rows.value, findRowIndexByPath(path), path, direction, scrollAxis.value);
   }
@@ -1010,7 +998,6 @@ export function useFileBrowserVirtualLayout(options: {
 
   return {
     scrollViewportRef,
-    viewportHeight,
     viewportWidth,
     scrollTop,
     virtualContentOffset,
@@ -1032,7 +1019,6 @@ export function useFileBrowserVirtualLayout(options: {
     handleWheel,
     getEntryElement,
     scrollToPath,
-    scrollToIndex,
     getGridNavigationEntry,
   };
 }

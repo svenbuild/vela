@@ -126,7 +126,6 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
     }));
   });
 
-  const totalCount = computed(() => allMediaItems.value.length);
   const currentSelection = computed(() => activeTarget.getSelection());
   const mediaId = computed(() => {
     const id = currentSelection.value.mediaId;
@@ -371,15 +370,10 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
     allMediaItems,
     currentItem,
     currentIndex: normalizedIndex,
-    totalCount,
     getPositionKey,
     getItemDisplayName,
-    getMediaType,
-    getMediaPath,
     getMediaUrl,
     getPreviewUrl: getMediaUrl,
-    mediaOptions,
-    resolveMediaSelectionIndex,
     resolveMediaSelection,
     resolveOffsetMediaSelection,
     selectMedia,

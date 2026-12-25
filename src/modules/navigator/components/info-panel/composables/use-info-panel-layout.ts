@@ -565,7 +565,6 @@ export function useInfoPanelLayout() {
     setInfoPanelWidthPanelRef,
     setPreviewPanelRef,
     resetLayout,
-    ensureInfoPanelWidthRestored,
     showInfoPanelAnimated,
     hideInfoPanelAnimated,
     savePreviewHeightAsStatic,

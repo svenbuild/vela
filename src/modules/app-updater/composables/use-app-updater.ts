@@ -492,6 +492,5 @@ export function useAppUpdater() {
     notifyUpdateAvailable: showUpdateToast,
     initAutoCheck,
     onAutoCheckSettingChanged,
-    stopPeriodicCheck,
   };
 }

@@ -124,10 +124,6 @@ const isInitialized = ref(false);
 export function useChangelog() {
   const userSettingsStore = useUserSettingsStore();
 
-  const currentRelease = computed(() => {
-    return releases.value.find(release => release.version === appVersion.value) || releases.value[0];
-  });
-
   const hasUnseenUpdate = computed(() => {
     if (!appVersion.value) {
       return false;
@@ -162,10 +158,6 @@ export function useChangelog() {
     isOpen.value = true;
   }
 
-  function close() {
-    isOpen.value = false;
-  }
-
   async function markAsSeen() {
     if (appVersion.value) {
       await userSettingsStore.set('changelog.lastSeenVersion', appVersion.value);
@@ -185,12 +177,7 @@ export function useChangelog() {
     isOpen,
     appVersion,
     releases,
-    currentRelease,
-    hasUnseenUpdate,
-    shouldAutoShow,
-    init,
     open,
-    close,
     markAsSeen,
     checkAndShowChangelog,
   };
