@@ -243,9 +243,7 @@ fn create_elevated_symlink(
     link_path: &Path,
     source_is_directory: bool,
 ) -> std::io::Result<()> {
-    use std::ffi::OsStr;
-    use std::os::windows::ffi::OsStrExt;
-    use windows::core::PCWSTR;
+    use windows::core::{w, HSTRING, PCWSTR};
     use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
     use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
     use windows::Win32::UI::Shell::{
@@ -253,27 +251,19 @@ fn create_elevated_symlink(
     };
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-    let verb_wide: Vec<u16> = OsStr::new("runas")
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let file_wide: Vec<u16> = OsStr::new("cmd.exe")
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let parameters = elevated_symlink_command(source_path, link_path, source_is_directory);
-    let parameters_wide: Vec<u16> = OsStr::new(&parameters)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let parameters = HSTRING::from(elevated_symlink_command(
+        source_path,
+        link_path,
+        source_is_directory,
+    ));
 
     unsafe {
         let mut shell_execute_info: SHELLEXECUTEINFOW = std::mem::zeroed();
         shell_execute_info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
         shell_execute_info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
-        shell_execute_info.lpVerb = PCWSTR(verb_wide.as_ptr());
-        shell_execute_info.lpFile = PCWSTR(file_wide.as_ptr());
-        shell_execute_info.lpParameters = PCWSTR(parameters_wide.as_ptr());
+        shell_execute_info.lpVerb = w!("runas");
+        shell_execute_info.lpFile = w!("cmd.exe");
+        shell_execute_info.lpParameters = PCWSTR(parameters.as_ptr());
         shell_execute_info.nShow = SW_SHOWNORMAL.0;
 
         if let Err(error) = ShellExecuteExW(&mut shell_execute_info) {
@@ -369,8 +359,7 @@ pub(crate) fn create_junction(
 
 #[cfg(windows)]
 fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<()> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows::core::{Interface, PCWSTR};
+    use windows::core::{Interface, HSTRING};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
         COINIT_APARTMENTTHREADED,
@@ -383,29 +372,14 @@ fn create_shortcut(source_path: &Path, shortcut_path: &Path) -> std::io::Result<
 
         let result = (|| -> windows::core::Result<()> {
             let shell_link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
-            let source_path_wide: Vec<u16> = source_path
-                .as_os_str()
-                .encode_wide()
-                .chain(std::iter::once(0))
-                .collect();
-            shell_link.SetPath(PCWSTR(source_path_wide.as_ptr()))?;
+            shell_link.SetPath(&HSTRING::from(source_path.as_os_str()))?;
 
             if let Some(parent_path) = source_path.parent() {
-                let parent_path_wide: Vec<u16> = parent_path
-                    .as_os_str()
-                    .encode_wide()
-                    .chain(std::iter::once(0))
-                    .collect();
-                shell_link.SetWorkingDirectory(PCWSTR(parent_path_wide.as_ptr()))?;
+                shell_link.SetWorkingDirectory(&HSTRING::from(parent_path.as_os_str()))?;
             }
 
             let persist_file: IPersistFile = shell_link.cast()?;
-            let shortcut_path_wide: Vec<u16> = shortcut_path
-                .as_os_str()
-                .encode_wide()
-                .chain(std::iter::once(0))
-                .collect();
-            persist_file.Save(PCWSTR(shortcut_path_wide.as_ptr()), true)?;
+            persist_file.Save(&HSTRING::from(shortcut_path.as_os_str()), true)?;
             Ok(())
         })();
 
