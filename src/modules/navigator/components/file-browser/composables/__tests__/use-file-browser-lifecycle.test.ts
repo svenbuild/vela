@@ -3,72 +3,49 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 // @vitest-environment jsdom
-import { defineComponent, nextTick, ref } from 'vue';
-import { mount } from '@vue/test-utils';
+import { nextTick, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
+import { mountComposable } from '@/test-support/mount-composable';
+import { createTab } from '@/test-support/tabs';
 import type { Tab } from '@/types/workspaces';
 import { useFileBrowserLifecycle } from '../use-file-browser-lifecycle';
 
-function createTab(path: string): Tab {
+function mountLifecycle(
+  startPath: string,
+  options: Pick<Parameters<typeof useFileBrowserLifecycle>[0], 'shouldAddExternalPathToHistory'> = {},
+) {
+  const tabRef = ref<Tab | undefined>(createTab('current-tab', 'C:/Users/aleks/Projects'));
+  const readDir = vi.fn();
+
+  mountComposable(() => useFileBrowserLifecycle({
+    tabRef,
+    currentPath: ref(startPath),
+    readDir,
+    init: vi.fn(),
+    ...options,
+  }));
+
   return {
-    id: 'current-tab',
-    name: path,
-    path,
-    type: 'directory',
-    filterQuery: '',
-    dirEntries: [],
-    selectedDirEntries: [],
+    tabRef,
+    readDir,
   };
 }
 
 describe('useFileBrowserLifecycle', () => {
   it('reloads when the current tab path changes outside the file browser', async () => {
-    const currentPath = ref('C:/Users/aleks/Projects');
-    const tabRef = ref<Tab | undefined>(createTab('C:/Users/aleks/Projects'));
-    const readDir = vi.fn();
-    const init = vi.fn();
+    const { tabRef, readDir } = mountLifecycle('C:/Users/aleks/Projects');
 
-    mount(defineComponent({
-      setup() {
-        useFileBrowserLifecycle({
-          tabRef,
-          currentPath,
-          readDir,
-          init,
-        });
-        return {};
-      },
-      template: '<div />',
-    }));
-
-    tabRef.value = createTab('D:/');
+    tabRef.value = createTab('current-tab', 'D:/');
     await nextTick();
 
     expect(readDir).toHaveBeenCalledWith('D:/', false);
   });
 
   it('records external current-tab navigation in history when requested', async () => {
-    const currentPath = ref('C:/Users/aleks/Projects');
-    const tabRef = ref<Tab | undefined>(createTab('C:/Users/aleks/Projects'));
-    const readDir = vi.fn();
-    const init = vi.fn();
     const shouldAddExternalPathToHistory = vi.fn().mockReturnValue(true);
+    const { tabRef, readDir } = mountLifecycle('C:/Users/aleks/Projects', { shouldAddExternalPathToHistory });
 
-    mount(defineComponent({
-      setup() {
-        useFileBrowserLifecycle({
-          tabRef,
-          currentPath,
-          readDir,
-          init,
-          shouldAddExternalPathToHistory,
-        });
-        return {};
-      },
-      template: '<div />',
-    }));
-
-    tabRef.value = createTab('D:/');
+    tabRef.value = createTab('current-tab', 'D:/');
     await nextTick();
 
     expect(shouldAddExternalPathToHistory).toHaveBeenCalledWith('current-tab', 'D:/');
@@ -76,25 +53,9 @@ describe('useFileBrowserLifecycle', () => {
   });
 
   it('does not reload when readDir already synchronized the current path', async () => {
-    const currentPath = ref('D:/');
-    const tabRef = ref<Tab | undefined>(createTab('C:/Users/aleks/Projects'));
-    const readDir = vi.fn();
-    const init = vi.fn();
+    const { tabRef, readDir } = mountLifecycle('D:/');
 
-    mount(defineComponent({
-      setup() {
-        useFileBrowserLifecycle({
-          tabRef,
-          currentPath,
-          readDir,
-          init,
-        });
-        return {};
-      },
-      template: '<div />',
-    }));
-
-    tabRef.value = createTab('D:/');
+    tabRef.value = createTab('current-tab', 'D:/');
     await nextTick();
 
     expect(readDir).not.toHaveBeenCalled();

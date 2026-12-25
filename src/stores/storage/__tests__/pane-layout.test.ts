@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createTabNamedById, leaf } from '@/test-support/tabs';
 import {
   addPaneSplit,
   closePane,
@@ -23,29 +24,10 @@ import {
   setSplitSizes,
   splitLayout,
 } from '@/stores/storage/pane-layout';
-import type { PaneLayoutNode, Tab, Workspace } from '@/types/workspaces';
-
-function createTab(id: string): Tab {
-  return {
-    id,
-    name: id,
-    path: `/${id}`,
-    type: 'directory',
-    filterQuery: '',
-    dirEntries: [],
-    selectedDirEntries: [],
-  };
-}
-
-function leaf(paneId: string): PaneLayoutNode {
-  return {
-    type: 'pane',
-    paneId,
-  };
-}
+import type { PaneLayoutNode, Workspace } from '@/types/workspaces';
 
 function createWorkspace(tabIds: string[]): Workspace {
-  const pane = createPane(tabIds.map(createTab));
+  const pane = createPane(tabIds.map(createTabNamedById));
   return {
     id: 0,
     isPrimary: true,
@@ -249,7 +231,7 @@ describe('tab and pane drop rules', () => {
 
     expect(workspace.panes).toHaveLength(16);
     expect(moveTabToSplit(workspace, 'tab-16', firstPaneId, 'right')).toBe(false);
-    expect(addPaneSplit(workspace, firstPaneId, 'right', createPane([createTab('extra')]))).toBe(false);
+    expect(addPaneSplit(workspace, firstPaneId, 'right', createPane([createTabNamedById('extra')]))).toBe(false);
     expect(moveTabToSplit(workspace, 'tab-15', firstPaneId, 'bottom')).toBe(true);
     expect(workspace.panes).toHaveLength(16);
   });
@@ -365,9 +347,9 @@ describe('split sizes', () => {
 describe('migration from old tab groups', () => {
   it('keeps every tab: first tabs in pane 1, second tabs of split groups in pane 2', () => {
     const result = migrateTabGroupsToPanes([
-      [createTab('one')],
-      [createTab('left'), createTab('right')],
-      [createTab('three')],
+      [createTabNamedById('one')],
+      [createTabNamedById('left'), createTabNamedById('right')],
+      [createTabNamedById('three')],
     ], 1, 1);
 
     expect(result.panes.map(pane => pane.tabs.map(tab => tab.id))).toEqual([
@@ -385,7 +367,7 @@ describe('migration from old tab groups', () => {
   });
 
   it('makes a single pane when no group was split', () => {
-    const result = migrateTabGroupsToPanes([[createTab('one')], [createTab('two')]], 1, 0);
+    const result = migrateTabGroupsToPanes([[createTabNamedById('one')], [createTabNamedById('two')]], 1, 0);
 
     expect(result.panes).toHaveLength(1);
     expect(result.panes[0].activeTabId).toBe('two');

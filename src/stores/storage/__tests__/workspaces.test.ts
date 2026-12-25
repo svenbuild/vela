@@ -7,6 +7,7 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { isProxy } from 'vue';
+import { createTab } from '@/test-support/tabs';
 import type { StartupStorageFileBootstrap } from '@/stores/storage/utils/startup-storage-bootstrap';
 import { createDirContents, createFileEntry } from '@/test-support/dir-entries';
 import { createDeferred } from '@/test-support/deferred';
@@ -821,18 +822,6 @@ function createBootstrap(tab: Tab): StartupStorageFileBootstrap {
 
 function getPaneTabIds(workspacesStore: ReturnType<typeof useWorkspacesStore>): string[][] {
   return workspacesStore.panes.map(pane => pane.tabs.map(tab => tab.id));
-}
-
-function createTab(id: string, path: string): Tab {
-  return {
-    id,
-    name: path,
-    path,
-    type: 'directory',
-    filterQuery: '',
-    dirEntries: [],
-    selectedDirEntries: [],
-  };
 }
 
 function createContentsWithFile(path: string, filePath: string): DirContents {

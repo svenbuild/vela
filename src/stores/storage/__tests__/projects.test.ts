@@ -5,6 +5,7 @@ import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { createTab } from '@/test-support/tabs';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab, Workspace } from '@/types/workspaces';
 
@@ -430,18 +431,6 @@ function mockPaths(
 
     return Promise.resolve(null);
   });
-}
-
-function createTab(id: string, path: string): Tab {
-  return {
-    id,
-    name: path,
-    path,
-    type: 'directory',
-    filterQuery: '',
-    dirEntries: [],
-    selectedDirEntries: [],
-  };
 }
 
 function createWorkspace(paneTabs: Tab[][]): Workspace {

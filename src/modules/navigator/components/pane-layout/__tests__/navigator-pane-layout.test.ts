@@ -12,6 +12,7 @@ import {
 } from 'vitest';
 import { defineComponent, h, reactive } from 'vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { createTabNamedById } from '@/test-support/tabs';
 import { parseWorkspaces, serializeWorkspaces } from '@/stores/schemas/workspaces';
 import {
   closePane,
@@ -20,7 +21,7 @@ import {
   setSplitSizes,
   splitLayout,
 } from '@/stores/storage/pane-layout';
-import type { PaneLayoutNode, Tab, Workspace } from '@/types/workspaces';
+import type { PaneLayoutNode, Workspace } from '@/types/workspaces';
 import NavigatorPaneLayout from '../navigator-pane-layout.vue';
 
 const workspace = reactive<Workspace>({
@@ -43,18 +44,6 @@ vi.mock('@/stores/storage/workspaces', () => ({
 }));
 
 enableAutoUnmount(afterEach);
-
-function createTab(id: string): Tab {
-  return {
-    id,
-    name: id,
-    path: `/${id}`,
-    type: 'directory',
-    filterQuery: '',
-    dirEntries: [],
-    selectedDirEntries: [],
-  };
-}
 
 function setWorkspace(next: Pick<Workspace, 'panes' | 'layout' | 'focusedPaneId'>) {
   Object.assign(workspace, next);
@@ -87,8 +76,8 @@ function getRootSizes() {
 
 describe('navigator pane layout sizes', () => {
   it('keeps sizes in tree order when a pane is inserted, removed and reloaded', async () => {
-    const paneA = createPane([createTab('a')]);
-    const paneB = createPane([createTab('b')]);
+    const paneA = createPane([createTabNamedById('a')]);
+    const paneB = createPane([createTabNamedById('b')]);
     setWorkspace({
       panes: [paneA, paneB],
       layout: {
@@ -115,7 +104,7 @@ describe('navigator pane layout sizes', () => {
     expect(getRenderedSizes(wrapper)).toEqual([60, 40]);
 
     // Insert: split A in the 60/40 layout.
-    const paneC = createPane([createTab('c')]);
+    const paneC = createPane([createTabNamedById('c')]);
     workspace.panes.push(paneC);
     workspace.layout = splitLayout(workspace.layout!, paneA.id, paneC.id, 'right');
     await flushPromises();
