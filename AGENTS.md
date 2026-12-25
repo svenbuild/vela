@@ -34,7 +34,8 @@ one red). Built with Tauri v2, Vue 3 and Rust, licensed GPL-3.0-or-later.
 - Simple solutions, no duplicate code. Reuse existing helpers.
 - Keep the GPL-3 headers, LICENSE.md and the folded legal notices in
   Settings > App updates. No other mention of the original project.
-- Every visible feature is checked in the running app with a screenshot, not only by tests.
+- Every new or changed visible feature is checked in the running app with a screenshot, not only by tests.
+  Not needed when only a text or label changes: there the tests that use the old text are enough.
 - New UI text goes into `src/localization/messages/en.json` and all other locales
   (run `npm run sync-i18n`).
 - Commits, branches, PRs and releases never mention AI tools or assistants, and
