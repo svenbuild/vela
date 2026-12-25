@@ -86,14 +86,6 @@ pub(crate) fn copy_symlink(source: &Path, dest: &Path) -> std::io::Result<()> {
             result => result,
         }
     }
-    #[cfg(not(any(unix, windows)))]
-    {
-        let _ = (source, dest, target);
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Unsupported,
-            "symlinks are not supported on this platform",
-        ))
-    }
 }
 
 fn symlink_create_failed_use_file_copy_instead(error: &std::io::Error) -> bool {
@@ -107,11 +99,6 @@ fn symlink_create_failed_use_file_copy_instead(error: &std::io::Error) -> bool {
             error.kind(),
             std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::Unsupported,
         )
-    }
-    #[cfg(not(any(windows, unix)))]
-    {
-        let _ = error;
-        false
     }
 }
 
@@ -472,18 +459,6 @@ fn copy_file_cancellable(
         let _ = dest_file.set_modified(modified);
     }
     Ok(copied_bytes)
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-fn copy_file_cancellable(
-    source: &Path,
-    dest: &Path,
-    cancel: &Arc<AtomicBool>,
-) -> std::io::Result<u64> {
-    if cancel.load(Ordering::Relaxed) {
-        return Err(cancelled_io_error());
-    }
-    fs::copy(source, dest)
 }
 
 fn copy_file_resilient(source: &Path, dest: &Path) -> Result<(), String> {
@@ -1178,13 +1153,8 @@ fn should_fallback_to_copy_delete(error: &std::io::Error, source: &Path, dest: &
         return false;
     }
 
-    if cfg!(unix) {
-        error.raw_os_error() == Some(18)
-    } else if cfg!(windows) {
-        error.raw_os_error() == Some(17)
-    } else {
-        false
-    }
+    let other_volume = if cfg!(windows) { 17 } else { 18 };
+    error.raw_os_error() == Some(other_volume)
 }
 
 /// Identity, size and modification time of an item. A different stamp means the item was
@@ -1260,21 +1230,6 @@ fn source_stamp(path: &Path) -> Option<SourceStamp> {
         ),
         size: join(info.file_size_high, info.file_size_low),
         modified: join(info.last_write_time[1], info.last_write_time[0]) as i128,
-    })
-}
-
-#[cfg(not(any(unix, windows)))]
-fn source_stamp(path: &Path) -> Option<SourceStamp> {
-    let metadata = fs::symlink_metadata(path).ok()?;
-    Some(SourceStamp {
-        identity: (0, 0),
-        size: metadata.len(),
-        modified: metadata
-            .modified()
-            .ok()?
-            .duration_since(UNIX_EPOCH)
-            .ok()?
-            .as_nanos() as i128,
     })
 }
 
@@ -2502,17 +2457,6 @@ pub(crate) fn rename_exclusive(from: &Path, to: &Path) -> std::io::Result<()> {
     #[cfg(windows)]
     {
         rename_exclusive_windows(from, to)
-    }
-    #[cfg(not(any(target_os = "linux", windows)))]
-    {
-        match to.try_exists() {
-            Ok(true) => Err(std::io::Error::new(
-                std::io::ErrorKind::AlreadyExists,
-                "destination exists",
-            )),
-            Ok(false) => fs::rename(from, to),
-            Err(error) => Err(error),
-        }
     }
 }
 
