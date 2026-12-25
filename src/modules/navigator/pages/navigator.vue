@@ -94,8 +94,6 @@ import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-searc
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 
 type FileBrowserInstance = FileBrowserTabInstance & {
-  rootElement?: HTMLElement | null;
-  filterQuery?: string;
   isFilterOpen?: boolean;
   currentPath?: string;
   selectedEntries?: Ref<DirEntry[]> | DirEntry[];
@@ -103,7 +101,6 @@ type FileBrowserInstance = FileBrowserTabInstance & {
   openAddressBarEditor?: (mode: AddressBarEditorMode) => void;
   openCopiedPath?: () => Promise<boolean>;
   navigateToPath?: (path: string) => Promise<void>;
-  openFile?: (path: string) => Promise<void>;
   refresh?: () => void | Promise<void>;
   requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string | string[], expiresAt?: number) => void;
   startRename?: (entry: DirEntry) => void;

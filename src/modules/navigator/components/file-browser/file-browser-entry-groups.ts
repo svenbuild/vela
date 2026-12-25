@@ -9,8 +9,6 @@ import type { NavigatorGrouping } from '@/types/user-settings';
 import { createDirEntryKindLabeler, getDirEntryKind, type DirEntryKind } from '@/utils/dir-entry-kind';
 import { getLocalDayStart, startOfLocalDay } from '@/utils/local-day';
 
-export type { NavigatorGrouping };
-
 export const FILE_BROWSER_SECTION_HEADER_PADDING_TOP = 8;
 export const FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP = 16;
 

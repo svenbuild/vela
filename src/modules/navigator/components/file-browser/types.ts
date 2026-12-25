@@ -2,30 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import type { DirEntry, DirContents } from '@/types/dir-entry';
-import type { Tab } from '@/types/workspaces';
-import type { NavigatorViewMode } from '@/types/user-settings';
-
-export interface FileBrowserProps {
-  tab?: Tab;
-  paneIndex?: number;
-  viewMode?: NavigatorViewMode;
-}
-
-export interface FileBrowserEmits {
-  'update:selectedEntries': [entries: DirEntry[]];
-  'update:currentDirEntry': [entry: DirEntry | null];
-}
-
-export interface NavigationState {
-  currentPath: string;
-  dirContents: DirContents | null;
-  isLoading: boolean;
-  error: string | null;
-  history: string[];
-  historyIndex: number;
-  pathInput: string;
-}
+import type { DirEntry } from '@/types/dir-entry';
 
 export interface ContextMenuState {
   isBackground?: boolean;

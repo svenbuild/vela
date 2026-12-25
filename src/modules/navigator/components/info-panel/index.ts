@@ -4,6 +4,3 @@
 
 export { default as InfoPanel } from './info-panel.vue';
 export { default as InfoPanelDrawer } from './info-panel-drawer.vue';
-export { default as InfoPanelHeader } from './info-panel-header.vue';
-export { default as InfoPanelPreview } from './info-panel-preview.vue';
-export { default as InfoPanelProperties } from './info-panel-properties.vue';

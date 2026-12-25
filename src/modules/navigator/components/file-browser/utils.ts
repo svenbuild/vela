@@ -7,7 +7,7 @@ import { FolderIcon } from '@lucide/vue';
 import type { Component } from 'vue';
 import { FILE_TYPES, type FileTypeDefinition, type FileTypeGroup, type FileTypeId } from '@/constants';
 import { FILE_TYPE_ICONS, getFileTypeColorStyle } from '@/components/icons/file-type-icons';
-import { getFileTypeGroup, getFileTypeId } from '@/utils/file-type-group';
+import { getFileTypeId } from '@/utils/file-type-group';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -31,8 +31,6 @@ export function isVideoFile(entry: DirEntry): boolean {
 export function getImageSrc(entry: DirEntry): string {
   return convertFileSrc(entry.path);
 }
-
-export { getFileTypeGroup };
 
 // The first type of each group stands for the whole group (statistics): its icon and colour.
 // Unknown files ('other') keep the plain page, not the backup icon.

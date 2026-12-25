@@ -17,11 +17,7 @@ import {
   type FileBrowserDragDropHandler,
 } from './use-file-browser-drag-session';
 
-export type {
-  DragOperationType,
-  DragState,
-  FileBrowserDragDropHandler,
-} from './use-file-browser-drag-session';
+export type { DragOperationType } from './use-file-browser-drag-session';
 
 export function useActiveFileBrowserDragState(): Ref<DragState> {
   return useFileBrowserDragSession().dragState;
