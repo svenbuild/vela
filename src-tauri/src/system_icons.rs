@@ -47,6 +47,11 @@ enum PlatformIconError {
     Busy,
 }
 
+/// Only a failure of the icon itself lasts; a missing path or a busy theme can work the next time.
+fn is_permanent_icon_failure(error: &PlatformIconError) -> bool {
+    matches!(error, PlatformIconError::Provider(FileIconError::Failed))
+}
+
 fn normalize_path_for_os(path: &str) -> PathBuf {
     #[cfg(windows)]
     {
@@ -412,7 +417,7 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
     let icon = match get_file_icon_for_platform(&shell_path, size) {
         Ok(icon) => icon,
         Err(error) => {
-            if matches!(error, PlatformIconError::Provider(FileIconError::Failed)) {
+            if is_permanent_icon_failure(&error) {
                 remember_unsupported_shell_icon_path(&shell_path);
                 log::debug!(
                     "[shell-icon] get_file_icon failed path={} size={}",
@@ -712,6 +717,16 @@ pub(crate) fn system_icon(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_provider_failures_are_permanent() {
+        assert!(is_permanent_icon_failure(&PlatformIconError::Provider(
+            FileIconError::Failed
+        )));
+        assert!(!is_permanent_icon_failure(&PlatformIconError::Provider(
+            FileIconError::PathDoesNotExist
+        )));
+    }
 
     #[cfg(windows)]
     #[test]

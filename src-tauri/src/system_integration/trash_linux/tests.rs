@@ -542,7 +542,8 @@ fn restore_reports_done_and_an_occupied_destination() {
     make_trash(&root);
     let first = temp.path().join("first");
     let second = temp.path().join("second");
-    for name in ["first", "second"] {
+    let third = temp.path().join("third");
+    for name in ["first", "second", "third"] {
         fs::write(root.join("files").join(name), "trashed").unwrap();
         fs::write(
             root.join("info").join(info_name(OsStr::new(name))),
@@ -551,6 +552,8 @@ fn restore_reports_done_and_an_occupied_destination() {
         .unwrap();
     }
     fs::write(&second, "new").unwrap();
+    // A broken link takes the place too.
+    symlink("missing-target", &third).unwrap();
 
     let mut items = records(vec![open_fixture_trash(&root)], true);
     items.sort_by(|a, b| a.name.cmp(&b.name));
@@ -558,9 +561,12 @@ fn restore_reports_done_and_an_occupied_destination() {
     let results = mutate_snapshot(ids, vec![open_fixture_trash(&root)], true);
     assert!(matches!(results[0], TrashMutationResult::Done { .. }));
     assert!(matches!(results[1], TrashMutationResult::Conflict { .. }));
+    assert!(matches!(results[2], TrashMutationResult::Conflict { .. }));
     assert_eq!(fs::read(&first).unwrap(), b"trashed");
     assert_eq!(fs::read(&second).unwrap(), b"new");
+    assert!(third.is_symlink());
     assert!(root.join("files/second").exists());
+    assert!(root.join("files/third").exists());
 }
 
 #[test]
