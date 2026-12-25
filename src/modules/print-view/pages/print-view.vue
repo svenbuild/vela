@@ -346,13 +346,9 @@ async function waitForPdfPrintReady(
     });
   }
 
-  if (requestIdSnapshot !== loadPrintRequestId) {
-    return false;
+  if (requestIdSnapshot === loadPrintRequestId) {
+    await waitForStablePrintPaint();
   }
-
-  await waitForStablePrintPaint();
-
-  return requestIdSnapshot === loadPrintRequestId;
 }
 
 async function waitForMediaPrintReady(

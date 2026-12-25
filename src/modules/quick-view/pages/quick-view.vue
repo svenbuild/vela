@@ -491,8 +491,6 @@ function quickViewStripImageSrc(path: string): string | undefined {
     return undefined;
   }
 
-  void stripThumbnails.imageThumbnails.value;
-
   const entry = stripDirEntryByPath.value[path];
 
   if (!entry) {
@@ -510,8 +508,6 @@ function quickViewStripImageShowsSpinner(path: string): boolean {
   if (isHttpOrHttpsUrl(path) || getFileExtension(path) === 'svg') {
     return false;
   }
-
-  void stripThumbnails.imageThumbnails.value;
 
   const entry = stripDirEntryByPath.value[path];
 
@@ -804,24 +800,22 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
   return tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT';
 }
 
-function resetQuickViewWindowState(shouldNotifyMainWindow = true) {
+function resetQuickViewWindowState() {
   pendingTextEdits.value = {};
   resetNavigation();
 
-  if (shouldNotifyMainWindow) {
-    void emitTo(
-      {
-        kind: 'WebviewWindow',
-        label: 'main',
-      },
-      QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
-      { path: null },
-    );
-  }
+  void emitTo(
+    {
+      kind: 'WebviewWindow',
+      label: 'main',
+    },
+    QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
+    { path: null },
+  );
 }
 
 async function closeWindow() {
-  resetQuickViewWindowState(true);
+  resetQuickViewWindowState();
   await nextTick();
 
   await releaseAuxiliaryWindow('quick-view');
