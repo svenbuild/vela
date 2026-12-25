@@ -166,6 +166,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Main-window search maintenance and protected staging indexes | done | First index of 120,309 items in 1.0 s; staging-lock tests ([numbers](PERFORMANCE.md)) |
 | Global shortcuts initialize on first registration | done | First paint 1.1 to 1.2 s; shortcut registration tests |
 | Directory watcher waits for filesystem events or its next deadline | done | Idle with a folder open: 0.18 % CPU, 33 wakeups/s; watcher tests |
+| While Vela is hidden in the tray, a folder that keeps changing is read every 10 s; showing Vela refreshes it at once if a change is waiting | done | Linux (isolated X11), one growing file: 340 entries 117 to 8 reads/min and 3.5 to 1.5 % CPU, 10,000 entries 89 to 8 reads/min and 14.9 to 2.5 % CPU. The list is current 17 to 221 ms after showing; a folder deleted while hidden is left after about 10 s. Minimized on Windows not yet checked |
 | Smaller index writer and glibc memory trimming after commits | done | 405 MB PSS for all 4 processes after indexing; staged-index commit test |
 | Load translations on demand | done | First paint 1.1 to 1.2 s; language switch and settings search tests |
 | Optimized release profile and reusable isolated resource probes | done | [PERFORMANCE.md](PERFORMANCE.md), [benchmark scripts](../scripts/perf/) |

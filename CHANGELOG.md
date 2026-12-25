@@ -9,6 +9,9 @@ the heading format `## [version] - date`.
 - Files that another program creates or changes in the open folder show after
   about 0.1 seconds instead of 0.8, also while a download or another program
   keeps writing. While you edit a name, the list waits.
+- While Vela is closed to the tray and a program keeps changing the open folder,
+  Vela reads it only about every 10 seconds instead of up to twice a second. The
+  list is brought up to date as soon as you open Vela again.
 - Linux: copying and moving files to a network folder takes a fraction of the
   time, copying from it about half. A cancel on a slow connection works within
   about a second.

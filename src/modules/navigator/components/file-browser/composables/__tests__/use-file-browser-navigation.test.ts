@@ -5,7 +5,9 @@
 // @vitest-environment jsdom
 import { defineComponent, nextTick, reactive } from 'vue';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import {
+  afterEach, describe, expect, it, vi,
+} from 'vitest';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import type { TabHistory } from '@/stores/storage/workspaces';
@@ -100,6 +102,7 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   DIR_WATCHER_DEBOUNCE_MS,
   DIR_WATCHER_FIRST_DELAY_MS,
+  DIR_WATCHER_HIDDEN_PAUSE_MS,
   DIR_WATCHER_HUNG_READ_MS,
   DIR_WATCHER_MAX_PAUSE_MS,
 } from '@/modules/navigator/constants/dir-watcher';
@@ -916,6 +919,129 @@ describe('useFileBrowserNavigation changes by other programs', () => {
     finally {
       folder.close();
     }
+  });
+
+  describe('while Vela is hidden', () => {
+    function setVisibility(visibility: DocumentVisibilityState) {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility);
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    async function writeFor(folder: Awaited<ReturnType<typeof watchFolder>>, ms: number) {
+      for (let elapsed = 0; elapsed < ms; elapsed += 50) {
+        folder.change();
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    }
+
+    it('reads a folder that keeps changing once per pause, and once when Vela is shown again', async () => {
+      const folder = await watchFolder(20);
+
+      try {
+        setVisibility('hidden');
+        await writeFor(folder, 35_000);
+        const pauses = folder.reads.slice(1).map((read, index) => read.start - folder.reads[index].end);
+        expect(folder.reads).toHaveLength(4);
+        expect(Math.min(...pauses)).toBeGreaterThanOrEqual(DIR_WATCHER_HIDDEN_PAUSE_MS);
+
+        setVisibility('visible');
+        await vi.advanceTimersByTimeAsync(0);
+        expect(folder.reads).toHaveLength(5);
+
+        await vi.advanceTimersByTimeAsync(DIR_WATCHER_HIDDEN_PAUSE_MS * 2);
+        expect(folder.reads).toHaveLength(5);
+
+        await writeFor(folder, 3000);
+        expect(folder.reads.length).toBeGreaterThanOrEqual(9);
+      }
+      finally {
+        folder.close();
+      }
+    });
+
+    it('does not read when it is shown again without a change', async () => {
+      const folder = await watchFolder(20);
+
+      try {
+        setVisibility('hidden');
+        setVisibility('visible');
+        await vi.advanceTimersByTimeAsync(DIR_WATCHER_HIDDEN_PAUSE_MS * 2);
+        expect(folder.reads).toHaveLength(0);
+
+        setVisibility('hidden');
+        folder.change();
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(folder.reads).toHaveLength(1);
+
+        setVisibility('visible');
+        await vi.advanceTimersByTimeAsync(DIR_WATCHER_HIDDEN_PAUSE_MS * 2);
+        expect(folder.reads).toHaveLength(1);
+      }
+      finally {
+        folder.close();
+      }
+    });
+
+    it('shows a change soon that comes right after Vela is shown again', async () => {
+      const folder = await watchFolder(20);
+
+      try {
+        setVisibility('hidden');
+        folder.change();
+        await vi.advanceTimersByTimeAsync(1000);
+        setVisibility('visible');
+        folder.change();
+        await vi.advanceTimersByTimeAsync(DIR_WATCHER_FIRST_DELAY_MS + 50);
+        expect(folder.reads).toHaveLength(2);
+      }
+      finally {
+        folder.close();
+      }
+    });
+
+    it.each(['hidden', 'visible'] as const)('reads again soon when Vela is shown during a slow read that started %s', async (visibility) => {
+      const folder = await watchFolder(1000);
+
+      try {
+        setVisibility(visibility);
+        folder.change();
+        await vi.advanceTimersByTimeAsync(500);
+        expect(folder.reads).toHaveLength(1);
+
+        setVisibility('hidden');
+        folder.change();
+        setVisibility('visible');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(folder.reads).toHaveLength(2);
+      }
+      finally {
+        folder.close();
+      }
+    });
+
+    it('forgets a waiting change when another folder is opened', async () => {
+      const folder = await watchFolder(20);
+
+      try {
+        setVisibility('hidden');
+        await writeFor(folder, 1000);
+        const opened = folder.navigation.navigateToPath('/other');
+        await vi.advanceTimersByTimeAsync(100);
+        await opened;
+        const readsBefore = folder.reads.length;
+
+        setVisibility('visible');
+        await vi.advanceTimersByTimeAsync(DIR_WATCHER_HIDDEN_PAUSE_MS * 2);
+        expect(folder.reads).toHaveLength(readsBefore);
+      }
+      finally {
+        folder.close();
+      }
+    });
   });
 });
 

@@ -13,6 +13,7 @@ import {
   reactive,
   toRef,
 } from 'vue';
+import { useDocumentVisibility } from '@vueuse/core';
 import { invoke } from '@tauri-apps/api/core';
 import { homeDir } from '@tauri-apps/api/path';
 import { openPathsDefault } from '@/utils/open-path-default';
@@ -53,6 +54,7 @@ import {
 import {
   DIR_WATCHER_DEBOUNCE_MS,
   DIR_WATCHER_FIRST_DELAY_MS,
+  DIR_WATCHER_HIDDEN_PAUSE_MS,
   DIR_WATCHER_HUNG_READ_MS,
   DIR_WATCHER_MAX_PAUSE_MS,
   type DirChangePayload,
@@ -116,6 +118,7 @@ export function useFileBrowserNavigation(
   const linkMetadataStore = useLinkMetadataStore();
   const itemCountsStore = useItemCountsStore();
   const platformStore = usePlatformStore();
+  const documentVisibility = useDocumentVisibility();
   let preserveSelectionForPath: string | null = null;
   let consumedChildRenameToken: string | null = null;
 
@@ -167,6 +170,7 @@ export function useFileBrowserNavigation(
   // Set for a read after a change on disk. A read the user asked for can only be replaced by the user.
   let automaticReadStartedAt: number | null = null;
   let hungReadMs = DIR_WATCHER_HUNG_READ_MS;
+  let shownAt = -1;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
   let startedWatcherOperations = 0;
@@ -317,14 +321,38 @@ export function useFileBrowserNavigation(
     }
 
     const endedAt = performance.now();
-    const pause = Math.max(DIR_WATCHER_DEBOUNCE_MS, (endedAt - startedAt) * 5);
-    watcherRefreshReadyAt = endedAt + Math.min(pause, DIR_WATCHER_MAX_PAUSE_MS);
+    let pause = Math.min(Math.max(DIR_WATCHER_DEBOUNCE_MS, (endedAt - startedAt) * 5), DIR_WATCHER_MAX_PAUSE_MS);
+
+    if (documentVisibility.value === 'hidden') {
+      pause = DIR_WATCHER_HIDDEN_PAUSE_MS;
+    }
+    else if (shownAt >= startedAt) {
+      // Shown during this read: a change that came meanwhile must not wait.
+      pause = 0;
+    }
+
+    watcherRefreshReadyAt = endedAt + pause;
 
     // The result was dropped, for example because of a rename somewhere else.
     if (!isLastDirChangeShown()) {
       scheduleWatcherRefresh();
     }
   }
+
+  // A waiting timer means that a change is not shown yet.
+  watch(documentVisibility, (visibility) => {
+    if (visibility !== 'visible') {
+      return;
+    }
+
+    shownAt = performance.now();
+    watcherRefreshReadyAt = 0;
+
+    if (watcherRefreshTimer) {
+      clearTimeout(watcherRefreshTimer);
+      void refreshAfterDirChange();
+    }
+  });
 
   // A change in the watched folder refreshes it; a change of the folder or a parent checks that it still exists.
   function handleDirChange(payload: DirChangePayload) {
