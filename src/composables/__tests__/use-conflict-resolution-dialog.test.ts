@@ -5,6 +5,7 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createDeferred } from '@/test-support/deferred';
 import type { ConflictItem } from '@/stores/runtime/clipboard';
 
 const { toastErrorMock } = vi.hoisted(() => ({
@@ -24,22 +25,6 @@ vi.mock('@/components/ui/toaster', () => ({
 }));
 
 import { isConflictResolutionAllowed, useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
-
-function createDeferred<T>() {
-  let resolvePromise!: (value: T) => void;
-  let rejectPromise!: (reason?: unknown) => void;
-
-  const promise = new Promise<T>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-
-  return {
-    promise,
-    resolve: resolvePromise,
-    reject: rejectPromise,
-  };
-}
 
 function createConflictItem(): ConflictItem {
   return {

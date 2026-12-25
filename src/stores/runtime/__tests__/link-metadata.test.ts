@@ -6,6 +6,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { createDeferred } from '@/test-support/deferred';
 import type { DirEntry } from '@/types/dir-entry';
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -32,18 +33,6 @@ function createEntry(overrides: Partial<DirEntry>): DirEntry {
     is_symlink: false,
     is_hidden: false,
     ...overrides,
-  };
-}
-
-function createDeferred<T>() {
-  let resolvePromise!: (value: T) => void;
-  const promise = new Promise<T>((resolve) => {
-    resolvePromise = resolve;
-  });
-
-  return {
-    promise,
-    resolve: resolvePromise,
   };
 }
 

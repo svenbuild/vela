@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createDeferred } from '@/test-support/deferred';
 import { useRawImageView } from '../use-raw-image-view';
 
 const mocks = vi.hoisted(() => ({
@@ -27,21 +28,6 @@ vi.mock('@/stores/runtime/quick-view', () => ({
   isHttpOrHttpsUrl: (value: string) => /^https?:\/\//i.test(value),
   getFileExtension: (path: string) => path.split('.').pop()?.toLowerCase() ?? '',
 }));
-
-function createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((promiseResolve, promiseReject) => {
-    resolve = promiseResolve;
-    reject = promiseReject;
-  });
-
-  return {
-    promise,
-    resolve,
-    reject,
-  };
-}
 
 function mountRawImageView(path: ReturnType<typeof ref<string | null>>) {
   let composable!: ReturnType<typeof useRawImageView>;

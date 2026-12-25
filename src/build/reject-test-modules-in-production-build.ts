@@ -28,7 +28,7 @@ export function rejectTestModulesInProductionBuild(): Plugin {
 
       const segments = relativePath.split(path.sep);
 
-      if (segments.includes('e2e-webdriver') || segments.includes('__tests__')) {
+      if (['e2e-webdriver', '__tests__', 'test-support'].some(name => segments.includes(name))) {
         throw new Error(
           `Production build cannot include test-only module: ${relativePath}`,
         );

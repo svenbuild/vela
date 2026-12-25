@@ -7,6 +7,7 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { isProxy } from 'vue';
+import { createDeferred } from '@/test-support/deferred';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Tab, Workspace } from '@/types/workspaces';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
@@ -907,19 +908,6 @@ function createTab(id: string, path: string): Tab {
     filterQuery: '',
     dirEntries: [],
     selectedDirEntries: [],
-  };
-}
-
-function createDeferred<T>() {
-  let resolvePromise: (value: T) => void = () => {};
-
-  const promise = new Promise<T>((resolve) => {
-    resolvePromise = resolve;
-  });
-
-  return {
-    promise,
-    resolve: resolvePromise,
   };
 }
 

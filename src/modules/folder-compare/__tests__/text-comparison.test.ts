@@ -8,6 +8,7 @@ import { createI18n } from 'vue-i18n';
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createDeferred } from '@/test-support/deferred';
 import en from '@/localization/messages/en.json';
 import TextComparison from '../text-comparison.vue';
 import { alignText, compareTextFiles, type DiffRow } from '../text-diff';
@@ -19,20 +20,6 @@ vi.mock('../text-diff', async original => ({
 
 enableAutoUnmount(afterEach);
 beforeEach(() => vi.mocked(compareTextFiles).mockReset());
-
-function pendingComparison() {
-  let resolve!: (rows: DiffRow[] | null) => void;
-  let reject!: (reason: Error) => void;
-  const promise = new Promise<DiffRow[] | null>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return {
-    promise,
-    resolve,
-    reject,
-  };
-}
 
 function openComparison() {
   return mount(TextComparison, {
@@ -119,8 +106,8 @@ describe('text comparison panel', () => {
   });
 
   it('discards older results and errors when either path changes', async () => {
-    const first = pendingComparison();
-    const second = pendingComparison();
+    const first = createDeferred<DiffRow[] | null>();
+    const second = createDeferred<DiffRow[] | null>();
     vi.mocked(compareTextFiles)
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
@@ -138,7 +125,7 @@ describe('text comparison panel', () => {
   });
 
   it('clears the previous preview while reading and shows short notices for unavailable or unreadable files', async () => {
-    const pending = pendingComparison();
+    const pending = createDeferred<DiffRow[] | null>();
     vi.mocked(compareTextFiles)
       .mockResolvedValueOnce(alignText('old', 'new'))
       .mockReturnValueOnce(pending.promise)

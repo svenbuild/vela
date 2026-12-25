@@ -6,6 +6,7 @@ import { effectScope, nextTick } from 'vue';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createDeferred } from '@/test-support/deferred';
 import type { DirEntry } from '@/types/dir-entry';
 
 const fetchSiblingsMock = vi.hoisted(() => vi.fn());
@@ -17,18 +18,6 @@ vi.mock('@/stores/runtime/quick-view', () => ({
 }));
 
 const { useQuickViewNavigation } = await import('../use-quick-view-navigation');
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-
-  return {
-    promise,
-    resolve,
-  };
-}
 
 function entry(path: string): DirEntry {
   return { path } as DirEntry;
@@ -59,7 +48,7 @@ describe('useQuickViewNavigation', () => {
 
   it('keeps the newer file when an older load finishes later', async () => {
     const { navigation } = createNavigation();
-    const olderSiblings = deferred<string[]>();
+    const olderSiblings = createDeferred<string[]>();
     fetchSiblingsMock.mockReturnValue(olderSiblings.promise);
 
     const olderLoad = navigation.load('C:/a/old.TUI', null);
@@ -88,7 +77,7 @@ describe('useQuickViewNavigation', () => {
 
   it('stays on A when the check of B finishes after going back to A', async () => {
     const { navigation } = createNavigation();
-    const checkOfB = deferred<{
+    const checkOfB = createDeferred<{
       entry: DirEntry;
       type: 'unsupported';
     }>();

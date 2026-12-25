@@ -9,6 +9,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createDeferred, type Deferred } from '@/test-support/deferred';
 import type { DirEntry } from '@/types/dir-entry';
 
 const mockConvertFileSrc = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
@@ -20,23 +21,6 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import { useVideoThumbnails } from '../use-video-thumbnails';
-
-interface Deferred<T> {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-}
-
-function createDeferred<T>(): Deferred<T> {
-  let resolveDeferred!: (value: T) => void;
-  const promise = new Promise<T>((resolve) => {
-    resolveDeferred = resolve;
-  });
-
-  return {
-    promise,
-    resolve: resolveDeferred,
-  };
-}
 
 function createVideoEntry(fileName: string): DirEntry {
   return {

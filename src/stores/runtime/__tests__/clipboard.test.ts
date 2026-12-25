@@ -11,6 +11,7 @@ import {
   vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { createDeferred } from '@/test-support/deferred';
 import { toast } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
@@ -80,21 +81,6 @@ function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
     link_status: null,
     hard_link_count: null,
     ...overrides,
-  };
-}
-
-function createDeferred<T = void>() {
-  let resolvePromise!: (value: T | PromiseLike<T>) => void;
-  let rejectPromise!: (reason?: unknown) => void;
-  const promise = new Promise<T>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-
-  return {
-    promise,
-    resolve: resolvePromise,
-    reject: rejectPromise,
   };
 }
 

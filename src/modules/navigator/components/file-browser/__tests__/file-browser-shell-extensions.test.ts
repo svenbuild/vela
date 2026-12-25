@@ -8,6 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createDeferred } from '@/test-support/deferred';
 import FileBrowserShellExtensions from '../file-browser-shell-extensions.vue';
 import { clearShellMenuCache } from '../utils/shell-menu';
 import type { DirEntry } from '@/types/dir-entry';
@@ -29,17 +30,6 @@ const entry = {
   path: 'C:\\photo.jpg',
   ext: 'jpg',
 } as DirEntry;
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return {
-    promise,
-    resolve,
-  };
-}
 
 function renderSection(selectedEntries = [entry]) {
   return mount(FileBrowserShellExtensions, {
@@ -67,7 +57,7 @@ describe('shell extensions section', () => {
   });
 
   it('shows a loader at once, then the extensions with submenus kept in the room below', async () => {
-    const legacy = deferred<unknown>();
+    const legacy = createDeferred<unknown>();
     invoke.mockImplementation((command: string) => command === 'get_shell_context_menu'
       ? legacy.promise
       : Promise.resolve({

@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
+import { createDeferred } from '@/test-support/deferred';
 import {
   consumeViewModeWheel,
   createPendingViewModeRequest,
@@ -94,21 +95,6 @@ describe('consumeViewModeWheel', () => {
 });
 
 describe('createPendingViewModeRequest', () => {
-  function createDeferred() {
-    let resolve!: () => void;
-    let reject!: (error: Error) => void;
-    const promise = new Promise<void>((resolvePromise, rejectPromise) => {
-      resolve = resolvePromise;
-      reject = rejectPromise;
-    });
-
-    return {
-      promise,
-      resolve,
-      reject,
-    };
-  }
-
   it('keeps the newer mode when an older save settles later', async () => {
     const pending = createPendingViewModeRequest();
     const older = createDeferred();

@@ -11,6 +11,7 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { effectScope } from 'vue';
+import { createDeferred } from '@/test-support/deferred';
 import { usePropertiesFolderSizes } from '@/modules/navigator/components/file-properties/use-properties-folder-sizes';
 import type { DirSizeResult } from '@/stores/runtime/dir-sizes';
 
@@ -34,18 +35,6 @@ type InvokeCall = {
   requirePin?: boolean;
 };
 
-function deferred<T>() {
-  let resolve: (value: T) => void = () => {};
-
-  const promise = new Promise<T>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return {
-    promise,
-    resolve,
-  };
-}
-
 async function waitFor(predicate: () => boolean): Promise<void> {
   const deadline = Date.now() + 1000;
 
@@ -60,7 +49,7 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 
 describe('useDirSizesStore directory size watch', () => {
   const calls: InvokeCall[] = [];
-  const batches: Array<ReturnType<typeof deferred<DirSizeResult[]>>> = [];
+  const batches: Array<ReturnType<typeof createDeferred<DirSizeResult[]>>> = [];
 
   const listeners = new Map<string, (event: { payload: DirSizeResult | DirSizeResult[] }) => void>();
 
@@ -92,7 +81,7 @@ describe('useDirSizesStore directory size watch', () => {
       });
 
       if (command === 'get_dir_sizes_batch') {
-        const batch = deferred<DirSizeResult[]>();
+        const batch = createDeferred<DirSizeResult[]>();
         batches.push(batch);
         return batch.promise;
       }
@@ -176,7 +165,7 @@ describe('useDirSizesStore directory size watch', () => {
 
   it('shows a folder size when that folder finishes', async () => {
     const dirSizesStore = useDirSizesStore();
-    const batch = deferred<DirSizeResult[]>();
+    const batch = createDeferred<DirSizeResult[]>();
     invokeMock.mockImplementation((command: string) => {
       if (command === 'get_dir_sizes_batch') {
         return batch.promise;
@@ -238,7 +227,7 @@ describe('useDirSizesStore directory size watch', () => {
 
   it('ignores a batch that started before invalidate', async () => {
     const dirSizesStore = useDirSizesStore();
-    const batch = deferred<DirSizeResult[]>();
+    const batch = createDeferred<DirSizeResult[]>();
     invokeMock.mockImplementation((command: string) => {
       if (command === 'get_dir_sizes_batch') {
         return batch.promise;
@@ -281,8 +270,8 @@ describe('useDirSizesStore directory size watch', () => {
 
   it('keeps a newer full scan when an older one is cancelled', async () => {
     const dirSizesStore = useDirSizesStore();
-    const first = deferred<DirSizeResult>();
-    const second = deferred<DirSizeResult>();
+    const first = createDeferred<DirSizeResult>();
+    const second = createDeferred<DirSizeResult>();
     let sizeCalls = 0;
 
     invokeMock.mockImplementation((command: string) => {
@@ -330,7 +319,7 @@ describe('useDirSizesStore directory size watch', () => {
   it('cancels a full scan before the progress listeners are ready', async () => {
     const store = useDirSizesStore();
     const path = '/drive/photos';
-    const eventsReady = deferred<() => void>();
+    const eventsReady = createDeferred<() => void>();
     listenMock.mockReturnValue(eventsReady.promise);
     invokeMock.mockResolvedValue(false);
 
@@ -347,7 +336,7 @@ describe('useDirSizesStore directory size watch', () => {
   it('cancels a prepared request by id without starting a worker', async () => {
     const store = useDirSizesStore();
     const path = '/drive/photos';
-    const prepared = deferred<void>();
+    const prepared = createDeferred<void>();
     invokeMock.mockImplementation((command: string) =>
       command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(false));
 
@@ -365,7 +354,7 @@ describe('useDirSizesStore directory size watch', () => {
   it('cancels scans by path and request id with one call when a folder is invalidated', async () => {
     const store = useDirSizesStore();
     const path = '/drive/photos';
-    const prepared = deferred<void>();
+    const prepared = createDeferred<void>();
     invokeMock.mockImplementation((command: string) =>
       command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(true));
 
@@ -396,7 +385,7 @@ describe('useDirSizesStore directory size watch', () => {
       path,
     });
     statusCenterStore.completeOperation(`dir-size-${path}`);
-    const prepared = deferred<void>();
+    const prepared = createDeferred<void>();
     invokeMock.mockImplementation((command: string) =>
       command === 'prepare_dir_size' ? prepared.promise : Promise.resolve(true));
 
@@ -452,7 +441,7 @@ describe('useDirSizesStore directory size watch', () => {
       }
 
       if (command === 'get_dir_sizes_batch') {
-        const batch = deferred<DirSizeResult[]>();
+        const batch = createDeferred<DirSizeResult[]>();
         batches.push(batch);
         return batch.promise;
       }
@@ -515,9 +504,9 @@ describe('useDirSizesStore directory size watch', () => {
 
   it('retries a pinned folder once when the batch is cancelled', async () => {
     const dirSizesStore = useDirSizesStore();
-    const first = deferred<DirSizeResult[]>();
-    const second = deferred<DirSizeResult[]>();
-    const batchesForPath: Array<ReturnType<typeof deferred<DirSizeResult[]>>> = [];
+    const first = createDeferred<DirSizeResult[]>();
+    const second = createDeferred<DirSizeResult[]>();
+    const batchesForPath: Array<ReturnType<typeof createDeferred<DirSizeResult[]>>> = [];
 
     invokeMock.mockImplementation((command: string, args?: { paths?: string[] }) => {
       if (command === 'pin_dir_sizes') {
@@ -608,8 +597,8 @@ describe('useDirSizesStore directory size watch', () => {
 
   it('lets Properties join a full scan while it cancels a queued quick scan', async () => {
     const dirSizesStore = useDirSizesStore();
-    const fullScan = deferred<DirSizeResult>();
-    const quickCancellation = deferred<boolean>();
+    const fullScan = createDeferred<DirSizeResult>();
+    const quickCancellation = createDeferred<boolean>();
     invokeMock.mockImplementation((command: string, args?: { paths?: string[] }) => {
       calls.push({
         command,
@@ -617,7 +606,7 @@ describe('useDirSizesStore directory size watch', () => {
       });
 
       if (command === 'get_dir_sizes_batch') {
-        const batch = deferred<DirSizeResult[]>();
+        const batch = createDeferred<DirSizeResult[]>();
         batches.push(batch);
         return batch.promise;
       }
@@ -668,7 +657,7 @@ describe('useDirSizesStore directory size watch', () => {
 
   it('shows progress events for a running full scan', async () => {
     const dirSizesStore = useDirSizesStore();
-    const fullScan = deferred<DirSizeResult>();
+    const fullScan = createDeferred<DirSizeResult>();
     invokeMock.mockImplementation((command: string) => {
       if (command === 'get_dir_size') {
         return fullScan.promise;
