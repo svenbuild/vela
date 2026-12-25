@@ -1,16 +1,11 @@
 {
   "app": {
-    "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "מבוסס על {project} מאת Aleksey Hoffman.",
     "loadersBasedOn": "אנימציות הטעינה מבוססות על {project} מאת {author}, רישיון MIT.",
     "legalNotices": "הודעות משפטיות",
     "license": "מורשה תחת GNU GPLv3 ואילך, ללא כל אחריות."
   },
-  "units": {
-    "px": "px"
-  },
-  "minutes": "דקות",
   "relativeTime": {
     "justNow": "הרגע",
     "secondsAgo": "לפני 0 שניות | לפני שנייה | לפני {n} שניות | לפני {n} שניות",
@@ -24,9 +19,7 @@
     "home": "דף הבית",
     "navigator": "ניווט",
     "dashboard": "לוח מחוונים",
-    "notes": "פתקים",
-    "settings": "הגדרות",
-    "gallery": "גלריה"
+    "settings": "הגדרות"
   },
   "language": {
     "language": "שפה"
@@ -120,18 +113,7 @@
   "splitViewModeLinkedTooltip": "החלון השני עוקב אחרי הראשון",
   "filter": {
     "filter": "סינון",
-    "showHiddenItems": "הצג פריטים מוסתרים",
-    "prefixes": {
-      "itemName": "שם הפריט",
-      "directoryItemCount": "מספר פריטים בתיקייה",
-      "fileSize": "גודל הקובץ",
-      "dateMetaModified": "תאריך שינוי מטא-נתונים",
-      "noteTitle": "כותרת הפתק",
-      "noteContent": "תוכן הפתק",
-      "noteGroup": "קבוצת הפתקים",
-      "itemPath": "נתיב הפריט",
-      "settingTags": "תגיות ההגדרה"
-    }
+    "showHiddenItems": "הצג פריטים מוסתרים"
   },
   "statusCenter": {
     "title": "מרכז הסטטוס",
@@ -242,7 +224,6 @@
     },
     "emptyTagItems": "אין פריטים עם תגית זו",
     "tagItems": "תייג פריטים",
-    "untag": "הסר תגית",
     "typeFilter": {
       "label": "סינון לפי סוג",
       "all": "הכול",
@@ -706,9 +687,7 @@
       "linearHorizontalCentered": "לינארי {'|'} אופקי {'|'} ממורכז",
       "circular": "מעגלי",
       "preventDropdownCloseFocusReturn": "מנע החזרת מיקוד בעת סגירת תפריטים נפתחים",
-      "preventDropdownCloseFocusReturnDescription": "כאשר מאופשר, סגירת תפריט נפתח (למשל באמצעות Escape) לא תחזיר את המיקוד אל הלחצן הפותח, וכך נמנעים טבעת המיקוד והצגת תיאור הכלי",
-      "quickAccessOnHover": "פתח את לוח הגישה המהירה בעת ריחוף",
-      "quickAccessOnHoverDescription": "כאשר מאופשר, לוח הגישה המהירה נפתח אוטומטית בעת ריחוף מעל לחצן לוח המחוונים בסרגל הצד"
+      "preventDropdownCloseFocusReturnDescription": "כאשר מאופשר, סגירת תפריט נפתח (למשל באמצעות Escape) לא תחזיר את המיקוד אל הלחצן הפותח, וכך נמנעים טבעת המיקוד והצגת תיאור הכלי"
     },
     "tooltips": {
       "title": "תיאורי כלי",
@@ -1010,7 +989,6 @@
     "fonts": "גופנים, טקסט",
     "dateTime": "תאריך, שעה, תבנית",
     "uiElements": "ממשק, רכיבים, חזותי, קלט, צבע הדגשה, ציר זמן, לוח מחוונים, דף, אחרונים, כרטיסים, דף הבית, כונן, שטח, מחוון, סגנון",
-    "quickAccess": "גישה מהירה, לוח, ריחוף, סרגל צד, לוח מחוונים",
     "tooltips": "תיאור כלי, ריחוף, השהיה, תזמון",
     "clipboard": "לוח העריכה, הדבקה, העתקה, גזירה, סרגל כלים, תמונה, צילום מסך, נתיב, קבצים",
     "homePageMediaBanner": "דף הבית, מדיה, באנר, רקע, תמונה, סרטון",
@@ -1097,7 +1075,6 @@
     "openCopiedPath": "פתח את הנתיב שהועתק",
     "openNewTab": "פתח לשונית חדשה",
     "duplicateCurrentTab": "שכפל את הלשונית הנוכחית",
-    "openCurrentDirInNewTab": "פתח את התיקייה הנוכחית בלשונית חדשה",
     "openCurrentDirInTerminal": "פתח את התיקייה הנוכחית במסוף",
     "openCurrentDirInTerminalAsAdmin": "פתח את התיקייה הנוכחית במסוף כמנהל",
     "navigateUp": "נווט למעלה",
@@ -1134,7 +1111,6 @@
     "transferPreparedToPane2": "העבר לחלונית 2 את הפריטים שהוכנו להעתקה / להעברה",
     "moveSelectedItemsToTrash": "העבר לאשפה",
     "deleteSelectedItemsFromDrive": "מחק מהכונן",
-    "moveCurrentDirectoryToTrash": "העבר את התיקייה הנוכחית לאשפה",
     "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן",
     "navigateFirst": "בחירת הפריט הראשון",
     "navigateLast": "בחירת הפריט האחרון",
@@ -1242,14 +1218,11 @@
       "editCard": "ערוך כרטיס"
     }
   },
-  "version": "גרסה",
-  "active": "פעיל",
   "close": "סגור",
   "type": "סוג",
   "mimeType": "סוג MIME",
   "image": "תמונה",
   "video": "סרטון",
-  "drive": "כונן",
   "drives": "כוננים",
   "locations": "מיקומים",
   "reset": "אפס",
@@ -1257,7 +1230,6 @@
   "loading": "טוען",
   "loadingDots": "טוען...",
   "warning": "אזהרה",
-  "description": "תיאור",
   "fullScreen": "מסך מלא",
   "system": "מערכת",
   "fileExtension": "סיומת",
@@ -1265,12 +1237,8 @@
   "symlink": "קישור סימבולי",
   "hidden": "מוסתר",
   "menu": "תפריט",
-  "contextMenu": "תפריט הקשר",
-  "copy": "העתק",
   "toCopy": "להעתקה",
-  "move": "העבר",
   "seeAllReleases": "ראה את כל הגרסאות",
-  "openSettings": "פתח הגדרות",
   "showItems": "הצג פריטים",
   "noData": "אין נתונים",
   "tags": {
@@ -1283,22 +1251,14 @@
     "tagColor": "צבע התגית",
     "recoveredTag": "תגית לא ידועה ({id})"
   },
-  "action": "פעולה",
   "actions": "פעולות",
   "options": "אפשרויות",
   "add": "הוסף",
   "edit": "ערוך",
-  "enabled": "מאופשר",
-  "disabled": "מושבת",
-  "enable": "אפשר",
   "search": "חיפוש",
-  "results": "תוצאות",
-  "tab": "לשונית",
   "run": "הרץ",
   "listLayout": "פריסת רשימה",
   "gridLayout": "פריסת רשת",
-  "highlight": "הדגשה",
-  "unknown": "לא ידוע",
   "appUpdates": "עדכוני יישום",
   "checkUpdatesNow": "בדוק עדכונים כעת",
   "currentVersion": "הגרסה הנוכחית",
@@ -1308,14 +1268,10 @@
   "files": "קבצים",
   "images": "תמונות",
   "videos": "סרטונים",
-  "other": "אחר",
-  "openFile": "פתח קובץ",
   "done": "בוצע",
-  "inProgress": "בתהליך",
   "item": "0 פריטים | פריט אחד | {n} פריטים | {n} פריטים",
   "items": "פריטים",
   "size": "גודל",
-  "fileSize": "גודל הקובץ",
   "getSize": "חשב גודל",
   "recalculate": "חשב מחדש",
   "calculating": "מחשב",
@@ -1323,8 +1279,6 @@
   "created": "נוצר",
   "modified": "שינוי תוכן",
   "yes": "כן",
-  "password": "סיסמה",
-  "error": "שגיאה",
   "cancel": "ביטול",
   "click": "לחץ",
   "save": "שמור",
@@ -1333,10 +1287,6 @@
   "new": "חדש",
   "name": "שם",
   "download": "הורד",
-  "url": "כתובת URL",
-  "stream": "הזרמה",
-  "left": "שמאל",
-  "right": "ימין",
   "none": "ללא",
   "freeOf": "פנוי מתוך",
   "driveNotMounted": "לא מעוגן",
@@ -1354,9 +1304,7 @@
   "networkHost": "מארח",
   "networkPort": "יציאה",
   "networkUsername": "שם משתמש",
-  "networkPassword": "סיסמה",
   "networkRemotePath": "נתיב מרוחק",
-  "networkMountName": "עגן בשם",
   "connect": "התחבר",
   "networkLocations": {
     "add": "הוספת מיקום רשת",
@@ -1400,7 +1348,6 @@
     "networkDescription": "התחברות לתיקייה משותפת במחשב או בשרת אחר",
     "sharedFolder": "תיקייה משותפת",
     "optional": "אופציונלי",
-    "mountNamePlaceholder": "כמו שם התיקייה",
     "invalidPort": "יש להזין פורט בין 1 ל-65535",
     "scanFailed": "לא ניתן להציג את ההתקנים: {error}",
     "mountFailed": "לא ניתן לעגן את {name}: {error}",
@@ -1454,7 +1401,6 @@
     "title": "פריטים כבר קיימים",
     "description": "0 פריטים עם השמות האלה כבר קיימים בתיקייה הזו. | פריט אחד עם השם הזה כבר קיים בתיקייה הזו. | {n} פריטים עם השמות האלה כבר קיימים בתיקייה הזו. | {n} פריטים עם השמות האלה כבר קיימים בתיקייה הזו.",
     "hint": "„שמור את שניהם” מוסיף את הפריטים עם מספר, למשל „שם (2)”. „מזג” מאחד את התיקיות ושואל על כל קובץ שקיים בשתיהן.",
-    "rename": "שינוי שם",
     "merge": "מיזוג",
     "moreItems": "+ פריט נוסף אחד | + {count} פריטים נוספים"
   },
@@ -1504,9 +1450,7 @@
     "itemsTotal": "{count} פריטים | פריט אחד | {count} פריטים | {count} פריטים",
     "showingFiltered": "{total} פריטים ({hidden} מוסתרים)",
     "selectedItems": "{count} פריטים נבחרו | פריט אחד נבחר | {count} פריטים נבחרו | {count} פריטים נבחרו",
-    "currentDirectory": "התיקייה הנוכחית",
     "selectAll": "בחר הכול",
-    "activePane": "חלונית פעילה",
     "deselectAll": "בטל בחירת הכול",
     "showingNOfItems": "{total} פריטים ({hidden} מוסתרים)",
     "matchedNOfItems": "הותאמו {matched} מתוך {total} פריטים",
@@ -1536,7 +1480,6 @@
     "cannotPasteIntoItself": "לא ניתן להדביק תיקייה לתוך עצמה",
     "cannotCreateLinkInsideItself": "לא ניתן ליצור קישור לתיקייה בתוך עצמה",
     "noItemsInClipboard": "אין פריטים בלוח",
-    "invalidClipboardOperation": "פעולת לוח לא חוקית",
     "copyFailed": "ההעתקה נכשלה",
     "moveFailed": "ההעברה נכשלה",
     "createLinkFailed": "יצירת הקישור נכשלה",
@@ -1550,7 +1493,6 @@
     "actions": {
       "rename": "שנה שם",
       "copy": "העתק",
-      "move": "העבר",
       "createLink": "צור קישור",
       "paste": "הדבק",
       "pasteAll": "הדבק הכל",

@@ -1,16 +1,11 @@
 {
   "app": {
-    "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman के {project} पर आधारित।",
     "loadersBasedOn": "लोडिंग एनिमेशन {author} के {project} पर आधारित, MIT लाइसेंस।",
     "legalNotices": "कानूनी सूचनाएँ",
     "license": "GNU GPLv3 या बाद के संस्करण के तहत लाइसेंस प्राप्त, बिना किसी वारंटी के।"
   },
-  "units": {
-    "px": "पिक्सल"
-  },
-  "minutes": "मिनट",
   "relativeTime": {
     "justNow": "बस अब",
     "secondsAgo": "0 सेकंड पहले | 1 सेकंड पहले | {n} सेकंड पहले | {n} सेकंड पहले",
@@ -24,9 +19,7 @@
     "home": "होम पेज",
     "navigator": "फ़ाइल एक्सप्लोरर",
     "dashboard": "डैशबोर्ड",
-    "notes": "टिप्पणियाँ",
-    "settings": "सेटिंग्स",
-    "gallery": "गैलरी"
+    "settings": "सेटिंग्स"
   },
   "language": {
     "language": "भाषा"
@@ -120,18 +113,7 @@
   "splitViewModeLinkedTooltip": "दूसरा पैन पहले का अनुसरण करता है",
   "filter": {
     "filter": "फ़िल्टर",
-    "showHiddenItems": "छुपे हुए आइटम दिखाएँ",
-    "prefixes": {
-      "itemName": "आइटम नाम",
-      "directoryItemCount": "निर्देशिका आइटम गिनती",
-      "fileSize": "फ़ाइल का साइज़",
-      "dateMetaModified": "दिनांक मेटा संशोधित",
-      "noteTitle": "नोट शीर्षक",
-      "noteContent": "नोट सामग्री",
-      "noteGroup": "नोट समूह",
-      "itemPath": "आइटम पथ",
-      "settingTags": "टैग सेट करना"
-    }
+    "showHiddenItems": "छुपे हुए आइटम दिखाएँ"
   },
   "statusCenter": {
     "title": "स्थिति केंद्र",
@@ -242,7 +224,6 @@
     },
     "emptyTagItems": "इस टैग वाले कोई आइटम नहीं",
     "tagItems": "आइटम टैग करें",
-    "untag": "टैग हटाएँ",
     "typeFilter": {
       "label": "प्रकार के अनुसार फ़िल्टर करें",
       "all": "सभी",
@@ -706,9 +687,7 @@
       "linearHorizontalCentered": "रैखिक {'|'} क्षैतिज {'|'} केन्द्रित",
       "circular": "परिपत्र",
       "preventDropdownCloseFocusReturn": "ड्रॉपडाउन बंद करते समय फोकस रिटर्न को रोकें",
-      "preventDropdownCloseFocusReturnDescription": "सक्षम होने पर, ड्रॉपडाउन बंद करने से (उदाहरण के लिए एस्केप के साथ) ट्रिगर बटन पर फोकस वापस नहीं आएगा, फोकस रिंग और टूलटिप डिस्प्ले से बचा जा सकेगा",
-      "quickAccessOnHover": "होवर पर त्वरित पहुंच पैनल खोलें",
-      "quickAccessOnHoverDescription": "सक्षम होने पर, साइडबार में डैशबोर्ड बटन पर होवर करने पर त्वरित एक्सेस पैनल स्वचालित रूप से खुल जाता है"
+      "preventDropdownCloseFocusReturnDescription": "सक्षम होने पर, ड्रॉपडाउन बंद करने से (उदाहरण के लिए एस्केप के साथ) ट्रिगर बटन पर फोकस वापस नहीं आएगा, फोकस रिंग और टूलटिप डिस्प्ले से बचा जा सकेगा"
     },
     "tooltips": {
       "title": "टूलटिप्स",
@@ -1010,7 +989,6 @@
     "fonts": "फ़ॉन्ट, पाठ",
     "dateTime": "दिनांक, समय, प्रारूप",
     "uiElements": "यूआई, तत्व, दृश्य, इनपुट, उच्चारण, रंग, समयरेखा, डैशबोर्ड, पृष्ठ, हाल ही में, कार्ड, होम, ड्राइव, स्थान, संकेतक, शैली",
-    "quickAccess": "त्वरित, पहुंच, पैनल, होवर, साइडबार, डैशबोर्ड",
     "tooltips": "टूलटिप, टूलटिप्स, होवर, विलंब, समय",
     "clipboard": "क्लिपबोर्ड, पेस्ट, कॉपी, कट, टूलबार, छवि, स्क्रीनशॉट, पथ, फ़ाइल",
     "homePageMediaBanner": "होम, पेज, मीडिया, बैनर, पृष्ठभूमि, छवि, वीडियो",
@@ -1097,7 +1075,6 @@
     "openCopiedPath": "कॉपी किया गया पथ खोलें",
     "openNewTab": "नया टैब खोलें",
     "duplicateCurrentTab": "वर्तमान टैब डुप्लिकेट करें",
-    "openCurrentDirInNewTab": "वर्तमान डीआईआर को नए टैब में खोलें",
     "openCurrentDirInTerminal": "टर्मिनल में वर्तमान डीआईआर खोलें",
     "openCurrentDirInTerminalAsAdmin": "टर्मिनल में वर्तमान डीआईआर को व्यवस्थापक के रूप में खोलें",
     "navigateUp": "ऊपर नेविगेट करें",
@@ -1134,7 +1111,6 @@
     "transferPreparedToPane2": "आइटमों को कॉपी करने/स्थानांतरित करने के लिए फलक 2 में स्थानांतरण तैयार किया गया",
     "moveSelectedItemsToTrash": "ट्रैश में ले जाएं",
     "deleteSelectedItemsFromDrive": "ड्राइव से हटाएँ",
-    "moveCurrentDirectoryToTrash": "वर्तमान डायरेक्टरी को ट्रैश में ले जाएं",
     "deleteCurrentDirectoryFromDrive": "वर्तमान डायरेक्टरी को ड्राइव से हटाएँ",
     "navigateFirst": "पहला आइटम चुनें",
     "navigateLast": "आखिरी आइटम चुनें",
@@ -1242,14 +1218,11 @@
       "editCard": "कार्ड संपादित करें"
     }
   },
-  "version": "संस्करण",
-  "active": "सक्रिय",
   "close": "बंद करें",
   "type": "प्रकार",
   "mimeType": "MIME प्रकार",
   "image": "छवि",
   "video": "वीडियो",
-  "drive": "गाड़ी चलाना",
   "drives": "ड्राइव",
   "locations": "स्थानों",
   "reset": "रीसेट करें",
@@ -1257,7 +1230,6 @@
   "loading": "लोड हो रहा है",
   "loadingDots": "लोड हो रहा है...",
   "warning": "चेतावनी",
-  "description": "विवरण",
   "fullScreen": "पूर्ण स्क्रीन",
   "system": "प्रणाली",
   "fileExtension": "विस्तार",
@@ -1265,12 +1237,8 @@
   "symlink": "सिमलिंक",
   "hidden": "छिपा हुआ",
   "menu": "मेनू",
-  "contextMenu": "संदर्भ मेनू",
-  "copy": "कॉपी करें",
   "toCopy": "प्रतिलिपि बनाने के लिए",
-  "move": "स्थानांतरित करें",
   "seeAllReleases": "सभी रिलीज़ देखें",
-  "openSettings": "सेटिंग खोलें",
   "showItems": "आइटम दिखाएं",
   "noData": "कोई डेटा नहीं",
   "tags": {
@@ -1283,22 +1251,14 @@
     "tagColor": "टैग रंग",
     "recoveredTag": "अज्ञात टैग ({id})"
   },
-  "action": "कार्रवाई",
   "actions": "कार्रवाई",
   "options": "विकल्प",
   "add": "जोड़ें",
   "edit": "संपादित करें",
-  "enabled": "सक्रिय",
-  "disabled": "अक्षम",
-  "enable": "सक्षम करें",
   "search": "खोज",
-  "results": "परिणाम",
-  "tab": "टैब",
   "run": "चलाएँ",
   "listLayout": "सूची लेआउट",
   "gridLayout": "ग्रिड लेआउट",
-  "highlight": "प्रमुखता से दिखाना",
-  "unknown": "अज्ञात",
   "appUpdates": "ऐप अपडेट",
   "checkUpdatesNow": "अभी अपडेट की जांच करें",
   "currentVersion": "वर्तमान संस्करण",
@@ -1308,14 +1268,10 @@
   "files": "फ़ाइलें",
   "images": "इमेजिस",
   "videos": "वीडियो",
-  "other": "अन्य",
-  "openFile": "फ़ाइल खोलें",
   "done": "हो गया",
-  "inProgress": "प्रगति पर है",
   "item": "0 आइटम | 1 समान | {n} आइटम | {n} आइटम",
   "items": "सामान",
   "size": "आकार",
-  "fileSize": "फ़ाइल का साइज़",
   "getSize": "आकार प्राप्त करें",
   "recalculate": "पुनर्गणना",
   "calculating": "गिना जा रहा है",
@@ -1323,8 +1279,6 @@
   "created": "बनाया था",
   "modified": "संशोधित सामग्री",
   "yes": "हाँ",
-  "password": "पासवर्ड",
-  "error": "गलती",
   "cancel": "रद्द करें",
   "click": "क्लिक",
   "save": "सहेजें",
@@ -1333,10 +1287,6 @@
   "new": "नया",
   "name": "नाम",
   "download": "डाउनलोड करें",
-  "url": "यूआरएल",
-  "stream": "धारा",
-  "left": "बाएं",
-  "right": "सही",
   "none": "कोई नहीं",
   "freeOf": "मुक्त मे",
   "driveNotMounted": "नहीं लगाया हुआ है",
@@ -1354,9 +1304,7 @@
   "networkHost": "मेज़बान",
   "networkPort": "पत्तन",
   "networkUsername": "उपयोगकर्ता नाम",
-  "networkPassword": "पासवर्ड",
   "networkRemotePath": "सुदूर पथ",
-  "networkMountName": "के रूप में माउंट करें",
   "connect": "जोड़ना",
   "networkLocations": {
     "add": "नेटवर्क स्थान जोड़ें",
@@ -1400,7 +1348,6 @@
     "networkDescription": "किसी दूसरे कंप्यूटर या सर्वर के साझा फ़ोल्डर से कनेक्ट करें",
     "sharedFolder": "साझा फ़ोल्डर",
     "optional": "वैकल्पिक",
-    "mountNamePlaceholder": "फ़ोल्डर के नाम जैसा",
     "invalidPort": "1 से 65535 तक का पोर्ट दर्ज करें",
     "scanFailed": "डिवाइस की सूची नहीं मिल सकी: {error}",
     "mountFailed": "{name} माउंट नहीं हो सका: {error}",
@@ -1454,7 +1401,6 @@
     "title": "आइटम पहले से मौजूद हैं",
     "description": "इन नामों वाले 0 आइटम इस डायरेक्टरी में पहले से मौजूद हैं। | इस नाम वाला 1 आइटम इस डायरेक्टरी में पहले से मौजूद है। | इन नामों वाले {n} आइटम इस डायरेक्टरी में पहले से मौजूद हैं। | इन नामों वाले {n} आइटम इस डायरेक्टरी में पहले से मौजूद हैं।",
     "hint": "दोनों रखें आइटम को एक संख्या के साथ जोड़ता है, जैसे “नाम (2)”। मर्ज फ़ोल्डरों को मिलाता है और दोनों में मौजूद हर फ़ाइल के बारे में पूछता है।",
-    "rename": "नाम बदलें",
     "merge": "मर्ज करें",
     "moreItems": "+ {count} और आइटम | + {count} और आइटम"
   },
@@ -1502,9 +1448,7 @@
     "itemsTotal": "{count} आइटम",
     "showingFiltered": "{total} आइटम ({hidden} छिपा हुआ)",
     "selectedItems": "{count} आइटम चयनित",
-    "currentDirectory": "वर्तमान निर्देशिका",
     "selectAll": "सबका चयन करें",
-    "activePane": "सक्रिय पैनल",
     "deselectAll": "सबको अचयनित करो",
     "showingNOfItems": "{total} आइटम ({hidden} छिपा हुआ)",
     "matchedNOfItems": "{total} आइटमों में से {matched} का मिलान हुआ",
@@ -1534,7 +1478,6 @@
     "cannotPasteIntoItself": "किसी फ़ोल्डर को स्वयं में चिपकाया नहीं जा सकता",
     "cannotCreateLinkInsideItself": "किसी फ़ोल्डर लिंक को उसी के अंदर नहीं बना सकते",
     "noItemsInClipboard": "क्लिपबोर्ड में कोई आइटम नहीं",
-    "invalidClipboardOperation": "अमान्य क्लिपबोर्ड ऑपरेशन",
     "copyFailed": "प्रतिलिपि विफल",
     "moveFailed": "स्थानांतरण विफल",
     "createLinkFailed": "लिंक बनाना विफल",
@@ -1548,7 +1491,6 @@
     "actions": {
       "rename": "नाम बदलें",
       "copy": "कॉपी करें",
-      "move": "स्थानांतरित करें",
       "paste": "पेस्ट करें",
       "pasteAll": "सभी पेस्ट करें",
       "pasteToPane1": "फलक 1 पर चिपकाएँ",

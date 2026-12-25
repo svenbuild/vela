@@ -1,16 +1,11 @@
 {
   "app": {
-    "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Aleksey Hoffman کے {project} پر مبنی۔",
     "loadersBasedOn": "لوڈنگ اینیمیشنز {author} کے {project} پر مبنی ہیں، MIT لائسنس۔",
     "legalNotices": "قانونی اطلاعات",
     "license": "GNU GPLv3 یا بعد کے ورژن کے تحت لائسنس یافتہ، بغیر کسی ضمانت کے۔"
   },
-  "units": {
-    "px": "px"
-  },
-  "minutes": "منٹ",
   "relativeTime": {
     "justNow": "ابھی ابھی",
     "secondsAgo": "0 سیکنڈ پہلے | 1 سیکنڈ پہلے | {n} سیکنڈ پہلے | {n} سیکنڈ پہلے",
@@ -24,9 +19,7 @@
     "home": "ہوم",
     "navigator": "نیویگیٹر",
     "dashboard": "ڈیش بورڈ",
-    "notes": "نوٹس",
-    "settings": "ترتیبات",
-    "gallery": "گیلری"
+    "settings": "ترتیبات"
   },
   "language": {
     "language": "زبان"
@@ -120,18 +113,7 @@
   "splitViewModeLinkedTooltip": "دوسرا پین پہلے کی پیروی کرتا ہے",
   "filter": {
     "filter": "فلٹر",
-    "showHiddenItems": "پوشیدہ اشیاء دکھائیں",
-    "prefixes": {
-      "itemName": "شے کا نام",
-      "directoryItemCount": "فولڈر میں اشیاء کی تعداد",
-      "fileSize": "فائل سائز",
-      "dateMetaModified": "میٹا میں ترمیم کی تاریخ",
-      "noteTitle": "نوٹ کا عنوان",
-      "noteContent": "نوٹ کا متن",
-      "noteGroup": "نوٹ گروپ",
-      "itemPath": "شے کا راستہ",
-      "settingTags": "ترتیبات کے ٹیگ"
-    }
+    "showHiddenItems": "پوشیدہ اشیاء دکھائیں"
   },
   "statusCenter": {
     "title": "حالت مرکز",
@@ -242,7 +224,6 @@
     },
     "emptyTagItems": "اس ٹیگ والے کوئی آئٹم نہیں",
     "tagItems": "آئٹمز ٹیگ کریں",
-    "untag": "ٹیگ ہٹائیں",
     "typeFilter": {
       "label": "قسم کے لحاظ سے فلٹر کریں",
       "all": "سب",
@@ -706,9 +687,7 @@
       "linearHorizontalCentered": "لکیری {'|'} افقی {'|'} مرکزیت",
       "circular": "گول",
       "preventDropdownCloseFocusReturn": "ڈراپ ڈاؤن بند کرتے وقت فوکس واپس نہ جائے",
-      "preventDropdownCloseFocusReturnDescription": "چالو ہونے پر ڈراپ ڈاؤن (جیسے Esc سے) بند کرنے پر فوکس ٹرگر بٹن پر نہیں لوٹے گا—فوکس رنگ اور ٹول ٹِپ سے بچاؤ",
-      "quickAccessOnHover": "ہوور پر فوری رسائی پینل کھولیں",
-      "quickAccessOnHoverDescription": "چالو ہونے پر سائیڈ بار میں ڈیش بورڈ بٹن پر ہوور کرتے ہی فوری رسائی پینل کھلتا ہے"
+      "preventDropdownCloseFocusReturnDescription": "چالو ہونے پر ڈراپ ڈاؤن (جیسے Esc سے) بند کرنے پر فوکس ٹرگر بٹن پر نہیں لوٹے گا—فوکس رنگ اور ٹول ٹِپ سے بچاؤ"
     },
     "tooltips": {
       "title": "ٹول ٹپس",
@@ -1010,7 +989,6 @@
     "fonts": "فونٹ, متن",
     "dateTime": "تاریخ, وقت, فارمیٹ",
     "uiElements": "ui, عناصر, ڈیش بورڈ, کارڈ, ٹائم لائن",
-    "quickAccess": "فوری رسائی, سائیڈ بار, ہوور",
     "tooltips": "ٹول ٹپ, ٹول ٹپس, ہوور, تاخیر, وقت",
     "clipboard": "کلپ بورڈ, پیسٹ, کاپی, کٹ, ٹول بار, تصویر, اسکرین شاٹ, راستہ, فائل",
     "homePageMediaBanner": "ہوم, میڈیا, بینر, پس منظر",
@@ -1097,7 +1075,6 @@
     "openCopiedPath": "کاپی شدہ راستہ کھولیں",
     "openNewTab": "نیا ٹیب کھولیں",
     "duplicateCurrentTab": "موجودہ ٹیب نقل کریں",
-    "openCurrentDirInNewTab": "موجودہ فولڈر نئے ٹیب میں کھولیں",
     "openCurrentDirInTerminal": "موجودہ فولڈر ٹرمینل میں کھولیں",
     "openCurrentDirInTerminalAsAdmin": "موجودہ فولڈر ایڈمن ٹرمینل میں کھولیں",
     "navigateUp": "اوپر نیویگیٹ کریں",
@@ -1134,7 +1111,6 @@
     "transferPreparedToPane2": "کاپی/منتقل کے لیے تیار اشیاء پین 2 میں بھیجیں",
     "moveSelectedItemsToTrash": "ری سائیکل بن میں بھیجیں",
     "deleteSelectedItemsFromDrive": "ڈرائیو سے حذف کریں",
-    "moveCurrentDirectoryToTrash": "موجودہ ڈائریکٹری کو ری سائیکل بن میں بھیجیں",
     "deleteCurrentDirectoryFromDrive": "موجودہ ڈائریکٹری کو ڈرائیو سے حذف کریں",
     "navigateFirst": "پہلا آئٹم منتخب کریں",
     "navigateLast": "آخری آئٹم منتخب کریں",
@@ -1242,14 +1218,11 @@
       "editCard": "کارڈ میں ترمیم"
     }
   },
-  "version": "ورژن",
-  "active": "فعال",
   "close": "بند کریں",
   "type": "قسم",
   "mimeType": "MIME قسم",
   "image": "تصویر",
   "video": "ویڈیو",
-  "drive": "ڈرائیو",
   "drives": "ڈرائیوز",
   "locations": "مقامات",
   "reset": "ری سیٹ کریں",
@@ -1257,7 +1230,6 @@
   "loading": "لوڈ ہو رہا ہے",
   "loadingDots": "لوڈ ہو رہا ہے…",
   "warning": "خبردار",
-  "description": "تفصیل",
   "fullScreen": "پوری سکرین",
   "system": "سسٹم",
   "fileExtension": "ایکسٹینشن",
@@ -1265,12 +1237,8 @@
   "symlink": "سمبولک لنک",
   "hidden": "پوشیدہ",
   "menu": "مینو",
-  "contextMenu": "سیاق مینو",
-  "copy": "کاپی",
   "toCopy": "کاپی کے لیے",
-  "move": "منتقل کریں",
   "seeAllReleases": "تمام ریلیز دیکھیں",
-  "openSettings": "ترتیبات کھولیں",
   "showItems": "اشیاء دکھائیں",
   "noData": "کوئی ڈیٹا نہیں",
   "tags": {
@@ -1283,22 +1251,14 @@
     "tagColor": "ٹیگ کا رنگ",
     "recoveredTag": "نامعلوم ٹیگ ({id})"
   },
-  "action": "عمل",
   "actions": "اعمال",
   "options": "اختیارات",
   "add": "شامل کریں",
   "edit": "ترمیم",
-  "enabled": "فعال",
-  "disabled": "غیر فعال",
-  "enable": "فعال کریں",
   "search": "تلاش",
-  "results": "نتائج",
-  "tab": "ٹیب",
   "run": "چلائیں",
   "listLayout": "فہرست لے آؤٹ",
   "gridLayout": "گرڈ لے آؤٹ",
-  "highlight": "نمایاں",
-  "unknown": "نامعلوم",
   "appUpdates": "ایپ اپ ڈیٹس",
   "checkUpdatesNow": "ابھی اپ ڈیٹ چیک کریں",
   "currentVersion": "موجودہ ورژن",
@@ -1308,14 +1268,10 @@
   "files": "فائلیں",
   "images": "تصاویر",
   "videos": "ویڈیوز",
-  "other": "دیگر",
-  "openFile": "فائل کھولیں",
   "done": "مکمل",
-  "inProgress": "جاری",
   "item": "0 اشیاء | 1 شے | {n} اشیاء | {n} اشیاء",
   "items": "اشیاء",
   "size": "سائز",
-  "fileSize": "فائل سائز",
   "getSize": "سائز لیں",
   "recalculate": "دوبارہ گنیں",
   "calculating": "گن رہا ہے",
@@ -1323,8 +1279,6 @@
   "created": "بنایا گیا",
   "modified": "تبدیل شدہ",
   "yes": "ہاں",
-  "password": "پاس ورڈ",
-  "error": "خرابی",
   "cancel": "منسوخ کریں",
   "click": "کلک",
   "save": "محفوظ کریں",
@@ -1333,10 +1287,6 @@
   "new": "نیا",
   "name": "نام",
   "download": "ڈاؤن لوڈ",
-  "url": "URL",
-  "stream": "سٹریم",
-  "left": "بائیں",
-  "right": "دائیں",
   "none": "کوئی نہیں",
   "freeOf": "میں سے خالی",
   "driveNotMounted": "منسلک نہیں",
@@ -1354,9 +1304,7 @@
   "networkHost": "ہوسٹ",
   "networkPort": "پورٹ",
   "networkUsername": "صارف نام",
-  "networkPassword": "پاس ورڈ",
   "networkRemotePath": "ریموٹ راستہ",
-  "networkMountName": "اس نام سے منسلک",
   "connect": "کنیکٹ",
   "networkLocations": {
     "add": "نیٹ ورک مقام شامل کریں",
@@ -1400,7 +1348,6 @@
     "networkDescription": "کسی دوسرے کمپیوٹر یا سرور کے مشترکہ فولڈر سے جڑیں",
     "sharedFolder": "مشترکہ فولڈر",
     "optional": "اختیاری",
-    "mountNamePlaceholder": "فولڈر کے نام جیسا",
     "invalidPort": "1 سے 65535 تک کا پورٹ درج کریں",
     "scanFailed": "ڈیوائسز کی فہرست نہیں مل سکی: {error}",
     "mountFailed": "{name} ماؤنٹ نہیں ہو سکا: {error}",
@@ -1454,7 +1401,6 @@
     "title": "اشیاء پہلے سے موجود ہیں",
     "description": "ان ناموں والی 0 اشیاء اس ڈائریکٹری میں پہلے سے موجود ہیں۔ | اس نام والی 1 شے اس ڈائریکٹری میں پہلے سے موجود ہے۔ | ان ناموں والی {n} اشیاء اس ڈائریکٹری میں پہلے سے موجود ہیں۔ | ان ناموں والی {n} اشیاء اس ڈائریکٹری میں پہلے سے موجود ہیں۔",
     "hint": "دونوں رکھیں آئٹمز کو ایک نمبر کے ساتھ شامل کرتا ہے، جیسے “نام (2)”۔ ضم کریں فولڈرز کو ملاتا ہے اور دونوں میں موجود ہر فائل کے بارے میں پوچھتا ہے۔",
-    "rename": "نام بدلیں",
     "merge": "ضم کریں",
     "moreItems": "+ {count} مزید شے | + {count} مزید اشیاء"
   },
@@ -1502,9 +1448,7 @@
     "itemsTotal": "{count} اشیاء | {count} شے | {count} اشیاء | {count} اشیاء",
     "showingFiltered": "{total} اشیاء ({hidden} چھپے)",
     "selectedItems": "{count} منتخب",
-    "currentDirectory": "موجودہ فولڈر",
     "selectAll": "سب منتخب کریں",
-    "activePane": "فعال پین",
     "deselectAll": "سب غیر منتخب",
     "showingNOfItems": "{total} اشیاء ({hidden} چھپے)",
     "matchedNOfItems": "{matched} / {total} میل",
@@ -1534,7 +1478,6 @@
     "cannotPasteIntoItself": "فولڈر اپنے اندر نہیں چسپاں",
     "cannotCreateLinkInsideItself": "فولڈر لنک کو اسی کے اندر نہیں بنایا جا سکتا",
     "noItemsInClipboard": "کلپ بورڈ میں کوئی آئٹم نہیں",
-    "invalidClipboardOperation": "غلط کلپ بورڈ عمل",
     "copyFailed": "کاپی ناکام",
     "moveFailed": "منتقل ناکام",
     "createLinkFailed": "لنک بنانا ناکام",
@@ -1548,7 +1491,6 @@
     "actions": {
       "rename": "نام بدلیں",
       "copy": "کاپی",
-      "move": "منتقل کریں",
       "paste": "چسپاں کریں",
       "pasteAll": "سب چسپاں کریں",
       "pasteToPane1": "پین 1 میں چسپاں",

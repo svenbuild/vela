@@ -1,16 +1,11 @@
 {
   "app": {
-    "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Temelji na {project} avtorja Aleksey Hoffman.",
     "loadersBasedOn": "Animacije nalaganja temeljijo na {project} avtorja {author}, licenca MIT.",
     "legalNotices": "Pravna obvestila",
     "license": "Licencirano pod GNU GPLv3 ali novejšo, brez kakršnega koli jamstva."
   },
-  "units": {
-    "px": "px"
-  },
-  "minutes": "minut",
   "relativeTime": {
     "justNow": "Sedaj",
     "secondsAgo": "0 s nazaj | {n} s nazaj | {n} s nazaj | {n} s nazaj",
@@ -24,9 +19,7 @@
     "home": "Domača stran",
     "navigator": "Navigator",
     "dashboard": "Nadzorna plošča",
-    "notes": "Opombe",
-    "settings": "Nastavitve",
-    "gallery": "Galerija"
+    "settings": "Nastavitve"
   },
   "language": {
     "language": "Jezik"
@@ -120,18 +113,7 @@
   "splitViewModeLinkedTooltip": "Drugo podokno sledi prvemu",
   "filter": {
     "filter": "Filter",
-    "showHiddenItems": "Pokaži skrite predmete",
-    "prefixes": {
-      "itemName": "ime predmeta",
-      "directoryItemCount": "število predmetov v mapi",
-      "fileSize": "velikost datoteke",
-      "dateMetaModified": "datum meta spremembe",
-      "noteTitle": "naslov opombe",
-      "noteContent": "vsebina opombe",
-      "noteGroup": "skupina opombe",
-      "itemPath": "pot predmeta",
-      "settingTags": "oznake nastavitev"
-    }
+    "showHiddenItems": "Pokaži skrite predmete"
   },
   "statusCenter": {
     "title": "Center stanja",
@@ -242,7 +224,6 @@
     },
     "emptyTagItems": "Ni elementov s to oznako",
     "tagItems": "Označi elemente",
-    "untag": "Odstrani oznako",
     "typeFilter": {
       "label": "Filtriraj po vrsti",
       "all": "Vse",
@@ -706,9 +687,7 @@
       "linearHorizontalCentered": "Linearno {'|'} horizontalno {'|'} centrirano",
       "circular": "Krožno",
       "preventDropdownCloseFocusReturn": "Prepreči vrnitev fokusa ob zapiranju spustnih menijev",
-      "preventDropdownCloseFocusReturnDescription": "Ko je omogočeno, zapiranje spustnega menija (npr. z Escape) ne bo vrnilo fokusa na gumb aktivacije, kar prepreči prikaz obroča fokusa in namiga",
-      "quickAccessOnHover": "Odpri ploščo za hitri dostop ob lebdenju",
-      "quickAccessOnHoverDescription": "Ko je omogočeno, se plošča za hitri dostop samodejno odpre ob lebdenju nad gumbom nadzorne plošče v stranski vrstici"
+      "preventDropdownCloseFocusReturnDescription": "Ko je omogočeno, zapiranje spustnega menija (npr. z Escape) ne bo vrnilo fokusa na gumb aktivacije, kar prepreči prikaz obroča fokusa in namiga"
     },
     "tooltips": {
       "title": "Namigi",
@@ -1010,7 +989,6 @@
     "fonts": "fonts, text",
     "dateTime": "datum, čas, oblika",
     "uiElements": "uporabniški vmesnik, elementi, vizualni, vnos, poudarek, barva, časovnica, nadzorna plošča, stran, nedavno, kartice, domača, pogon, prostor, indikator, slog",
-    "quickAccess": "hitri, dostop, plošča, lebdenje, stranska vrstica, nadzorna plošča",
     "tooltips": "namig, namigi, lebdenje, zakasnitev, časovanje",
     "clipboard": "odložišče, prilepi, kopiraj, izreži, orodna vrstica, slika, posnetek zaslona, pot, datoteke",
     "homePageMediaBanner": "domača, stran, mediji, pasica, ozadje, slika, video",
@@ -1097,7 +1075,6 @@
     "openCopiedPath": "Odpri kopirano pot",
     "openNewTab": "Odpri nov zavihek",
     "duplicateCurrentTab": "Podvoji trenutni zavihek",
-    "openCurrentDirInNewTab": "Odpri trenutno mapo v novem zavihku",
     "openCurrentDirInTerminal": "Odpri trenutno mapo v terminalu",
     "openCurrentDirInTerminalAsAdmin": "Odpri trenutno mapo v terminalu kot admin",
     "navigateUp": "Navigacija gor",
@@ -1133,7 +1110,6 @@
     "transferPreparedToPane2": "Prenesi pripravljeno za kopiranje / premik v podokno 2",
     "moveSelectedItemsToTrash": "Premakni v koš",
     "deleteSelectedItemsFromDrive": "Izbriši s pogona",
-    "moveCurrentDirectoryToTrash": "Premakni trenutni imenik v koš",
     "deleteCurrentDirectoryFromDrive": "Izbriši trenutni imenik s pogona",
     "toggleCommandPalette": "Odpri / zapri ukazno paleto",
     "navigateFirst": "Izberi prvi element",
@@ -1242,14 +1218,11 @@
       "editCard": "Uredi kartico"
     }
   },
-  "version": "Različica",
-  "active": "Aktivno",
   "close": "Zapri",
   "type": "Tip",
   "mimeType": "Vrsta MIME",
   "image": "Slika",
   "video": "Video",
-  "drive": "Pogon",
   "drives": "Pogoni",
   "locations": "Lokacije",
   "reset": "Ponastavi",
@@ -1257,7 +1230,6 @@
   "loading": "Nalaganje",
   "loadingDots": "Nalaganje...",
   "warning": "Opozorilo",
-  "description": "Opis",
   "fullScreen": "Celozaslonski način",
   "system": "Sistem",
   "fileExtension": "Razširitev",
@@ -1265,12 +1237,8 @@
   "symlink": "Simbolna povezava",
   "hidden": "Skrito",
   "menu": "Meni",
-  "contextMenu": "Kontekstni meni",
-  "copy": "Kopiraj",
   "toCopy": "Za kopiranje",
-  "move": "Premakni",
   "seeAllReleases": "Poglej vse izdaje",
-  "openSettings": "Odpri nastavitve",
   "showItems": "Pokaži predmete",
   "noData": "Ni podatkov",
   "tags": {
@@ -1283,22 +1251,14 @@
     "tagColor": "Barva oznake",
     "recoveredTag": "Neznana oznaka ({id})"
   },
-  "action": "Dejanje",
   "actions": "Dejanja",
   "options": "Možnosti",
   "add": "Dodaj",
   "edit": "Uredi",
-  "enabled": "Omogočeno",
-  "disabled": "Onemogočeno",
-  "enable": "Omogoči",
   "search": "Iskanje",
-  "results": "Rezultati",
-  "tab": "Zavihek",
   "run": "zaženi",
   "listLayout": "Seznamski izgled",
   "gridLayout": "Mrežni izgled",
-  "highlight": "Poudarek",
-  "unknown": "neznano",
   "appUpdates": "Posodobitve aplikacije",
   "checkUpdatesNow": "Preveri posodobitve zdaj",
   "currentVersion": "Trenutna različica",
@@ -1308,14 +1268,10 @@
   "files": "Datoteke",
   "images": "Slike",
   "videos": "Videi",
-  "other": "Ostalo",
-  "openFile": "Odpri datoteko",
   "done": "Končano",
-  "inProgress": "V teku",
   "item": "0 predmetov | {n} predmet | {n} predmetov | {n} predmetov",
   "items": "predmeti",
   "size": "Velikost",
-  "fileSize": "Velikost datoteke",
   "getSize": "Pridobi velikost",
   "recalculate": "Ponovno izračunaj",
   "calculating": "Računanje",
@@ -1323,8 +1279,6 @@
   "created": "Ustvarjeno",
   "modified": "Spremenjeno (vsebina)",
   "yes": "Da",
-  "password": "Geslo",
-  "error": "Napaka",
   "cancel": "Prekliči",
   "click": "Klikni",
   "save": "Shrani",
@@ -1333,10 +1287,6 @@
   "new": "Novo",
   "name": "Ime",
   "download": "Prenesi",
-  "url": "URL",
-  "stream": "pretok",
-  "left": "Levo",
-  "right": "Desno",
   "none": "Brez",
   "freeOf": "brez",
   "driveNotMounted": "Ni priklopljeno",
@@ -1354,9 +1304,7 @@
   "networkHost": "Gostitelj",
   "networkPort": "Vrata",
   "networkUsername": "Uporabniško ime",
-  "networkPassword": "Geslo",
   "networkRemotePath": "Oddaljena pot",
-  "networkMountName": "Priklopi kot",
   "connect": "Poveži",
   "networkLocations": {
     "add": "Dodaj omrežno mesto",
@@ -1400,7 +1348,6 @@
     "networkDescription": "Poveži se s skupno mapo na drugem računalniku ali strežniku",
     "sharedFolder": "Skupna mapa",
     "optional": "neobvezno",
-    "mountNamePlaceholder": "Enako kot ime mape",
     "invalidPort": "Vnesite vrata od 1 do 65535",
     "scanFailed": "Naprav ni bilo mogoče prikazati: {error}",
     "mountFailed": "{name} ni bilo mogoče priklopiti: {error}",
@@ -1454,7 +1401,6 @@
     "title": "Predmeti že obstajajo",
     "description": "0 predmetov s temi imeni že obstaja v tej mapi. | {n} predmet s tem imenom že obstaja v tej mapi. | {n} predmeta s temi imeni že obstajata v tej mapi. | {n} predmetov s temi imeni že obstaja v tej mapi.",
     "hint": "Obdrži oboje doda elemente s številko, na primer „ime (2)“. Združi združi mapi in vpraša za vsako datoteko, ki obstaja v obeh.",
-    "rename": "Preimenuj",
     "merge": "Združi",
     "moreItems": "+ še {count} predmetov | + še {count} predmet | + še {count} predmeti | + še {count} predmetov"
   },
@@ -1502,9 +1448,7 @@
     "itemsTotal": "{count} predmetov | {count} predmet | {count} predmeti | {count} predmetov",
     "showingFiltered": "{total} predmetov ({hidden} skritih)",
     "selectedItems": "{count} izbranih predmetov | {count} izbran predmet | {count} izbrani predmeti | {count} izbranih predmetov",
-    "currentDirectory": "Trenutna mapa",
     "selectAll": "Izberi vse",
-    "activePane": "Aktivno podokno",
     "deselectAll": "Odznači vse",
     "showingNOfItems": "{total} predmetov ({hidden} skritih)",
     "matchedNOfItems": "Ujemajo {matched} od {total} predmetov",
@@ -1534,7 +1478,6 @@
     "cannotPasteIntoItself": "Ni mogoče prilepiti mape v samo sebe",
     "cannotCreateLinkInsideItself": "Povezave do mape ni mogoče ustvariti znotraj nje same",
     "noItemsInClipboard": "V odložišču ni elementov",
-    "invalidClipboardOperation": "Neveljavna operacija odložišča",
     "copyFailed": "Kopiranje ni uspelo",
     "moveFailed": "Premikanje ni uspelo",
     "createLinkFailed": "Ustvarjanje povezave ni uspelo",
@@ -1548,7 +1491,6 @@
     "actions": {
       "rename": "Preimenuj",
       "copy": "Kopiraj",
-      "move": "Premakni",
       "paste": "Prilepi",
       "pasteAll": "Prilepi vse",
       "pasteToPane1": "Prilepi v podokno 1",

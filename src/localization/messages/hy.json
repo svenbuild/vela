@@ -1,16 +1,11 @@
 {
   "app": {
-    "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Հիմնված է Aleksey Hoffman-ի {project}-ի վրա։",
     "loadersBasedOn": "Բեռնման անիմացիաները հիմնված են {author}-ի {project}-ի վրա, MIT լիցենզիա։",
     "legalNotices": "Իրավական ծանուցումներ",
     "license": "Լիցենզավորված է GNU GPLv3 կամ ավելի նոր տարբերակով, առանց որևէ երաշխիքի։"
   },
-  "units": {
-    "px": "px"
-  },
-  "minutes": "րոպեներ",
   "relativeTime": {
     "justNow": "Հենց նոր",
     "secondsAgo": "0 վրկ առաջ | 1 վրկ առաջ | {n} վրկ առաջ | {n} վրկ առաջ",
@@ -24,9 +19,7 @@
     "home": "Գլխավոր էջ",
     "navigator": "Նավիգատոր",
     "dashboard": "Վահանակ",
-    "notes": "Նշումներ",
-    "settings": "Կարգավորումներ",
-    "gallery": "Պատկերասրահ"
+    "settings": "Կարգավորումներ"
   },
   "language": {
     "language": "Լեզու"
@@ -120,18 +113,7 @@
   "splitViewModeLinkedTooltip": "Երկրորդ վահանակը հետևում է առաջինին",
   "filter": {
     "filter": "Ֆիլտր",
-    "showHiddenItems": "Ցուցադրել թաքնված իրերը",
-    "prefixes": {
-      "itemName": "իրի անունը",
-      "directoryItemCount": "իրերի քանակը պանակում",
-      "fileSize": "ֆայլի չափսը",
-      "dateMetaModified": "փոփոխման ամսաթիվ",
-      "noteTitle": "նշման անուն",
-      "noteContent": "նշման պարունակությունը",
-      "noteGroup": "նշումների խումբ",
-      "itemPath": "ուղին",
-      "settingTags": "թեգերի կարգավորում"
-    }
+    "showHiddenItems": "Ցուցադրել թաքնված իրերը"
   },
   "statusCenter": {
     "title": "Ստատուսի կենտրոն",
@@ -242,7 +224,6 @@
     },
     "emptyTagItems": "Այս թեգով տարրեր չկան",
     "tagItems": "Թեգավորել տարրերը",
-    "untag": "Հեռացնել թեգը",
     "typeFilter": {
       "label": "Զտել ըստ տեսակի",
       "all": "Բոլորը",
@@ -706,9 +687,7 @@
       "linearHorizontalCentered": "Գծային {'|'} հորիզոնական {'|'} կենտրոնում",
       "circular": "Կլոր",
       "preventDropdownCloseFocusReturn": "Չվերադարձնել ֆոկուսը ընկնող մենյուները փակելու ժամանակ",
-      "preventDropdownCloseFocusReturnDescription": "Երբ միացված է, մենյուն փակելը (օրինակ՝ Escape-ով), չի վերադարձնի ֆոկուսը կոճակի վրա, ինչը կբացառի ֆոկուսի սահմանը և հուշումը ցույց տալը",
-      "quickAccessOnHover": "Բացել արագ մուտքի վահանակը, երբ մկնիկը տանում եք վրան",
-      "quickAccessOnHoverDescription": "Երբ միացված է, մկնիկը արագ մուտքի վահանակի կոճակի վրա դնելիս միանգամից կբացի կողային վահանակը"
+      "preventDropdownCloseFocusReturnDescription": "Երբ միացված է, մենյուն փակելը (օրինակ՝ Escape-ով), չի վերադարձնի ֆոկուսը կոճակի վրա, ինչը կբացառի ֆոկուսի սահմանը և հուշումը ցույց տալը"
     },
     "tooltips": {
       "title": "Հուշումներ",
@@ -1010,7 +989,6 @@
     "fonts": "տառատեսակ, տեքստ",
     "dateTime": "ամսաթիվ, ժամ, ֆորմատ",
     "uiElements": "ui, էլեմենտներ, վիզուալ էլեմենտ, մուտքագրում, ակցենտ, գույն, թայմլայն, վահանակ, էջ, վերջիններ, քարտեր, գլխավոր էջ, սկավառակ, տարածք, ինդիկատոր, ոճ",
-    "quickAccess": "արագ մուտք, պանել, վրան պահել, կողային վահանակ, վահանակ",
     "tooltips": "հուշում, հուշումներ, վրան պահել, ուշացում, թայմինգ",
     "clipboard": "փոխանակման բուֆեր",
     "homePageMediaBanner": "գլխավոր էջ, մեդիա բաններ, ֆոնային նկար, վիդեո",
@@ -1097,7 +1075,6 @@
     "openCopiedPath": "Բացել պատճենված ուղին",
     "openNewTab": "Բացել նոր թաբ",
     "duplicateCurrentTab": "Կրկնօրինակել ընթացիկ թաբը",
-    "openCurrentDirInNewTab": "Բացել ընտրված պանակը նոր թաբում",
     "openCurrentDirInTerminal": "Բացել ընտրված պանակը տերմինալում",
     "openCurrentDirInTerminalAsAdmin": "Բացել ընտրված պանակը ադմինի անունից՝ տերմինալում",
     "navigateUp": "Գնալ վերև",
@@ -1134,7 +1111,6 @@
     "transferPreparedToPane2": "Պատճենման/տեղափոխման համար պատրաստ իրերը տեղափոխել 2 պանել",
     "moveSelectedItemsToTrash": "Գցել աղբարկղ",
     "deleteSelectedItemsFromDrive": "Ջնջել սկավառակից",
-    "moveCurrentDirectoryToTrash": "Ընթացիկ պանակը գցել աղբարկղ",
     "deleteCurrentDirectoryFromDrive": "Ջնջել ընթացիկ պանակը սկավառակից",
     "navigateFirst": "Ընտրել առաջին տարրը",
     "navigateLast": "Ընտրել վերջին տարրը",
@@ -1242,14 +1218,11 @@
       "editCard": "Փոխել քարտը"
     }
   },
-  "version": "Վերսիա",
-  "active": "Ակտիվ",
   "close": "Փակել",
   "type": "Տեսակ",
   "mimeType": "MIME տեսակ",
   "image": "Նկար",
   "video": "Վիդեո",
-  "drive": "Սկավառակ",
   "drives": "Սկավառակներ",
   "locations": "Տեղեր",
   "reset": "Վերականգնել",
@@ -1257,7 +1230,6 @@
   "loading": "Բեռնում",
   "loadingDots": "Բեռնում․․․",
   "warning": "Զգուշացում",
-  "description": "Նկարագրություն",
   "fullScreen": "Լիաէկրան",
   "system": "Համակարգ",
   "fileExtension": "Ընդլայնում",
@@ -1265,12 +1237,8 @@
   "symlink": "Սիմվոլիկ հղում",
   "hidden": "Թաքնված",
   "menu": "Մենյու",
-  "contextMenu": "Կոնտեքստային մենյու",
-  "copy": "Պատճենել",
   "toCopy": "Պատճենելու համար",
-  "move": "Տեղափոխել",
   "seeAllReleases": "Դիտել բոլոր թողարկումները",
-  "openSettings": "Բացել կարգավորումները",
   "showItems": "Ցուցադրել իրերը",
   "noData": "Տվյալներ չկան",
   "tags": {
@@ -1283,22 +1251,14 @@
     "tagColor": "Թեգի գույնը",
     "recoveredTag": "Անհայտ թեգ ({id})"
   },
-  "action": "Գործողություն",
   "actions": "Գործողություններ",
   "options": "Ընտրանքներ",
   "add": "Ավելացնել",
   "edit": "Փոփոխել",
-  "enabled": "Միացված է",
-  "disabled": "Անջատված",
-  "enable": "Միացնել",
   "search": "Որոնում",
-  "results": "Արդյունքներ",
-  "tab": "Թաբ",
   "run": "կատարել",
   "listLayout": "Ցուցադրել ցուցակով",
   "gridLayout": "Ցուցադրել ցանցով",
-  "highlight": "Ընդծել",
-  "unknown": "անհայտ",
   "appUpdates": "Ծրագրի թարմացումներ",
   "checkUpdatesNow": "Ստուգել թարմացումների համար",
   "currentVersion": "Ընթացիկ տարբերակը",
@@ -1308,14 +1268,10 @@
   "files": "Ֆայլեր",
   "images": "Նկարներ",
   "videos": "Վիդեոներ",
-  "other": "Այլ",
-  "openFile": "Բացել ֆայլը",
   "done": "Պատրաստ է",
-  "inProgress": "Ընթացքում",
   "item": "0 իր | 1 իր | {n} իր | {n} իր",
   "items": "իրեր",
   "size": "Չափ",
-  "fileSize": "Ֆայլի չափսը",
   "getSize": "Ստանալ չափը",
   "recalculate": "Վերահաշվել",
   "calculating": "Հաշվարկում․․․",
@@ -1323,8 +1279,6 @@
   "created": "Ստեղծված",
   "modified": "Փոփոխված բովանդակություն",
   "yes": "Այո",
-  "password": "Գաղտնաբառ",
-  "error": "Սխալ",
   "cancel": "Չեղարկել",
   "click": "Սեղմում",
   "save": "Պահել",
@@ -1333,10 +1287,6 @@
   "new": "Նոր",
   "name": "Անուն",
   "download": "Ներբեռնել",
-  "url": "URL",
-  "stream": "ստրիմ",
-  "left": "Ձախ",
-  "right": "Աջ",
   "none": "Ոչ մեկը",
   "freeOf": "ազատ",
   "driveNotMounted": "Կապակցված չէ",
@@ -1354,9 +1304,7 @@
   "networkHost": "Հոսթինգ",
   "networkPort": "Պորտ",
   "networkUsername": "Օգտանուն",
-  "networkPassword": "Գաղտնաբառ",
   "networkRemotePath": "Հեռավար ուղի",
-  "networkMountName": "Կապակցել ինչպես",
   "connect": "Կապակցել",
   "networkLocations": {
     "add": "Ավելացնել ցանցային տեղադրություն",
@@ -1400,7 +1348,6 @@
     "networkDescription": "Միանալ այլ համակարգչի կամ սերվերի ընդհանուր պանակին",
     "sharedFolder": "Ընդհանուր պանակ",
     "optional": "ըստ ցանկության",
-    "mountNamePlaceholder": "Նույնը, ինչ պանակի անունը",
     "invalidPort": "Մուտքագրեք 1-ից 65535 պորտ",
     "scanFailed": "Չհաջողվեց ցուցակել սարքերը: {error}",
     "mountFailed": "Չհաջողվեց միացնել {name}-ը: {error}",
@@ -1454,7 +1401,6 @@
     "title": "Իրերը արդեն գոյություն ունեն",
     "description": "Այս անուններով 0 իր արդեն գոյություն ունի այս պանակում։ | Այս անուններով 1 իր արդեն գոյություն ունի այս պանակում։ | {n} այս անուններով իր արդեն գոյություն ունեն այս պանակում։ | {n} այս անուններով իր արդեն գոյություն ունեն այս պանակում։",
     "hint": "«Պահել երկուսն էլ»-ը տարրերն ավելացնում է համարով, օրինակ՝ «անուն (2)»։ «Միավորել»-ը միացնում է թղթապանակները և հարցնում յուրաքանչյուր ֆայլի մասին, որը կա երկուսում էլ։",
-    "rename": "Վերանվանել",
     "merge": "Միաձուլել",
     "moreItems": "+ ևս {count} իր | + ևս {count} իր"
   },
@@ -1504,9 +1450,7 @@
     "itemsTotal": "{count} իր",
     "showingFiltered": "{total} իր ({hidden} թաքնված է)",
     "selectedItems": "{count} ընտրված իր",
-    "currentDirectory": "Ընթացիկ պանակ",
     "selectAll": "Ընտրել բոլորը",
-    "activePane": "Ակտիվ վահանակ",
     "deselectAll": "Ապաընտրել բոլորը",
     "showingNOfItems": "{total} իր ({hidden} թաքնված է)",
     "matchedNOfItems": "Համընկեց {matched}/{total}",
@@ -1536,7 +1480,6 @@
     "cannotPasteIntoItself": "Անհնար է պանակը տեղադրել ինքն իր մեջ (աշխարհում անհնար բան կա :)",
     "cannotCreateLinkInsideItself": "Անհնար է ստեղծել պանակի հղում իր ներսում (աշխարհում անհնար բան կա փաստորեն :)",
     "noItemsInClipboard": "Փոխանակման բուֆերում բան չկա",
-    "invalidClipboardOperation": "Փոխանակման բուֆերի հետ սխալ գործողություն",
     "copyFailed": "Չհաջողվեց պատճենել",
     "moveFailed": "Չհաջողվեց տեղափոխել",
     "createLinkFailed": "Չհաջողվեց ստեղծել հղում",
@@ -1550,7 +1493,6 @@
     "actions": {
       "rename": "Վերանվանել",
       "copy": "Պատճենել",
-      "move": "Տեղափոխել",
       "createLink": "Ստեղծել հղում",
       "paste": "Տեղադրել",
       "pasteAll": "Տեղադրել բոլորը",

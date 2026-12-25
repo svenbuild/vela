@@ -1,6 +1,5 @@
 {
   "app": {
-    "name": "Vela",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved.",
     "basedOn": "Based on {project} by Aleksey Hoffman.",
     "loadersBasedOn": "Loading animations based on {project} by {author}, MIT license.",
@@ -45,15 +44,11 @@
     "keepEditing": "Keep editing",
     "copySaved": "Copy saved as {name}"
   },
-  "units": {
-    "px": "px"
-  },
   "dotLoader": {
     "read": "Loading folder",
     "process": "Working",
     "transfer": "Transferring"
   },
-  "minutes": "minutes",
   "relativeTime": {
     "justNow": "Just now",
     "secondsAgo": "0 sec ago | 1 sec ago | {n} sec ago | {n} sec ago",
@@ -67,9 +62,7 @@
     "home": "Home page",
     "navigator": "Navigator",
     "dashboard": "Dashboard",
-    "notes": "Notes",
-    "settings": "Settings",
-    "gallery": "Gallery"
+    "settings": "Settings"
   },
   "language": {
     "language": "Language"
@@ -163,18 +156,7 @@
   "splitViewModeLinkedTooltip": "Second pane follows the first",
   "filter": {
     "filter": "Filter",
-    "showHiddenItems": "Show hidden items",
-    "prefixes": {
-      "itemName": "item name",
-      "directoryItemCount": "directory item count",
-      "fileSize": "file size",
-      "dateMetaModified": "date meta modified",
-      "noteTitle": "note title",
-      "noteContent": "note content",
-      "noteGroup": "note group",
-      "itemPath": "item path",
-      "settingTags": "setting tags"
-    }
+    "showHiddenItems": "Show hidden items"
   },
   "statusCenter": {
     "title": "Status center",
@@ -273,7 +255,6 @@
     "openedCount": "Opened {n} times | Opened {n} time | Opened {n} times | Opened {n} times",
     "emptyTagItems": "No items with this tag",
     "tagItems": "Tag items",
-    "untag": "Remove tag",
     "typeFilter": {
       "label": "Filter by type",
       "all": "All",
@@ -749,9 +730,7 @@
       "linearHorizontalCentered": "Linear {'|'} horizontal {'|'} centered",
       "circular": "Circular",
       "preventDropdownCloseFocusReturn": "Prevent focus return when closing dropdowns",
-      "preventDropdownCloseFocusReturnDescription": "When enabled, closing a dropdown (e.g. with Escape) will not return focus to the trigger button, avoiding focus ring and tooltip display",
-      "quickAccessOnHover": "Open quick access panel on hover",
-      "quickAccessOnHoverDescription": "When enabled, the quick access panel opens automatically when hovering over the dashboard button in the sidebar"
+      "preventDropdownCloseFocusReturnDescription": "When enabled, closing a dropdown (e.g. with Escape) will not return focus to the trigger button, avoiding focus ring and tooltip display"
     },
     "tooltips": {
       "title": "Tooltips",
@@ -1053,7 +1032,6 @@
     "fonts": "fonts, text, size, density, compact",
     "dateTime": "date, time, format",
     "uiElements": "ui, elements, visual, input, accent, color, timeline, dashboard, page, recent, cards, home, drive, space, indicator, style",
-    "quickAccess": "quick, access, panel, hover, sidebar, dashboard",
     "tooltips": "tooltip, tooltips, hover, delay, timing",
     "clipboard": "clipboard, paste, copy, cut, toolbar, image, screenshot, path, files",
     "homePageMediaBanner": "home, page, media, banner, background, image, video",
@@ -1141,7 +1119,6 @@
     "openCopiedPath": "Open copied path",
     "openNewTab": "Open new tab",
     "duplicateCurrentTab": "Duplicate current tab",
-    "openCurrentDirInNewTab": "Open current dir in new tab",
     "openCurrentDirInTerminal": "Open current dir in terminal",
     "openCurrentDirInTerminalAsAdmin": "Open current dir in terminal as admin",
     "navigateUp": "Navigate up",
@@ -1183,7 +1160,6 @@
     "transferPreparedToPane2": "Transfer prepared for copying / moving items to pane 2",
     "moveSelectedItemsToTrash": "Move to trash",
     "deleteSelectedItemsFromDrive": "Delete from drive",
-    "moveCurrentDirectoryToTrash": "Move current directory to trash",
     "deleteCurrentDirectoryFromDrive": "Delete current directory from drive",
     "undo": "Undo the last file operation",
     "redo": "Redo the last undone file operation"
@@ -1285,14 +1261,11 @@
       "editCard": "Edit card"
     }
   },
-  "version": "Version",
-  "active": "Active",
   "close": "Close",
   "type": "Type",
   "mimeType": "MIME type",
   "image": "Image",
   "video": "Video",
-  "drive": "Drive",
   "drives": "Drives",
   "locations": "Locations",
   "reset": "Reset",
@@ -1300,7 +1273,6 @@
   "loading": "Loading",
   "loadingDots": "Loading...",
   "warning": "Warning",
-  "description": "Description",
   "fullScreen": "Full screen",
   "system": "System",
   "fileExtension": "Extension",
@@ -1308,12 +1280,8 @@
   "symlink": "Symlink",
   "hidden": "Hidden",
   "menu": "Menu",
-  "contextMenu": "Context menu",
-  "copy": "Copy",
   "toCopy": "To copy",
-  "move": "Move",
   "seeAllReleases": "See all releases",
-  "openSettings": "Open settings",
   "showItems": "Show items",
   "noData": "No data",
   "tags": {
@@ -1326,22 +1294,14 @@
     "tagColor": "Tag color",
     "recoveredTag": "Unknown tag ({id})"
   },
-  "action": "Action",
   "actions": "Actions",
   "options": "Options",
   "add": "Add",
   "edit": "Edit",
-  "enabled": "Enabled",
-  "disabled": "Disabled",
-  "enable": "Enable",
   "search": "Search",
-  "results": "Results",
-  "tab": "Tab",
   "run": "run",
   "listLayout": "List layout",
   "gridLayout": "Grid layout",
-  "highlight": "Highlight",
-  "unknown": "unknown",
   "appUpdates": "App updates",
   "checkUpdatesNow": "Check for updates now",
   "currentVersion": "Current version",
@@ -1351,14 +1311,10 @@
   "files": "Files",
   "images": "Images",
   "videos": "Videos",
-  "other": "Other",
-  "openFile": "Open file",
   "done": "Done",
-  "inProgress": "In progress",
   "item": "0 items | 1 item | {n} items | {n} items",
   "items": "items",
   "size": "Size",
-  "fileSize": "File size",
   "getSize": "Get size",
   "recalculate": "Recalculate",
   "calculating": "Calculating",
@@ -1366,8 +1322,6 @@
   "created": "Created",
   "modified": "Modified contents",
   "yes": "Yes",
-  "password": "Password",
-  "error": "Error",
   "cancel": "Cancel",
   "click": "Click",
   "save": "Save",
@@ -1376,10 +1330,6 @@
   "new": "New",
   "name": "Name",
   "download": "Download",
-  "url": "URL",
-  "stream": "stream",
-  "left": "Left",
-  "right": "Right",
   "none": "None",
   "freeOf": "free of",
   "driveNotMounted": "Not mounted",
@@ -1401,9 +1351,7 @@
   "networkHost": "Host",
   "networkPort": "Port",
   "networkUsername": "Username",
-  "networkPassword": "Password",
   "networkRemotePath": "Remote path",
-  "networkMountName": "Mount as",
   "connect": "Connect",
   "networkLocations": {
     "add": "Add network location",
@@ -1447,7 +1395,6 @@
     "networkDescription": "Connect to a shared folder on another computer or server",
     "sharedFolder": "Shared folder",
     "optional": "optional",
-    "mountNamePlaceholder": "Same as the folder name",
     "invalidPort": "Enter a port from 1 to 65535",
     "scanFailed": "Could not list devices: {error}",
     "mountFailed": "Could not mount {name}: {error}",
@@ -1501,7 +1448,6 @@
     "title": "Items already exist",
     "description": "0 items with these names already exist in this directory. | 1 item with this name already exists in this directory. | {n} items with these names already exist in this directory. | {n} items with these names already exist in this directory.",
     "hint": "Keep both adds the items with a number, like “name (2)”. Merge combines the folders and asks about each file that exists in both.",
-    "rename": "Rename",
     "merge": "Merge",
     "moreItems": "+ {count} more item | + {count} more items"
   },
@@ -1553,9 +1499,7 @@
     "itemsTotal": "{count} items | {count} item | {count} items | {count} items",
     "showingFiltered": "{total} items ({hidden} hidden)",
     "selectedItems": "{count} items selected | {count} item selected | {count} items selected | {count} items selected",
-    "currentDirectory": "Current directory",
     "selectAll": "Select all",
-    "activePane": "Active pane",
     "deselectAll": "Deselect all",
     "showingNOfItems": "{total} items ({hidden} hidden)",
     "matchedNOfItems": "Matched {matched} of {total} items",
@@ -1586,7 +1530,6 @@
     "cannotCreateLinkInsideItself": "Cannot create a folder link inside itself",
     "noItemsInClipboard": "No items in clipboard",
     "clipboardReadFailed": "Could not read the clipboard. Try pasting again.",
-    "invalidClipboardOperation": "Invalid clipboard operation",
     "copyFailed": "Copy failed",
     "moveFailed": "Move failed",
     "createLinkFailed": "Create link failed",
@@ -1626,7 +1569,6 @@
     "actions": {
       "rename": "Rename",
       "copy": "Copy",
-      "move": "Move",
       "createLink": "Create link",
       "paste": "Paste",
       "pasteAll": "Paste all",
