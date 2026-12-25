@@ -21,8 +21,6 @@ export function useHorizontalScrollFade(
   scrollContainerRef: Ref<HTMLElement | null>,
   options: HorizontalScrollFadeOptions = {},
 ) {
-  const canScrollLeft = ref(false);
-  const canScrollRight = ref(false);
   const leftFadeWidth = ref(0);
   const rightFadeWidth = ref(0);
   const animationDurationMs = options.animationDurationMs ?? DEFAULT_ANIMATION_DURATION_MS;
@@ -106,8 +104,6 @@ export function useHorizontalScrollFade(
     const container = scrollContainerRef.value;
 
     if (!container) {
-      canScrollLeft.value = false;
-      canScrollRight.value = false;
       animateFadeWidths(0, 0);
       return;
     }
@@ -117,12 +113,10 @@ export function useHorizontalScrollFade(
     const scrolledFromLeft = getComputedStyle(container).direction === 'rtl'
       ? container.scrollLeft + maxScrollLeft
       : container.scrollLeft;
-    canScrollLeft.value = scrolledFromLeft > edgeThreshold;
-    canScrollRight.value = scrolledFromLeft < maxScrollLeft - edgeThreshold;
 
     animateFadeWidths(
-      canScrollLeft.value ? fadeWidth : 0,
-      canScrollRight.value ? fadeWidth : 0,
+      scrolledFromLeft > edgeThreshold ? fadeWidth : 0,
+      scrolledFromLeft < maxScrollLeft - edgeThreshold ? fadeWidth : 0,
     );
   }
 
@@ -136,8 +130,6 @@ export function useHorizontalScrollFade(
   onUnmounted(cancelFadeAnimation);
 
   return {
-    canScrollLeft,
-    canScrollRight,
     fadeWidth,
     scrollFadeClass: HORIZONTAL_SCROLL_FADE_CLASS,
     scrollFadeStyle,

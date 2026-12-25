@@ -413,7 +413,6 @@ export function useCopyMoveWithConflicts() {
     handleConflictResolution,
     handleConflictCancel,
     topLevelNameConflictDialogState,
-    showTopLevelNameConflictDialog,
     handleTopLevelNameConflictRename,
     handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel,

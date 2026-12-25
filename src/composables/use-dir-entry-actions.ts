@@ -28,7 +28,7 @@ import { joinPath, toNativePathSeparators } from '@/utils/normalize-path';
 import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import { openNavigatorNavigablePath, openNavigatorPathInNewPane, openPathInNewWindow } from '@/utils/open-navigator-directory';
+import { openNavigatorPathInNewPane, openPathInNewWindow } from '@/utils/open-navigator-directory';
 import { showFileManagerProperties } from '@/utils/file-manager-requests';
 import { useItemOpener } from '@/composables/use-item-opener';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
@@ -80,10 +80,6 @@ export function useDirEntryActions() {
         await workspacesStore.openNewTab(navigableItemTarget.targetPath, { activate: false });
       }
     }
-  }
-
-  function openEntry(path: string, isFile: boolean) {
-    openNavigatorNavigablePath(router, path, isFile);
   }
 
   function copyItems(entries: DirEntry[]) {
@@ -398,15 +394,10 @@ export function useDirEntryActions() {
   return {
     handleContextMenuAction,
     openEntriesInNewTabs,
-    openEntry,
-    copyItems,
-    cutItems,
     pasteItems,
     deleteItems,
     renameItem,
     createNewItem,
-    toggleFavorites,
-    copyPath,
     conflictDialogState,
     handleConflictResolution,
     handleConflictCancel,

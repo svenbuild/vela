@@ -31,8 +31,6 @@ export function usePageDropZone(options: {
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
   const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
   const isActive = ref(false);
-  const itemCount = ref(0);
-  const operationType = ref<DragOperationType | null>('copy');
   let dropTargets: PageDropTarget[] = [];
   let currentDropTarget: PageDropTarget | null = null;
   let currentDropTargetKey = '';
@@ -73,7 +71,6 @@ export function usePageDropZone(options: {
 
   function resetState() {
     isActive.value = false;
-    operationType.value = 'copy';
     currentDropTarget = null;
     currentDropTargetKey = '';
     dropTargets = [];
@@ -94,7 +91,6 @@ export function usePageDropZone(options: {
       if (event.type === 'leave') {
         reportTarget = null;
         resetState();
-        itemCount.value = 0;
         return;
       }
 
@@ -107,7 +103,6 @@ export function usePageDropZone(options: {
         reportTarget = createNativeDropTargetReporter(paths, event.dragId);
 
         currentDragHasVirtualFiles = virtualFileCount > 0;
-        itemCount.value = paths.length || virtualFileCount;
       }
 
       if (event.type === 'enter' || event.type === 'over') {
@@ -124,7 +119,6 @@ export function usePageDropZone(options: {
         }
 
         const target = findPageDropTarget(dropTargets, x, y);
-        operationType.value = event.operation === undefined ? 'copy' : event.operation;
 
         if (target && reportTarget) {
           void reportTarget(target.path, target.element.getBoundingClientRect(), scale);
@@ -146,7 +140,6 @@ export function usePageDropZone(options: {
         const target = findPageDropTarget(dropTargets, x, y);
 
         resetState();
-        itemCount.value = 0;
 
         if (!wasActive || paths.length === 0 || !target || !isPositionWithinContainer(x, y)) {
           return;
@@ -176,10 +169,4 @@ export function usePageDropZone(options: {
       unlistenDrop();
     }
   });
-
-  return {
-    isActive,
-    itemCount,
-    operationType,
-  };
 }

@@ -79,6 +79,5 @@ export function useSystemIcon(params: SystemIconParams) {
   return {
     systemIconSrc,
     isSystemIconPending,
-    useSystemIcons,
   };
 }

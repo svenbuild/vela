@@ -278,7 +278,5 @@ export function useScrollRestoration(options: {
 
   return {
     cancelPendingRestore,
-    saveCurrentScroll,
-    restoreScrollForKey,
   };
 }
