@@ -9,6 +9,7 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { ref } from 'vue';
+import { createDeferred } from '@/test-support/deferred';
 import type { DirEntry } from '@/types/dir-entry';
 
 const mocks = vi.hoisted(() => ({
@@ -124,6 +125,21 @@ describe('inline rename in the file list', () => {
     expect(mocks.showRenamedToast).toHaveBeenCalledWith('/d/a.txt', '/d/new.txt');
     expect(mocks.recordRenamedPath).toHaveBeenCalledWith('/d/a.txt', '/d/new.txt');
     expect(selection.renameState.value.isActive).toBe(false);
+  });
+
+  it('leaves the field of a second rename open when a slow first one ends', async () => {
+    const firstResult = createDeferred<{ success: boolean }>();
+    mocks.invoke.mockReturnValueOnce(firstResult.promise);
+    const { selection } = useSelection();
+    selection.startRename(entries[0]);
+    const firstRename = selection.confirmRename('new.txt');
+    selection.startRename(entries[1]);
+
+    firstResult.resolve({ success: true });
+
+    await expect(firstRename).resolves.toBe(true);
+    expect(selection.renameState.value.isActive).toBe(true);
+    expect(selection.renameState.value.entry?.path).toBe('/d/b.txt');
   });
 
   it('refuses a name that another listed entry of the same folder has', async () => {

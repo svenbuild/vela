@@ -815,6 +815,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
+    const confirmedRename = renameState.value;
     const entry = renameState.value.entry;
     const trimmedName = newName.trim();
 
@@ -829,7 +830,11 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    cancelRename();
+    // Another rename can have started while a slow one ran.
+    if (renameState.value === confirmedRename) {
+      cancelRename();
+    }
+
     return true;
   }
 
