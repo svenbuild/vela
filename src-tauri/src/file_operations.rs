@@ -737,7 +737,7 @@ fn get_unique_destination_path(destination: &Path, name: &str) -> std::path::Pat
     unique_path_with_index(&destination.join(name), 2, name, None, None)
 }
 
-fn path_resolution_key(path: &Path) -> String {
+pub(crate) fn path_resolution_key(path: &Path) -> String {
     normalize_path(&path.to_string_lossy())
 }
 
@@ -2479,10 +2479,11 @@ fn rename_exclusive_linux(from: &Path, to: &Path) -> std::io::Result<()> {
     }
     // Folders, and files where links are not supported either (many FUSE file systems): checking
     // first is the best such a file system allows.
-    if fs::symlink_metadata(to).is_ok() {
-        return Err(std::io::ErrorKind::AlreadyExists.into());
+    match fs::symlink_metadata(to) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => fs::rename(from, to),
+        Err(error) => Err(error),
+        Ok(_) => Err(std::io::ErrorKind::AlreadyExists.into()),
     }
-    fs::rename(from, to)
 }
 
 #[cfg(target_os = "linux")]

@@ -16,6 +16,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::dir_reader::{listed_entry, ArchiveFolder, DirContents, DirEntry, OpenedDirectoryTimes};
 use crate::file_operations::ConflictItem;
+use crate::smb_share;
 use crate::utils::normalize_path;
 
 use super::encoding::check_archive_path;
@@ -180,7 +181,7 @@ pub fn end_session() {
 }
 
 /// The session folder; one in the system temp folder when the app did not start one.
-fn session_folder() -> Result<PathBuf, String> {
+pub(super) fn session_folder() -> Result<PathBuf, String> {
     let mut folder = SESSION_FOLDER
         .lock()
         .unwrap_or_else(|error| error.into_inner());
@@ -400,7 +401,7 @@ pub fn unpacked(location: &Location, inner: &Path) -> Result<PathBuf, String> {
 }
 
 fn not_found(path: &str) -> String {
-    format!("Path does not exist: {}", path)
+    smb_share::missing_path(path)
 }
 
 /// The folder `path` inside an archive; `None` when `path` is not inside one.
@@ -573,13 +574,27 @@ pub fn group_by_folder(paths: &[String]) -> Vec<Vec<String>> {
 
 /// Entries of several folders land side by side in one destination, so two of them must not
 /// share a name. Checked before anything is written, so a move never stops half done.
-pub fn ensure_unique_names(paths: &[String]) -> Result<(), String> {
+pub fn ensure_unique_names(paths: &[String], destination: &Path) -> Result<(), String> {
+    let ignores_case = smb_share::will_be_on_share(destination);
     let mut names = std::collections::HashSet::new();
-    for path in top_level(paths) {
-        let name = Path::new(path).file_name().unwrap_or_default();
-        if !names.insert(name) {
+    for group in group_by_folder(paths) {
+        // An extraction gives the second of two names in one folder a new name.
+        let folded: std::collections::HashSet<String> = group
+            .iter()
+            .map(|path| {
+                let name = Path::new(path).file_name().unwrap_or_default();
+                let name = name.to_string_lossy();
+                if ignores_case {
+                    name.to_lowercase()
+                } else {
+                    name.into_owned()
+                }
+            })
+            .collect();
+        if !names.is_disjoint(&folded) {
             return Err(super::jobs::ARCHIVE_ERROR_SAME_NAME_SELECTED.to_string());
         }
+        names.extend(folded);
     }
     Ok(())
 }
@@ -591,7 +606,7 @@ pub fn extract_entries(
     conflict_resolutions: Option<&ConflictResolutions>,
     sink: &ProgressSink,
 ) -> Result<(), String> {
-    ensure_unique_names(paths)?;
+    ensure_unique_names(paths, destination)?;
     for group in group_by_folder(paths) {
         extract_folder_entries(&group, destination, conflict_resolutions, sink)?;
     }
@@ -626,7 +641,7 @@ pub fn list_entry_conflicts(
     destination: &Path,
     sink: &ProgressSink,
 ) -> Result<Vec<ConflictItem>, String> {
-    ensure_unique_names(paths)?;
+    ensure_unique_names(paths, destination)?;
     let mut conflicts = Vec::new();
     for group in group_by_folder(paths) {
         conflicts.extend(list_folder_entry_conflicts(&group, destination, sink)?);
@@ -863,7 +878,22 @@ pub(crate) mod tests {
             group_by_folder(&paths),
             [vec!["/a.zip/x", "/a.zip/xy"], vec!["/a.zip/y/report.txt"]]
         );
-        assert!(ensure_unique_names(&paths).is_ok());
+        assert!(ensure_unique_names(&paths, Path::new("/")).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn names_of_two_folders_that_differ_in_case_do_not_go_to_a_share_together() {
+        let temp = tempfile::tempdir().unwrap();
+        let share = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&share).unwrap();
+        let paths = ["/a.zip/x/report.txt", "/a.zip/y/Report.txt"].map(String::from);
+
+        assert!(ensure_unique_names(&paths, &temp.path().join("new")).is_ok());
+        assert!(ensure_unique_names(&paths, &share.join("new")).is_err());
+        // The extraction of one folder gives the second one a new name.
+        let paths = ["/a.zip/x/report.txt", "/a.zip/x/Report.txt"].map(String::from);
+        assert!(ensure_unique_names(&paths, &share).is_ok());
     }
 
     #[test]

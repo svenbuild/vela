@@ -5,13 +5,15 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::time::Instant;
 
 use crate::file_operations::{
-    ensure_replace_keeps_source, get_path_resolution, rename_exclusive, unique_sibling_path,
-    ConflictResolution,
+    ensure_replace_keeps_source, get_path_resolution, path_resolution_key, rename_exclusive,
+    unique_sibling_path, ConflictResolution,
 };
+use crate::smb_share::{self, HashedWriter, Original, Replacement};
 use crate::utils::{open_regular_file, remove_dir_or_file, unique_path_with_index};
 
 #[cfg(unix)]
@@ -202,6 +204,15 @@ fn set_mode(file: &fs::File, unix_mode: Option<u32>) -> Result<(), String> {
     Ok(())
 }
 
+/// A share of the desktop (GVfs) refuses to set a mode, so a file there keeps the one it has.
+fn ensure_no_special_mode(file: &fs::File) -> Result<(), String> {
+    let metadata = file.metadata().map_err(|error| error.to_string())?;
+    if unix_mode_of(&metadata).is_some_and(|mode| mode & 0o7000 != 0) {
+        return Err("Failed to set file permissions".to_string());
+    }
+    Ok(())
+}
+
 /// Opens a staged regular file for its identity and mode only. On Linux this needs no read
 /// permission, so a file unpacked with mode 000 can still be moved into place.
 fn open_staged_file(path: &Path) -> io::Result<fs::File> {
@@ -387,10 +398,27 @@ mod beneath {
     }
 }
 
+/// What a new file on a share replaces.
+enum Replaces {
+    /// A file as it was when the extraction started.
+    Original(Original),
+    /// A file this job wrote itself.
+    Own,
+}
+
+/// A new file of this job on a share.
+struct Placed {
+    /// GVfs makes up inode numbers, so the file is known by its size and time.
+    version: Original,
+    /// Its name before. While something has that name, the file was not moved into its place.
+    temporary: PathBuf,
+}
+
 /// The output of one extraction. Puts the destination back the way it was unless `commit`
 /// is called.
-pub struct ExtractionRollback {
+pub struct ExtractionRollback<'a> {
     root: OutputRoot,
+    sink: Option<&'a ProgressSink>,
     /// Folders made on the way to the destination, outside of `root`.
     created_destination: Vec<PathBuf>,
     /// The other paths are relative to `root`.
@@ -398,11 +426,26 @@ pub struct ExtractionRollback {
     created_directories: Vec<PathBuf>,
     /// Replaced entries and where they wait until the job ends.
     set_aside_paths: Vec<(PathBuf, PathBuf)>,
+    /// The real path of the destination when it is on a share. There the fields below are used
+    /// instead of `created_files` and `set_aside_paths`.
+    share: Option<PathBuf>,
+    /// Files that are written under a temporary name first.
+    temporary_files: Vec<PathBuf>,
+    placed: HashMap<PathBuf, Placed>,
+    /// What this job made and the folders it wrote into, in lower case.
+    made_names: HashSet<PathBuf>,
+    /// The items the user wants to replace as they were when the extraction started, by the key of
+    /// their full path.
+    originals: HashMap<String, Original>,
+    /// Files that are replaced when their new content has arrived.
+    to_replace: HashMap<PathBuf, Replaces>,
+    /// Originals that were moved aside. Noted before anything is moved.
+    replaced: Vec<Replacement>,
 }
 
-impl ExtractionRollback {
+impl<'a> ExtractionRollback<'a> {
     /// Creates `dest_dir` and its missing parents.
-    fn start(dest_dir: &Path) -> Result<Self, String> {
+    fn start(dest_dir: &Path, sink: Option<&'a ProgressSink>) -> Result<Self, String> {
         let missing: Vec<&Path> = dest_dir
             .ancestors()
             .take_while(|folder| !folder.as_os_str().is_empty() && !folder.is_dir())
@@ -416,10 +459,21 @@ impl ExtractionRollback {
                 created_destination.push(folder.to_path_buf());
                 Ok(())
             })
-            .and_then(|()| OutputRoot::open(dest_dir));
+            .and_then(|()| {
+                let share = smb_share::share_folder(dest_dir)?;
+                Ok::<_, io::Error>((OutputRoot::open(dest_dir)?, share))
+            });
         match root {
-            Ok(root) => Ok(Self {
+            Ok((root, share)) => Ok(Self {
                 root,
+                sink,
+                share,
+                temporary_files: Vec::new(),
+                placed: HashMap::new(),
+                made_names: HashSet::new(),
+                originals: HashMap::new(),
+                to_replace: HashMap::new(),
+                replaced: Vec::new(),
                 created_destination,
                 created_files: Vec::new(),
                 created_directories: Vec::new(),
@@ -453,6 +507,7 @@ impl ExtractionRollback {
         fs::create_dir(self.reach(relative_path)?.path)
             .map_err(|error| format!("Failed to create directory: {}", error))?;
         self.created_directories.push(relative_path.to_path_buf());
+        self.note_made(relative_path);
         Ok(())
     }
 
@@ -480,6 +535,43 @@ impl ExtractionRollback {
         self.created_files.push((relative_path.to_path_buf(), id));
     }
 
+    /// Notes the items at `paths` that are going to be replaced on a share. Another PC can change
+    /// them before their turn comes.
+    fn note_originals(&mut self, resolutions: &ConflictResolutions) {
+        if self.share.is_none() {
+            return;
+        }
+        for (path, resolution) in resolutions {
+            if *resolution == ConflictResolution::Replace {
+                if let Ok(original) = Original::version(Path::new(path)) {
+                    self.originals.insert(path.clone(), original);
+                }
+            }
+        }
+    }
+
+    /// The item at `relative_path` as it was when the extraction started. Fails when there was none.
+    fn original_of(&self, relative_path: &Path) -> Result<Original, String> {
+        self.originals
+            .get(&path_resolution_key(&self.root.path.join(relative_path)))
+            .cloned()
+            .ok_or_else(|| changed_meanwhile(relative_path))
+    }
+
+    fn note_made(&mut self, relative_path: &Path) {
+        if self.share.is_some() {
+            for path in relative_path.ancestors() {
+                self.made_names.insert(in_lower_case(path));
+            }
+        }
+    }
+
+    /// Whether this job made what is at `relative_path` on a share, or wrote into it. A share
+    /// ignores case, in the names of the folders on the way too.
+    fn made(&self, relative_path: &Path) -> bool {
+        self.made_names.contains(&in_lower_case(relative_path))
+    }
+
     /// Removes the file at `relative_path` if it still is `id`.
     fn remove_file(&self, relative_path: &Path, id: FileId) -> Result<(), String> {
         let reached = self.reach(relative_path)?;
@@ -493,7 +585,107 @@ impl ExtractionRollback {
             .map_err(|error| format!("Failed to replace {}: {}", relative_path.display(), error))
     }
 
+    /// A new file with a temporary name of its own next to `relative_path` on a share.
+    fn create_temporary_file(
+        &mut self,
+        relative_path: &Path,
+    ) -> Result<(fs::File, FileId, PathBuf), String> {
+        let failed = |error: io::Error| format!("Failed to create file: {}", error);
+        let reached = self.reach(relative_path)?;
+        let folder = reached.path.parent().unwrap_or(&reached.path);
+        let (file, path) = tempfile::Builder::new()
+            .prefix(".vela-")
+            .suffix(".tmp")
+            .make_in(folder, |path| {
+                fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(path)
+            })
+            .map_err(failed)?
+            .into_parts();
+        let path = path.keep().map_err(|error| failed(error.error))?;
+        let temporary = relative_path.with_file_name(path.file_name().unwrap_or_default());
+        self.temporary_files.push(temporary.clone());
+        let (id, _) = handle_identity(&file).map_err(failed)?;
+        Ok((file, id, temporary))
+    }
+
+    /// Moves the file `temporary`, which arrived on `share` as `version`, to `relative_path`.
+    fn place(
+        &mut self,
+        share: &Path,
+        temporary: PathBuf,
+        relative_path: &Path,
+        version: Original,
+    ) -> Result<(), String> {
+        let (new, target) = (share.join(&temporary), share.join(relative_path));
+        let failed =
+            |error: io::Error| format!("Failed to write {}: {}", relative_path.display(), error);
+        let placed = Placed {
+            version: version.clone(),
+            temporary,
+        };
+        let _turn = smb_share::one_at_a_time();
+        self.note_made(relative_path);
+        match self.to_replace.remove(relative_path) {
+            Some(Replaces::Original(original)) => {
+                if !original.is_at(&target).map_err(failed)? {
+                    return Err(changed_meanwhile(relative_path));
+                }
+                self.replaced
+                    .push(Replacement::new(&target, original, Some(version)));
+                self.replaced[self.replaced.len() - 1].put_in_place(&new)?;
+                self.placed.insert(relative_path.to_path_buf(), placed);
+            }
+            Some(Replaces::Own) => {
+                self.remove_placed(share, relative_path)?;
+                self.placed.insert(relative_path.to_path_buf(), placed);
+                rename_exclusive(&new, &target).map_err(failed)?;
+                if let Some(replacement) = self.replaced.iter_mut().find(|it| it.is_for(&target)) {
+                    replacement.set_new(version);
+                }
+            }
+            None => {
+                self.placed.insert(relative_path.to_path_buf(), placed);
+                if let Err(error) = rename_exclusive(&new, &target) {
+                    if error.kind() != io::ErrorKind::AlreadyExists {
+                        return Err(failed(error));
+                    }
+                    self.placed.remove(relative_path);
+                    return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Removes a file this job moved into its place on `share`, if it still is that file.
+    fn remove_placed(&self, share: &Path, relative_path: &Path) -> Result<(), String> {
+        let target = share.join(relative_path);
+        let is_own = self.placed.get(relative_path).is_some_and(|placed| {
+            !smb_share::is_on_server(&share.join(&placed.temporary))
+                && placed.version.is_at(&target).unwrap_or(false)
+        });
+        if !is_own {
+            return Err(changed_meanwhile(relative_path));
+        }
+        fs::remove_file(&target)
+            .map_err(|error| format!("Failed to replace {}: {}", relative_path.display(), error))
+    }
+
     fn set_aside(&mut self, relative_path: &Path) -> Result<(), String> {
+        if let Some(share) = &self.share {
+            let target = share.join(relative_path);
+            let _turn = smb_share::one_at_a_time();
+            let original = self.original_of(relative_path)?;
+            if !original.is_at(&target).unwrap_or(false) {
+                return Err(changed_meanwhile(relative_path));
+            }
+            let replacement = Replacement::new(&target, original, None);
+            self.replaced.push(replacement);
+            return self.replaced[self.replaced.len() - 1].move_aside();
+        }
         let mut backup_name = relative_path.file_name().unwrap_or_default().to_os_string();
         backup_name.push(".vela-replaced");
         let backup = unique_path_with_index(
@@ -523,7 +715,28 @@ impl ExtractionRollback {
             .map_err(|error| error.to_string())
     }
 
-    pub fn commit(mut self) {
+    pub fn commit(mut self) -> Result<(), String> {
+        let mut failed = None;
+        // Whether the share answered after the first failed check.
+        let mut answered = None;
+        for replacement in std::mem::take(&mut self.replaced) {
+            if answered == Some(false) {
+                self.notice(replacement.unknown_place());
+                continue;
+            }
+            let mut finished = replacement.finish();
+            if answered.is_none() && !matches!(finished, Ok(None)) {
+                answered = Some(self.wait_for_share(Instant::now() + smb_share::UNDO_TIME));
+                if answered == Some(true) {
+                    finished = replacement.finish();
+                }
+            }
+            match finished {
+                Ok(None) => {}
+                Err(error) if failed.is_none() => failed = Some(error),
+                Ok(Some(message)) | Err(message) => self.notice(message),
+            }
+        }
         for (path, backup_path) in std::mem::take(&mut self.set_aside_paths) {
             let removed = self
                 .reach(&backup_path)
@@ -537,13 +750,44 @@ impl ExtractionRollback {
             }
         }
         self.created_files.clear();
+        self.temporary_files.clear();
+        self.placed.clear();
         self.created_directories.clear();
         self.created_destination.clear();
+        failed.map_or(Ok(()), Err)
     }
-}
 
-impl Drop for ExtractionRollback {
-    fn drop(&mut self) {
+    fn notice(&self, message: String) {
+        match self.sink {
+            Some(sink) => sink.notice(message),
+            None => log::warn!("{message}"),
+        }
+    }
+
+    fn wait_for_share(&self, deadline: Instant) -> bool {
+        self.share
+            .as_ref()
+            .is_none_or(|share| smb_share::wait_for(share, deadline))
+    }
+
+    /// Puts the destination back the way it was. What cannot be put back is told with the job.
+    fn roll_back(&mut self) {
+        let deadline = Instant::now() + smb_share::UNDO_TIME;
+        let has_files = !self.temporary_files.is_empty() || !self.replaced.is_empty();
+        if has_files && !self.wait_for_share(deadline) {
+            for replacement in std::mem::take(&mut self.replaced).iter().rev() {
+                self.notice(replacement.unknown_place());
+            }
+            return;
+        }
+        if let Some(share) = &self.share {
+            for path in self.placed.keys() {
+                let _ = self.remove_placed(share, path);
+            }
+            for path in &self.temporary_files {
+                let _ = fs::remove_file(share.join(path));
+            }
+        }
         for (path, id) in self.created_files.iter().rev() {
             let _ = self.remove_file(path, *id);
         }
@@ -562,8 +806,30 @@ impl Drop for ExtractionRollback {
                 );
             }
         }
+        for replacement in std::mem::take(&mut self.replaced).iter().rev() {
+            if let Err(moved) = replacement.undo(deadline) {
+                self.notice(moved);
+            }
+        }
         remove_folders(&self.created_destination);
     }
+}
+
+impl Drop for ExtractionRollback<'_> {
+    fn drop(&mut self) {
+        self.roll_back();
+    }
+}
+
+fn changed_meanwhile(relative_path: &Path) -> String {
+    format!(
+        "{} was changed while the archive was being extracted",
+        relative_path.display()
+    )
+}
+
+fn in_lower_case(path: &Path) -> PathBuf {
+    PathBuf::from(path.to_string_lossy().to_lowercase())
 }
 
 /// Decides where each entry goes, relative to the destination. `None` means the entry is
@@ -580,13 +846,20 @@ impl OutputResolver<'_> {
         &self,
         path: PathBuf,
         output: &mut ExtractionRollback,
+        is_file: bool,
     ) -> Result<Option<PathBuf>, String> {
-        let resolutions = self
-            .resolutions
-            .ok_or_else(|| ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string())?;
         let full_path = output.root.path.join(&path);
+        let chosen = self
+            .resolutions
+            .map(|resolutions| get_path_resolution(resolutions, &full_path));
+        let resolution = match chosen {
+            Some(ConflictResolution::Skip) => ConflictResolution::Skip,
+            _ if output.made(&path) => ConflictResolution::AutoRename,
+            Some(resolution) => resolution,
+            None => return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()),
+        };
 
-        match get_path_resolution(resolutions, &full_path) {
+        match resolution {
             ConflictResolution::Skip => Ok(None),
             ConflictResolution::AutoRename => {
                 let renamed = unique_sibling_path(&full_path)?;
@@ -596,7 +869,12 @@ impl OutputResolver<'_> {
             }
             ConflictResolution::Replace => {
                 ensure_replace_keeps_source(self.archive_path, &full_path)?;
-                output.set_aside(&path)?;
+                if is_file && output.share.is_some() {
+                    let replaces = Replaces::Original(output.original_of(&path)?);
+                    output.to_replace.insert(path.clone(), replaces);
+                } else {
+                    output.set_aside(&path)?;
+                }
                 Ok(Some(path))
             }
         }
@@ -621,7 +899,7 @@ impl OutputResolver<'_> {
                         existing => {
                             let resolved = match existing {
                                 None => Some(candidate),
-                                Some(_) => self.resolve_conflict(candidate, output)?,
+                                Some(_) => self.resolve_conflict(candidate, output, false)?,
                             };
                             if let Some(resolved) = &resolved {
                                 output.create_directory(resolved)?;
@@ -656,7 +934,7 @@ impl OutputResolver<'_> {
         let candidate = directory.join(name);
 
         if output.entry_metadata(&candidate)?.is_some() {
-            self.resolve_conflict(candidate, output)
+            self.resolve_conflict(candidate, output, true)
         } else {
             Ok(Some(candidate))
         }
@@ -838,7 +1116,7 @@ enum Target {
 /// destination is put back the way it was.
 pub struct EntryWriter<'a> {
     resolver: OutputResolver<'a>,
-    output: ExtractionRollback,
+    output: ExtractionRollback<'a>,
     entries: Vec<PlannedEntry>,
     positions: HashMap<usize, usize>,
     /// The file written for each archive index.
@@ -849,6 +1127,8 @@ pub struct EntryWriter<'a> {
     handled: HashSet<usize>,
     written_bytes: u64,
     sink: Option<&'a ProgressSink>,
+    /// Where `publish_staged` finds its files when that is not the destination.
+    staging: Option<OutputRoot>,
 }
 
 impl<'a> EntryWriter<'a> {
@@ -865,7 +1145,10 @@ impl<'a> EntryWriter<'a> {
             return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string());
         }
 
-        let output = ExtractionRollback::start(dest_dir)?;
+        let mut output = ExtractionRollback::start(dest_dir, sink)?;
+        if let Some(resolutions) = conflict_resolutions {
+            output.note_originals(resolutions);
+        }
         let positions = entries
             .iter()
             .enumerate()
@@ -886,6 +1169,7 @@ impl<'a> EntryWriter<'a> {
             handled: HashSet::new(),
             written_bytes: 0,
             sink,
+            staging: None,
         })
     }
 
@@ -932,6 +1216,11 @@ impl<'a> EntryWriter<'a> {
             .get(&entry.relative_path)
             .and_then(|index| self.outputs.get(index));
         if let Some((earlier, id)) = earlier {
+            if self.output.share.is_some() {
+                let replaces = Replaces::Own;
+                self.output.to_replace.insert(earlier.clone(), replaces);
+                return Ok(Target::File(earlier.clone()));
+            }
             self.output.remove_file(earlier, *id)?;
             return Ok(Target::File(earlier.clone()));
         }
@@ -986,12 +1275,24 @@ impl<'a> EntryWriter<'a> {
         unix_mode: Option<u32>,
         encrypted: bool,
     ) -> Result<(), String> {
-        let (mut outfile, id) = self.output.create_file(&outpath)?;
+        let share = self.output.share.clone();
+        let (outfile, id, written_to) = if share.is_some() {
+            self.output.create_temporary_file(&outpath)?
+        } else {
+            let (file, id) = self.output.create_file(&outpath)?;
+            (file, id, outpath.clone())
+        };
+        let (mut plain, mut hashed) = (&outfile, HashedWriter::new(&outfile));
+        let writer: &mut dyn Write = if share.is_some() {
+            &mut hashed
+        } else {
+            &mut plain
+        };
 
         let budget = MAX_EXPANDED_BYTES.saturating_sub(self.written_bytes);
         let copied = copy_with_periodic_cancel(
             &mut contents.take(budget.saturating_add(1)),
-            &mut outfile,
+            writer,
             self.sink,
         )
         .map_err(|message| {
@@ -1002,11 +1303,30 @@ impl<'a> EntryWriter<'a> {
             }
         })?;
         self.count_written(copied)?;
-        set_mode(&outfile, unix_mode)?;
+        let written = hashed.finish();
+        if share.is_some() {
+            ensure_no_special_mode(&outfile)?;
+        } else {
+            set_mode(&outfile, unix_mode)?;
+        }
         // Like Explorer, the file keeps the time from the archive. Not every file system can
         // store it, so a failure is ignored.
         if let Some(modified) = self.entries[self.positions[&archive_index]].modified {
             let _ = outfile.set_modified(modified);
+        }
+        drop(outfile);
+        if let Some(share) = share {
+            let reached = self.output.reach(&written_to)?;
+            smb_share::check_arrived(&reached.path, &written, self.sink).map_err(|message| {
+                if message == ARCHIVE_JOB_CANCELLED {
+                    message
+                } else {
+                    format!("Failed to write {}: {}", outpath.display(), message)
+                }
+            })?;
+            let version = Original::version(&reached.path)
+                .map_err(|error| format!("Failed to write {}: {}", outpath.display(), error))?;
+            self.output.place(&share, written_to, &outpath, version)?;
         }
 
         self.finish_file(archive_index, outpath, id);
@@ -1031,6 +1351,23 @@ impl<'a> EntryWriter<'a> {
         };
         let target_path = self.output.reach(&target)?;
         let link_target_changed = format!("{}: the link target changed", UNSAFE_OUTPUT_PATH);
+        if self.output.share.is_some() {
+            // GVfs has no hard links, and its inode numbers do not tell files apart.
+            let version = self.output.placed.get(&target).map(|it| it.version.clone());
+            let is_same = || {
+                let version = version.as_ref();
+                version.is_some_and(|it| it.is_at(&target_path.path).unwrap_or(false))
+            };
+            if !is_same() {
+                return Err(link_target_changed);
+            }
+            let mut source = open_regular_file(&target_path.path, false)
+                .map_err(|error| format!("Failed to read tar link target: {}", error))?;
+            if !is_same() {
+                return Err(link_target_changed);
+            }
+            return self.write_file(archive_index, outpath, &mut source, unix_mode, false);
+        }
         // Checked without opening, so a target without read permission can still be linked.
         if identity_at(&target_path.path).ok() != Some(target_id) {
             return Err(link_target_changed);
@@ -1055,16 +1392,31 @@ impl<'a> EntryWriter<'a> {
         self.write_file(archive_index, outpath, &mut source, unix_mode, false)
     }
 
-    /// Puts an entry a tool unpacked into its place. `staged` is relative to the destination,
-    /// so it is on the same file system. A file is moved, a link becomes a regular file that
-    /// holds the link target (like zip), and a file that has a second name is copied, so the
-    /// output never shares its data with another name. Never replaces a file that appeared
-    /// meanwhile.
+    /// The folder in which a tool may unpack into a folder of its own, for `publish_staged`. That
+    /// is the destination, or a local folder for a share, so what arrives there can be compared.
+    pub fn staging_parent(&mut self) -> Result<PathBuf, String> {
+        if self.output.share.is_none() {
+            return Ok(self.output.root.path.clone());
+        }
+        let folder = super::browse::session_folder()?;
+        let root = OutputRoot::open(&folder)
+            .map_err(|error| format!("Failed to open temporary folder: {}", error))?;
+        self.staging = Some(root);
+        Ok(folder)
+    }
+
+    /// Puts an entry a tool unpacked into its place. `staged` is relative to `staging_parent`.
+    /// A file is moved, a link becomes a regular file that holds the link target (like zip), and
+    /// a file that has a second name or goes to a share is copied, so the output never shares its
+    /// data with another name. Never replaces a file that appeared meanwhile.
     pub fn publish_staged(&mut self, archive_index: usize, staged: &Path) -> Result<(), String> {
         let Target::File(outpath) = self.begin(archive_index)? else {
             return Ok(());
         };
-        let staged = self.output.reach(staged)?;
+        let staged = match &self.staging {
+            Some(staging) => staging.reach(staged)?,
+            None => self.output.reach(staged)?,
+        };
         let metadata = fs::symlink_metadata(&staged.path)
             .map_err(|error| format!("Failed to read unpacked file: {}", error))?;
         if metadata.file_type().is_symlink() {
@@ -1077,7 +1429,11 @@ impl<'a> EntryWriter<'a> {
         let file = open_staged_file(&staged.path).map_err(read_error)?;
         let metadata = file.metadata().map_err(read_error)?;
         let (id, links) = handle_identity(&file).map_err(read_error)?;
-        if links > 1 {
+        if links > 1 || self.output.share.is_some() {
+            if self.output.share.is_some() {
+                // The mode from the archive may forbid reading.
+                set_mode(&file, Some(0o600))?;
+            }
             let mut source = open_regular_file(&staged.path, false).map_err(read_error)?;
             if handle_identity(&source).map_err(read_error)?.0 != id {
                 return Err(format!("{}: the unpacked file changed", UNSAFE_OUTPUT_PATH));
@@ -1110,13 +1466,13 @@ impl<'a> EntryWriter<'a> {
         if let Some(progress_sink) = self.sink {
             progress_sink.check_cancelled()?;
         }
-        self.output.commit();
-        Ok(())
+        self.output.commit()
     }
 }
 
 #[cfg(all(test, unix))]
 mod tests {
+    use super::super::extract::tests::{list_files, owned};
     use super::*;
 
     fn planned(index: usize, path: &str, is_dir: bool) -> PlannedEntry {
@@ -1245,6 +1601,347 @@ mod tests {
             .unwrap();
         writer.write_hard_link(1, 0, None).unwrap();
         assert!(fs::symlink_metadata(dest.join("b.txt")).unwrap().is_file());
+    }
+
+    fn replace_all(dest: &Path, names: &[&str]) -> ConflictResolutions {
+        let resolutions = names
+            .iter()
+            .map(|name| crate::file_operations::PathResolution {
+                destination_path: dest.join(name).to_string_lossy().into_owned(),
+                resolution: "replace".to_string(),
+            });
+        crate::file_operations::path_resolution_from_entries(resolutions.collect())
+    }
+
+    #[test]
+    fn a_file_on_a_share_is_replaced_only_when_the_new_one_has_arrived() {
+        struct Watched<'a>(&'a Path, &'a [u8]);
+        impl Read for Watched<'_> {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                assert_eq!(fs::read(self.0.join("a.txt")).unwrap(), b"old");
+                self.1.read(buffer)
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&dest).unwrap();
+        fs::write(dest.join("a.txt"), b"old").unwrap();
+        let resolutions = replace_all(&dest, &["a.txt"]);
+        let entries = || {
+            vec![
+                planned(0, "a.txt", false),
+                planned(1, "a.txt", false),
+                planned(2, "b.txt", false),
+            ]
+        };
+        let start = || EntryWriter::start(&archive, &dest, entries(), Some(&resolutions), None);
+
+        let mut stopped = start().unwrap();
+        let mut contents = Watched(&dest, b"new");
+        stopped.write(0, &mut contents, None, false).unwrap();
+        assert_eq!(fs::read(dest.join("a.txt")).unwrap(), b"new");
+        // The archive holds the name twice: the later entry replaces the first, not the original.
+        stopped.write(1, &mut &b"last"[..], None, false).unwrap();
+        stopped.write(2, &mut &b"b"[..], None, false).unwrap();
+        drop(stopped);
+        assert_eq!(list_files(&dest), owned(&[("a.txt", "old")]));
+
+        let mut finished = start().unwrap();
+        for (index, text) in [(0, "new"), (1, "last"), (2, "b")] {
+            finished
+                .write(index, &mut text.as_bytes(), None, false)
+                .unwrap();
+        }
+        finished.commit().unwrap();
+        assert_eq!(
+            list_files(&dest),
+            owned(&[("a.txt", "last"), ("b.txt", "b")])
+        );
+    }
+
+    #[test]
+    fn an_original_that_cannot_go_back_is_told_with_the_job() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&dest).unwrap();
+        fs::write(dest.join("a.txt"), b"old").unwrap();
+        let resolutions = replace_all(&dest, &["a.txt"]);
+        let (sink, _) = ProgressSink::for_test();
+        let entries = vec![planned(0, "a.txt", false)];
+        let mut writer =
+            EntryWriter::start(&archive, &dest, entries, Some(&resolutions), Some(&sink)).unwrap();
+        writer.write(0, &mut &b"new"[..], None, false).unwrap();
+        // Another PC takes the name with a file of its own.
+        // The inode stays the same, as on a share, where GVfs makes it up from the path.
+        fs::write(dest.join("a.txt"), b"other").unwrap();
+        drop(writer);
+
+        let notices = sink.take_notices();
+        assert_eq!(notices.len(), 1);
+        assert!(
+            notices[0].ends_with("a.txt.vela-replaced"),
+            "{}",
+            notices[0]
+        );
+        assert_eq!(
+            list_files(&dest),
+            owned(&[("a.txt", "other"), ("a.txt.vela-replaced", "old")])
+        );
+    }
+
+    #[test]
+    fn a_file_that_changed_after_the_choice_to_replace_it_stays() {
+        struct Changing<'a>(&'a Path, &'a [u8]);
+        impl Read for Changing<'_> {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                fs::write(self.0.join("a.txt"), b"from another PC").unwrap();
+                self.1.read(buffer)
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&dest).unwrap();
+        fs::write(dest.join("a.txt"), b"old").unwrap();
+        let resolutions = replace_all(&dest, &["a.txt"]);
+        let entries = vec![planned(0, "a.txt", false)];
+        let mut writer =
+            EntryWriter::start(&archive, &dest, entries, Some(&resolutions), None).unwrap();
+        let error = writer
+            .write(0, &mut Changing(&dest, b"new"), None, false)
+            .unwrap_err();
+        assert!(error.contains("a.txt was changed"), "{error}");
+        drop(writer);
+        assert_eq!(list_files(&dest), owned(&[("a.txt", "from another PC")]));
+    }
+
+    #[test]
+    fn names_in_other_case_never_replace_on_a_share_what_the_job_wrote() {
+        let temp = tempfile::tempdir().unwrap();
+        for (folder, is_share) in [(smb_share::TEST_SHARE, true), ("local", false)] {
+            let dest = temp.path().join(folder);
+            // The user's folder, into which the job writes.
+            fs::create_dir_all(dest.join("build")).unwrap();
+            let entries = vec![
+                planned(0, "A/report.txt", false),
+                planned(1, "build/x.txt", false),
+            ];
+            let mut writer = writer(temp.path(), &dest, entries);
+            writer.write(0, &mut &b"a"[..], None, false).unwrap();
+            writer.write(1, &mut &b"x"[..], None, false).unwrap();
+            for name in ["a/report.txt", "A/Report.txt", "a", "BUILD"] {
+                assert_eq!(writer.output.made(Path::new(name)), is_share, "{name}");
+            }
+            assert!(!writer.output.made(Path::new("a/b.txt")));
+
+            let mut resolutions = replace_all(&dest, &["build", "A/report.txt"]);
+            let skipped = path_resolution_key(&dest.join("A/report.txt"));
+            let resolve = |resolutions: &ConflictResolutions, path: &str, output: &mut _| {
+                let resolver = OutputResolver {
+                    archive_path: temp.path(),
+                    resolutions: Some(resolutions),
+                    directories: HashMap::new(),
+                };
+                resolver.resolve_conflict(PathBuf::from(path), output, true)
+            };
+            if is_share {
+                let renamed = resolve(&resolutions, "build", &mut writer.output);
+                assert_eq!(renamed, Ok(Some(PathBuf::from("build (2)"))));
+                let renamed = resolve(&resolutions, "A/report.txt", &mut writer.output);
+                assert_eq!(renamed, Ok(Some(PathBuf::from("A/report (2).txt"))));
+            }
+            // What the user skips stays skipped.
+            resolutions.insert(skipped, ConflictResolution::Skip);
+            let result = resolve(&resolutions, "A/report.txt", &mut writer.output);
+            assert_eq!(result, Ok(None));
+        }
+    }
+
+    #[test]
+    fn a_rollback_gives_up_once_when_the_share_is_away() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&dest).unwrap();
+        let names = ["a.txt", "b.txt", "c.txt"];
+        for name in names {
+            fs::write(dest.join(name), b"old").unwrap();
+        }
+        let resolutions = replace_all(&dest, &names);
+        for commits in [false, true] {
+            let (sink, _) = ProgressSink::for_test();
+            let entries = (0..3).map(|index| planned(index, names[index], false));
+            let mut writer = EntryWriter::start(
+                &archive,
+                &dest,
+                entries.collect(),
+                Some(&resolutions),
+                Some(&sink),
+            )
+            .unwrap();
+            for index in 0..3 {
+                writer.write(index, &mut &b"new"[..], None, false).unwrap();
+            }
+            let away = temp.path().join("away");
+            fs::rename(&dest, &away).unwrap();
+            let started = Instant::now();
+            let mut told = Vec::new();
+            if commits {
+                told.push(writer.commit().unwrap_err());
+            } else {
+                drop(writer);
+            }
+            told.extend(sink.take_notices());
+            assert!(started.elapsed() < smb_share::UNDO_TIME * 3);
+            assert_eq!(told.len(), 3, "{told:?}");
+            assert!(told.iter().all(|it| it.contains(".txt.vela-replaced")));
+
+            fs::rename(&away, &dest).unwrap();
+            for name in names {
+                let aside = dest.join(format!("{name}.vela-replaced"));
+                assert_eq!(fs::read(&aside).unwrap(), b"old");
+                fs::rename(aside, dest.join(name)).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn an_error_for_a_temporary_file_names_no_internal_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        let mut output = ExtractionRollback::start(&dest, None).unwrap();
+        fs::remove_dir(&dest).unwrap();
+        let error = output
+            .create_temporary_file(Path::new("a.txt"))
+            .unwrap_err();
+        assert!(error.starts_with("Failed to create file: "), "{error}");
+        assert!(!error.contains(".vela-"), "{error}");
+    }
+
+    #[test]
+    fn new_files_get_their_name_on_a_share_when_they_have_arrived() {
+        struct Watched<'a>(&'a Path);
+        impl Read for Watched<'_> {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                let names = list_files(self.0);
+                assert_eq!(names.len(), 1);
+                assert!(names[0].0.starts_with(".vela-"), "{names:?}");
+                // Another PC takes the name meanwhile.
+                fs::write(self.0.join("a.txt"), b"other").unwrap();
+                Err(io::Error::other("broken"))
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&dest).unwrap();
+        let entries = || vec![planned(0, "a.txt", false), planned(1, "b.txt", false)];
+
+        let mut broken = writer(&archive, &dest, entries());
+        assert!(broken.write(0, &mut Watched(&dest), None, false).is_err());
+        drop(broken);
+        assert_eq!(list_files(&dest), owned(&[("a.txt", "other")]));
+        fs::remove_file(dest.join("a.txt")).unwrap();
+
+        // The name is taken after the look for it: the other file stays.
+        let mut late = writer(&archive, &dest, entries());
+        let (_, _, temporary) = late
+            .output
+            .create_temporary_file(Path::new("a.txt"))
+            .unwrap();
+        fs::write(dest.join("a.txt"), b"other").unwrap();
+        let version = Original::version(&dest.join(&temporary)).unwrap();
+        let placed = late
+            .output
+            .place(&dest, temporary, Path::new("a.txt"), version);
+        assert_eq!(placed.unwrap_err(), ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS);
+        drop(late);
+        assert_eq!(list_files(&dest), owned(&[("a.txt", "other")]));
+        fs::remove_file(dest.join("a.txt")).unwrap();
+
+        // Another PC saves over a new file before the rollback: that stays, the rest goes.
+        let mut changed = writer(&archive, &dest, entries());
+        changed.write(0, &mut &b"new"[..], None, false).unwrap();
+        changed.write(1, &mut &b"new"[..], None, false).unwrap();
+        fs::write(dest.join("a.txt"), b"other").unwrap();
+        drop(changed);
+        assert_eq!(list_files(&dest), owned(&[("a.txt", "other")]));
+    }
+
+    #[test]
+    fn an_original_that_changed_before_its_turn_stays() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.zip");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&dest).unwrap();
+        for name in ["a.txt", "b.txt"] {
+            fs::write(dest.join(name), b"old").unwrap();
+        }
+        let resolutions = replace_all(&dest, &["a.txt", "b.txt"]);
+        let entries = vec![planned(0, "a.txt", false), planned(1, "b.txt", false)];
+        let mut writer =
+            EntryWriter::start(&archive, &dest, entries, Some(&resolutions), None).unwrap();
+        writer.write(0, &mut &b"new"[..], None, false).unwrap();
+        fs::write(dest.join("b.txt"), b"other").unwrap();
+        let error = writer.write(1, &mut &b"new"[..], None, false).unwrap_err();
+        assert!(error.contains("b.txt was changed"), "{error}");
+        drop(writer);
+        assert_eq!(
+            list_files(&dest),
+            owned(&[("a.txt", "old"), ("b.txt", "other")])
+        );
+    }
+
+    #[test]
+    fn a_hard_link_on_a_share_is_a_copy_of_the_file_that_was_written() {
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.tar");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        let entries = || {
+            let mut link = planned(1, "b.txt", false);
+            link.link_target = Some(0);
+            vec![planned(0, "a.txt", false), link]
+        };
+        let mut linked = writer(&archive, &dest, entries());
+        linked.write(0, &mut &b"ours"[..], None, false).unwrap();
+        linked.write_hard_link(1, 0, None).unwrap();
+        linked.commit().unwrap();
+        assert_eq!(
+            list_files(&dest),
+            owned(&[("a.txt", "ours"), ("b.txt", "ours")])
+        );
+        fs::remove_dir_all(&dest).unwrap();
+
+        let mut changed = writer(&archive, &dest, entries());
+        changed.write(0, &mut &b"ours"[..], None, false).unwrap();
+        // The inode stays the same, as on a share.
+        fs::write(dest.join("a.txt"), b"other").unwrap();
+        assert!(changed.write_hard_link(1, 0, None).is_err());
+    }
+
+    #[test]
+    fn an_unpacked_file_reaches_a_share_from_a_local_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let archive = temp.path().join("a.rar");
+        let dest = temp.path().join(smb_share::TEST_SHARE);
+        let mut writer = writer(&archive, &dest, vec![planned(0, "a.sh", false)]);
+        let parent = writer.staging_parent().unwrap();
+        assert!(!parent.starts_with(&dest));
+        let staging = tempfile::tempdir_in(&parent).unwrap();
+        let staged = staging.path().join("a.sh");
+        fs::write(&staged, b"x").unwrap();
+        fs::set_permissions(&staged, fs::Permissions::from_mode(0o4100)).unwrap();
+
+        writer
+            .publish_staged(0, staged.strip_prefix(&parent).unwrap())
+            .unwrap();
+        writer.commit().unwrap();
+        assert_eq!(list_files(&dest), owned(&[("a.sh", "x")]));
+        let mode = fs::metadata(dest.join("a.sh")).unwrap().permissions();
+        assert_eq!(mode.mode() & 0o7000, 0);
     }
 
     #[test]

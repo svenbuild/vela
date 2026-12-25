@@ -19,9 +19,7 @@ mod read;
 mod types;
 
 #[cfg(target_os = "linux")]
-pub(crate) use drives_platform::is_linux_gvfs_path;
-#[cfg(all(test, target_os = "linux"))]
-pub(crate) use drives_platform::linux_gvfs_root;
+pub(crate) use drives_platform::{is_linux_gvfs_path, linux_gvfs_root};
 pub(crate) use entry_table::serialize_entries;
 pub use read::{listed_entry, read_basic_entry};
 #[allow(unused_imports)]

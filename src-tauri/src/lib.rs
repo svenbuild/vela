@@ -48,6 +48,7 @@ mod process_runner;
 mod raw_image_preview;
 mod sandbox;
 mod shell_blocklist;
+mod smb_share;
 mod startup_storage_bootstrap;
 mod system_clipboard;
 mod system_icons;
@@ -73,6 +74,8 @@ mod webview_recovery;
 mod windows_installation;
 #[cfg(windows)]
 mod windows_notifications;
+#[cfg(all(test, windows))]
+mod windows_share_tests;
 #[cfg(windows)]
 mod windows_office_preview;
 #[cfg(windows)]
@@ -142,6 +145,11 @@ fn handle_auxiliary_window_close_requested(window: &tauri::Window, api: &tauri::
     }
 
     api.prevent_close();
+
+    // The page gets the request too. It waits for the save and stays open when that fails.
+    if label == "quick-view" && file_io::is_text_save_running() {
+        return;
+    }
 
     if label == "print-view" {
         let _ = window.emit_to("print-view", PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT, ());
@@ -784,6 +792,7 @@ pub fn run() {
             file_io::write_file_binary,
             file_io::save_text_file,
             file_io::save_text_file_copy,
+            file_io::is_text_save_running,
             file_io::get_platform_info,
             background_sources::download_url_to_path,
             background_sources::copy_files_to_backgrounds,

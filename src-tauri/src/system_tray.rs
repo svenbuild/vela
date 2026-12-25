@@ -208,9 +208,11 @@ pub(crate) fn has_running_file_jobs() -> bool {
     copy_move_job::has_running_jobs()
         || delete_job::has_running_jobs()
         || archive::jobs::has_running_jobs()
+        || crate::smb_share::is_replacing()
 }
 
-/// Hides instead while a copy, move, delete or archive job still writes.
+/// Hides instead while a copy, move, delete or archive job still writes or a file on a share is
+/// being replaced.
 fn quit_or_hide(app: &AppHandle) {
     if has_running_file_jobs() {
         hide_main(app);

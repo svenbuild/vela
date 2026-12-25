@@ -5,6 +5,7 @@
 //! editor loaded, and the new content replaces it in one step, so a change made elsewhere is
 //! never overwritten and a failed write never leaves half a file.
 
+use crate::smb_share::{self, Original, Written};
 use crate::utils::{path_entry_exists, unique_path_where};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -17,21 +18,22 @@ use std::path::{Path, PathBuf};
 pub enum SaveTextFileOutcome {
     Saved {
         content_hash: String,
+        /// Says where the old version is when it was kept next to the file.
+        warning: Option<String>,
     },
     /// The file no longer has the expected content, nothing was written.
     /// `disk_content_hash` is `None` when the file is gone.
-    Conflict {
-        disk_content_hash: Option<String>,
-    },
+    Conflict { disk_content_hash: Option<String> },
 }
 
 fn saved(data: &[u8]) -> SaveTextFileOutcome {
     SaveTextFileOutcome::Saved {
+        warning: None,
         content_hash: content_hash(data),
     }
 }
 
-fn hex(digest: impl AsRef<[u8]>) -> String {
+pub(crate) fn hex(digest: impl AsRef<[u8]>) -> String {
     digest
         .as_ref()
         .iter()
@@ -44,7 +46,7 @@ pub fn content_hash(bytes: &[u8]) -> String {
 }
 
 /// Hash of everything `file` holds, read in parts so a file that grew large is not loaded.
-fn file_content_hash(file: &mut fs::File) -> io::Result<String> {
+pub(crate) fn file_content_hash(file: &mut fs::File) -> io::Result<String> {
     file.seek(SeekFrom::Start(0))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0; 64 * 1024];
@@ -101,6 +103,9 @@ fn copy_access(target: &Path, original: &fs::Metadata, new_file: &fs::File) -> i
     }
     #[cfg(not(target_os = "linux"))]
     let _ = target;
+    if smb_share::is_smb_share(target) {
+        return smb_share::keep_permissions(new_file, original.permissions());
+    }
     new_file.set_permissions(original.permissions())
 }
 
@@ -159,6 +164,11 @@ fn replace_atomically(
     let _ = original;
     temp_file.sync_all()?;
     drop(temp_file);
+    let on_smb_share = smb_share::is_smb_share(target);
+    if on_smb_share {
+        smb_share::check_arrived(&temp_path, &Written::of(data), None).map_err(io::Error::other)?;
+    }
+    let _turn = on_smb_share.then(smb_share::one_at_a_time);
 
     // Checked by path and as late as possible: writing the temporary file took time, and a
     // program that replaced the file in between left the open handle on the old one.
@@ -168,18 +178,39 @@ fn replace_atomically(
             disk_content_hash: Some(disk_content_hash),
         });
     }
+    if on_smb_share {
+        let original = Original::Hash(disk_content_hash);
+        let warning = smb_share::replace_file(&temp_path, data.len() as u64, target, original)
+            .map_err(io::Error::other)?;
+        return Ok(SaveTextFileOutcome::Saved {
+            content_hash: content_hash(data),
+            warning,
+        });
+    }
     replace_file(target, temp_path)?;
     Ok(saved(data))
 }
 
 fn create_new_file(path: &Path, data: &[u8]) -> io::Result<()> {
+    let on_smb_share = smb_share::share_folder(path.parent().unwrap_or(path))?.is_some();
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(path)?;
-    let result = file.write_all(data).and_then(|()| file.sync_all());
-    if result.is_err() {
-        drop(file);
+    let mut result = file.write_all(data).and_then(|()| file.sync_all());
+    drop(file);
+    if result.is_ok() && on_smb_share {
+        result = smb_share::check_arrived(path, &Written::of(data), None).map_err(io::Error::other);
+    }
+    // While a share was away somebody else can have made a file with this name.
+    let is_own = || {
+        let mut found = Vec::new();
+        !on_smb_share
+            || fs::File::open(path)
+                .and_then(|file| file.take(data.len() as u64 + 1).read_to_end(&mut found))
+                .is_ok_and(|_| data.starts_with(&found))
+    };
+    if result.is_err() && is_own() {
         let _ = fs::remove_file(path);
     }
     result
@@ -197,7 +228,11 @@ pub fn save(
 
     let target = match dunce::canonicalize(path) {
         Ok(target) => target,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+        Err(error)
+            if error.kind() == io::ErrorKind::NotFound
+                && smb_share::is_gone(path)
+                && smb_share::explain_missing(path).is_none() =>
+        {
             return match expected_content_hash {
                 Some(_) => Ok(SaveTextFileOutcome::Conflict {
                     disk_content_hash: None,
@@ -207,7 +242,10 @@ pub fn save(
                     .map_err(write_error),
             };
         }
-        Err(error) => return Err(format!("Failed to open file: {error}")),
+        Err(error) => {
+            return Err(smb_share::explain_missing(path)
+                .unwrap_or_else(|| format!("Failed to open file: {error}")))
+        }
     };
     if !target.is_file() {
         return Err(format!("Path is not a file: {}", path.display()));
@@ -237,7 +275,7 @@ pub fn save(
     let original = file.metadata().map_err(write_error)?;
     drop(file);
     match replace_atomically(&target, data, &original, expected_content_hash) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+        Err(error) if error.kind() == io::ErrorKind::NotFound && smb_share::is_gone(&target) => {
             Ok(SaveTextFileOutcome::Conflict {
                 disk_content_hash: None,
             })
@@ -279,6 +317,35 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_on_a_share_replaces_the_file_and_leaves_nothing_behind() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let share = temp_dir.path().join(smb_share::TEST_SHARE);
+        let path = share.join("note.txt");
+
+        // The share is away: the file is not gone, it cannot be reached.
+        assert!(save(&path, b"new", Some(&content_hash(b"old"))).is_err());
+
+        fs::create_dir(&share).unwrap();
+        fs::write(&path, b"old").unwrap();
+        let wrong = save(&path, b"new", Some(&content_hash(b"other"))).unwrap();
+        assert_eq!(wrong, conflict(Some(b"old")));
+        assert_eq!(
+            save(&path, b"new", Some(&content_hash(b"old"))).unwrap(),
+            saved(b"new")
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert_eq!(file_names(&share), ["note.txt"]);
+
+        assert_eq!(save(&share.join("b.txt"), b"b", None).unwrap(), saved(b"b"));
+        fs::remove_file(&path).unwrap();
+        assert_eq!(
+            save(&path, b"new", Some(&content_hash(b"old"))).unwrap(),
+            conflict(None)
+        );
     }
 
     #[test]

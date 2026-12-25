@@ -372,7 +372,7 @@ pub fn extract_archive_to_directory_with_options(
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use super::super::browse::tests::{write_encrypted_zip, write_zip};
     use super::super::jobs::ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS;
     use super::*;

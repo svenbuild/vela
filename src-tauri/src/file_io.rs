@@ -6,10 +6,14 @@ use serde::Serialize;
 use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 mod text_save;
 
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) use text_save::content_hash;
 pub use text_save::SaveTextFileOutcome;
+pub(crate) use text_save::{file_content_hash, hex};
 
 #[derive(Debug, Serialize)]
 pub struct ReadTextPreviewResult {
@@ -38,7 +42,8 @@ fn absolute_path(path: &str) -> Result<PathBuf, String> {
 fn existing_file_path(path: &str) -> Result<PathBuf, String> {
     let resolved_path = absolute_path(path)?;
     if !resolved_path.exists() {
-        return Err(format!("File not found: {}", path));
+        return Err(crate::smb_share::explain_missing(&resolved_path)
+            .unwrap_or_else(|| format!("File not found: {}", path)));
     }
     if !resolved_path.is_file() {
         return Err(format!("Path is not a file: {}", path));
@@ -135,6 +140,29 @@ pub async fn write_file_binary(path: String, data: Vec<u8>) -> Result<(), String
     fs::write(&resolved_path, data).map_err(|error| format!("Failed to write file: {}", error))
 }
 
+static RUNNING_SAVES: AtomicUsize = AtomicUsize::new(0);
+
+struct RunningSave;
+
+impl RunningSave {
+    fn start() -> Self {
+        RUNNING_SAVES.fetch_add(1, Ordering::SeqCst);
+        Self
+    }
+}
+
+impl Drop for RunningSave {
+    fn drop(&mut self) {
+        RUNNING_SAVES.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Whether Quick View saves a text. It closes itself then, once it knows that the save worked.
+#[tauri::command]
+pub fn is_text_save_running() -> bool {
+    RUNNING_SAVES.load(Ordering::SeqCst) > 0
+}
+
 /// Saves an edited text file, see [`text_save::save`].
 #[tauri::command]
 pub async fn save_text_file(
@@ -142,6 +170,7 @@ pub async fn save_text_file(
     data: Vec<u8>,
     expected_content_hash: Option<String>,
 ) -> Result<SaveTextFileOutcome, String> {
+    let _save = RunningSave::start();
     #[cfg(windows)]
     let _write = crate::app_updater::ActiveWrite::start();
     let resolved_path = absolute_path(&path)?;
@@ -155,6 +184,7 @@ pub async fn save_text_file(
 /// Saves the text as a new file next to `path` and returns the path of that copy.
 #[tauri::command]
 pub async fn save_text_file_copy(path: String, data: Vec<u8>) -> Result<String, String> {
+    let _save = RunningSave::start();
     #[cfg(windows)]
     let _write = crate::app_updater::ActiveWrite::start();
     let resolved_path = absolute_path(&path)?;
@@ -216,7 +246,8 @@ mod tests {
         assert_eq!(
             first,
             SaveTextFileOutcome::Saved {
-                content_hash: saved_hash.clone().unwrap()
+                content_hash: saved_hash.clone().unwrap(),
+                warning: None,
             }
         );
         assert_eq!(

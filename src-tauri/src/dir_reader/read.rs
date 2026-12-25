@@ -1108,7 +1108,7 @@ pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
                 .unwrap_or(false);
 
             if !is_link_without_target {
-                return Err(format!("Path does not exist: {}", path));
+                return Err(crate::smb_share::missing_path(&path));
             }
         }
         Err(io_error) => {
@@ -1208,7 +1208,7 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
             return Err(match result {
                 Ok(_) => format!("Path is not a directory: {}", path),
                 Err(io_error) if io_error.kind() == std::io::ErrorKind::NotFound => {
-                    format!("Path does not exist: {}", path)
+                    crate::smb_share::missing_path(&path)
                 }
                 Err(io_error) => format!("Failed to access path: {}: {}", path, io_error),
             });

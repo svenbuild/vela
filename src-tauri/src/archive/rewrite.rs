@@ -12,17 +12,18 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::smb_share::{self, HashedWriter, Original};
 use crate::utils::{normalize_path, unique_path_where};
 
 use super::block_io::BlockWriter;
 use super::browse::{
     ensure_unique_names, extract_entries, group_by_folder, index_of, locate, locate_selection,
-    ArchiveIndex, Location,
+    session_folder, ArchiveIndex, Location,
 };
 use super::compress::{
     build_named_entries, sevenz_writer, tar_builder, write_entries, ArchiveBuilder,
 };
-use super::extract::{get_entry_path, open_archive};
+use super::extract::{copy_with_periodic_cancel, get_entry_path, open_archive};
 use super::extract_output::{path_key, safe_entry_path, ConflictResolutions};
 use super::format::ArchiveFormat;
 use super::jobs::{
@@ -212,7 +213,10 @@ static CHANGES: Mutex<()> = Mutex::new(());
 /// The real path of the archive file, the same form for every check (on Windows also without
 /// short 8.3 names).
 fn resolve_archive(file: &Path) -> Result<PathBuf, String> {
-    dunce::canonicalize(file).map_err(|error| format!("Failed to resolve archive: {}", error))
+    dunce::canonicalize(file).map_err(|error| {
+        smb_share::explain_missing(file)
+            .unwrap_or_else(|| format!("Failed to resolve archive: {}", error))
+    })
 }
 
 /// The state of the archive file that `Edit::MoveOut` compares under the rewrite lock.
@@ -240,6 +244,10 @@ pub(super) fn rewrite(
     if metadata.permissions().readonly() {
         return Err(ARCHIVE_ERROR_READ_ONLY.to_string());
     }
+    let original = smb_share::is_smb_share(&archive)
+        .then(|| Original::version(&archive))
+        .transpose()
+        .map_err(|error| format!("Failed to read archive: {}", error))?;
     let before = PlanKey::of(&archive);
     if let Edit::MoveOut { version, .. } = edit {
         if before.as_ref() != Some(version) {
@@ -258,14 +266,28 @@ pub(super) fn rewrite(
 
     let parent = archive.parent().ok_or("Invalid archive path")?;
     let file_name = archive.file_name().ok_or("Invalid archive path")?;
-    let prefix = format!(".vela-{}-", file_name.to_string_lossy());
+    // Room for the additions, as a share has to take the temporary name and the one of the original.
+    let file_name = if original.is_some() {
+        smb_share::shortened(file_name)
+    } else {
+        file_name.to_string_lossy().into_owned()
+    };
+    let prefix = format!(".vela-{}-", file_name);
     remove_stale_temp_files(parent, &prefix);
-    let temp = tempfile::Builder::new()
-        .prefix(&prefix)
-        .rand_bytes(TEMP_RANDOM_LENGTH)
-        .suffix(".tmp")
-        .tempfile_in(parent)
-        .map_err(|error| format!("Failed to create temporary file: {}", error))?;
+    let new_temp_file = |folder: &Path| {
+        tempfile::Builder::new()
+            .prefix(&prefix)
+            .rand_bytes(TEMP_RANDOM_LENGTH)
+            .suffix(".tmp")
+            .tempfile_in(folder)
+            .map_err(|error| format!("Failed to create temporary file: {}", error))
+    };
+    // For a share the new archive is built here, so its copy there can be compared with it.
+    let temp = if original.is_some() {
+        new_temp_file(&session_folder()?)?
+    } else {
+        new_temp_file(parent)?
+    };
     let file = temp
         .as_file()
         .try_clone()
@@ -305,6 +327,20 @@ pub(super) fn rewrite(
         })?;
     sink.check_cancelled()?;
 
+    let added_names = named.into_iter().map(|(_, name)| name).collect();
+    if let Some(original) = original {
+        let (uploaded, size) = upload(temp.path(), new_temp_file(parent)?, &metadata, sink)?;
+        let _turn = smb_share::one_at_a_time();
+        sink.check_cancelled()?;
+        if !original.is_at(&archive).unwrap_or(false) {
+            return Err(ARCHIVE_CHANGED.to_string());
+        }
+        if let Some(kept) = smb_share::replace_file(&uploaded, size, &archive, original)? {
+            sink.notice(kept);
+        }
+        return Ok(added_names);
+    }
+
     if PlanKey::of(&archive) != before {
         return Err(ARCHIVE_CHANGED.to_string());
     }
@@ -315,11 +351,36 @@ pub(super) fn rewrite(
         .map_err(|error| format!("Failed to write archive: {}", error))?;
     temp.persist(&archive)
         .map_err(|error| format!("Failed to replace archive: {}", error.error))?;
-    Ok(named.into_iter().map(|(_, name)| name).collect())
+    Ok(added_names)
+}
+
+/// Copies the finished archive `built` into `temp` on a share and checks that it arrived there.
+/// Returns its place and size.
+fn upload(
+    built: &Path,
+    temp: tempfile::NamedTempFile,
+    original: &fs::Metadata,
+    sink: &ProgressSink,
+) -> Result<(tempfile::TempPath, u64), String> {
+    let write_error = |error| format!("Failed to write archive: {}", error);
+    let (file, path) = temp.into_parts();
+    let mut writer = HashedWriter::new(&file);
+    let mut source = fs::File::open(built).map_err(write_error)?;
+    let size = source.metadata().map_err(write_error)?.len();
+    copy_with_periodic_cancel(&mut source, &mut writer, Some(sink))?;
+    let written = writer.finish();
+    if written.size != size {
+        return Err("Failed to write archive: its local copy was cut".to_string());
+    }
+    smb_share::keep_permissions(&file, original.permissions()).map_err(write_error)?;
+    drop(file);
+    smb_share::check_arrived(&path, &written, Some(sink))?;
+    Ok((path, size))
 }
 
 fn not_in_archive(path: &str) -> String {
-    format!("Not inside an archive: {}", path)
+    smb_share::explain_missing(Path::new(path))
+        .unwrap_or_else(|| format!("Not inside an archive: {}", path))
 }
 
 /// Adds files and folders from disk to the archive folder `folder`. Returns the folder.
@@ -366,7 +427,7 @@ pub fn move_out(
     remove: bool,
     sink: &ProgressSink,
 ) -> Result<String, String> {
-    ensure_unique_names(paths)?;
+    ensure_unique_names(paths, destination)?;
     for group in group_by_folder(paths) {
         move_folder_out(&group, destination, conflict_resolutions, remove, sink)?;
     }
@@ -546,6 +607,60 @@ mod tests {
             .unwrap()
         })
         .collect()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn archives_on_a_share_are_changed_and_leave_nothing_behind() {
+        let temp = tempfile::tempdir().unwrap();
+        let share = temp.path().join(smb_share::TEST_SHARE);
+        fs::create_dir(&share).unwrap();
+        let extra = temp.path().join("extra.txt");
+        fs::write(&extra, "extra").unwrap();
+        let archives = archives(&share);
+        fs::remove_dir_all(share.join("source")).unwrap();
+        let items_on_share = || fs::read_dir(&share).unwrap().count();
+        for (number, archive) in archives.iter().enumerate() {
+            let root = normalize_path(&archive.to_string_lossy());
+            let original = fs::read(archive).unwrap();
+
+            let (cancelled, cancel) = ProgressSink::for_test();
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+            let sources = [extra.to_string_lossy().to_string()];
+            assert!(add(&root, &sources, &cancelled).is_err());
+            assert!(fs::read(archive).unwrap() == original);
+            assert_eq!(items_on_share(), archives.len());
+
+            add(&root, &sources, &sink()).unwrap();
+            rename(&format!("{root}/a.txt"), "z.txt", &sink()).unwrap();
+            delete(&[format!("{root}/docs/c")], &sink()).unwrap();
+            let out = share.join(format!("out{number}"));
+            move_out(&[format!("{root}/docs")], &out, None, true, &sink()).unwrap();
+
+            assert_eq!(
+                list_files(&out),
+                owned(&[("docs", "<folder>"), ("docs/b.txt", "b")])
+            );
+            fs::remove_dir_all(&out).unwrap();
+            assert_eq!(
+                contents(archive),
+                owned(&[("extra.txt", "extra"), ("z.txt", "a")]),
+                "{root}"
+            );
+            assert_eq!(items_on_share(), archives.len());
+        }
+
+        // Vela ended while the archive was replaced.
+        let archive = &archives[0];
+        fs::rename(archive, archive.with_extension("zip.vela-replaced")).unwrap();
+        let entry = format!("{}/z.txt", normalize_path(&archive.to_string_lossy()));
+        for error in [
+            rename(&entry, "y.txt", &sink()),
+            move_out(&[entry.clone()], &share.join("out"), None, true, &sink()),
+        ] {
+            let error = error.unwrap_err();
+            assert!(error.ends_with(".zip.vela-replaced"), "{error}");
+        }
     }
 
     #[test]

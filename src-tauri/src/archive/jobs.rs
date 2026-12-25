@@ -162,6 +162,7 @@ pub struct ArchiveJobFinishedPayload {
 pub struct ProgressSink {
     cancel: Arc<AtomicBool>,
     tx: UnboundedSender<(u32, String)>,
+    notices: Mutex<Vec<String>>,
 }
 
 impl ProgressSink {
@@ -171,6 +172,29 @@ impl ProgressSink {
         } else {
             Ok(())
         }
+    }
+
+    fn new(cancel: Arc<AtomicBool>, tx: UnboundedSender<(u32, String)>) -> Self {
+        Self {
+            cancel,
+            tx,
+            notices: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// Something the user must know when the job ends, however it ends.
+    pub fn notice(&self, message: String) {
+        log::warn!("{message}");
+        if let Ok(mut notices) = self.notices.lock() {
+            notices.push(message);
+        }
+    }
+
+    pub fn take_notices(&self) -> Vec<String> {
+        self.notices
+            .lock()
+            .map(|mut notices| std::mem::take(&mut *notices))
+            .unwrap_or_default()
     }
 
     pub fn report(&self, percent: u32, detail: String) {
@@ -189,30 +213,20 @@ impl ProgressSink {
             guard.insert(job_id.to_string(), cancel.clone());
         }
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-        Self { cancel, tx }
+        Self::new(cancel, tx)
     }
 
     #[cfg(test)]
     pub fn for_test_with_progress() -> (Self, tokio::sync::mpsc::UnboundedReceiver<(u32, String)>) {
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-        let sink = Self {
-            cancel: Arc::new(AtomicBool::new(false)),
-            tx,
-        };
-        (sink, rx)
+        (Self::new(Arc::new(AtomicBool::new(false)), tx), rx)
     }
 
     #[cfg(test)]
     pub fn for_test() -> (Self, Arc<AtomicBool>) {
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
-        (
-            Self {
-                cancel: cancel.clone(),
-                tx,
-            },
-            cancel,
-        )
+        (Self::new(cancel.clone(), tx), cancel)
     }
 }
 
@@ -448,6 +462,31 @@ fn run_archive_job_blocking(
     }
 }
 
+const MAX_MESSAGE_LINES: usize = 5;
+
+/// A successful job with an error is done, but left something behind that the user must know.
+fn finished_payload(
+    job_id: String,
+    result: Result<Option<String>, String>,
+    notices: Vec<String>,
+) -> ArchiveJobFinishedPayload {
+    let was_cancelled = matches!(&result, Err(message) if message == ARCHIVE_JOB_CANCELLED);
+    let message = result.as_ref().err().filter(|_| !was_cancelled);
+    let mut messages: Vec<String> = message.cloned().into_iter().chain(notices).collect();
+    // All of them are in the log.
+    if messages.len() > MAX_MESSAGE_LINES {
+        let more = messages.split_off(MAX_MESSAGE_LINES).len();
+        messages.push(format!("and {more} more"));
+    }
+    ArchiveJobFinishedPayload {
+        job_id,
+        success: result.is_ok(),
+        cancelled: was_cancelled && messages.is_empty(),
+        error: (!messages.is_empty()).then(|| messages.join("\n")),
+        result_path: result.ok().flatten(),
+    }
+}
+
 #[tauri::command]
 pub async fn start_archive_job(
     app: AppHandle,
@@ -485,33 +524,19 @@ pub async fn start_archive_job(
     let job_id_done = job_id.clone();
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
-            let sink = ProgressSink {
-                cancel: cancel.clone(),
-                tx: progress_tx,
-            };
-            run_archive_job_blocking(request, &sink)
+            let sink = ProgressSink::new(cancel, progress_tx);
+            let result = run_archive_job_blocking(request, &sink);
+            (result, sink.take_notices())
         })
         .await;
 
         let _ = emit_progress.await;
 
-        let (cancelled, error, result_path) = match work_result {
-            Ok(Ok(result_path)) => (false, None, result_path),
-            Ok(Err(message)) if message == ARCHIVE_JOB_CANCELLED => (true, None, None),
-            Ok(Err(message)) => (false, Some(message), None),
-            Err(join_error) => (
-                false,
-                Some(format!("Archive task failed: {}", join_error)),
-                None,
-            ),
-        };
-        let finished = ArchiveJobFinishedPayload {
-            job_id: job_id_done.clone(),
-            success: !cancelled && error.is_none(),
-            cancelled,
-            error,
-            result_path,
-        };
+        let (result, notices) = work_result.unwrap_or_else(|join_error| {
+            let message = format!("Archive task failed: {}", join_error);
+            (Err(message), Vec::new())
+        });
+        let finished = finished_payload(job_id_done.clone(), result, notices);
 
         let _ = app_done.emit("archive-job-finished", &finished);
 
@@ -538,5 +563,32 @@ pub fn cancel_archive_job(job_id: String) -> bool {
         true
     } else {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_finished_job_tells_a_few_messages_and_counts_the_rest() {
+        let finished = |result, count: usize| {
+            let notices = (1..=count).map(|n| format!("kept {n}")).collect();
+            finished_payload("job".to_string(), result, notices)
+        };
+        let cancelled = || Err(ARCHIVE_JOB_CANCELLED.to_string());
+
+        assert!(finished(cancelled(), 0).cancelled);
+        let told = finished(cancelled(), 1);
+        assert!(!told.cancelled && !told.success);
+        assert_eq!(told.error.as_deref(), Some("kept 1"));
+
+        let kept = finished(Ok(None), 1);
+        assert!(kept.success);
+        assert_eq!(kept.error.as_deref(), Some("kept 1"));
+        assert_eq!(finished(Ok(None), 0).error, None);
+
+        let failed = finished(Err("failed".to_string()), 7).error.unwrap();
+        assert_eq!(failed, "failed\nkept 1\nkept 2\nkept 3\nkept 4\nand 3 more");
     }
 }

@@ -560,9 +560,9 @@ fn extract_with(
     })
 }
 
-/// A hidden folder only this user can open, inside the destination.
-fn create_staging_folder(dest_dir: &Path) -> Result<tempfile::TempDir, String> {
-    sandbox::private_folder(dest_dir, ".vela-rar-")
+/// A hidden folder only this user can open, inside `parent`.
+fn create_staging_folder(parent: &Path) -> Result<tempfile::TempDir, String> {
+    sandbox::private_folder(parent, ".vela-rar-")
         .map_err(|error| format!("Failed to create temporary folder: {}", error))
 }
 
@@ -649,10 +649,10 @@ fn extract_listed(
         options.conflict_resolutions,
         options.sink,
     )?;
-    let staging_folder = create_staging_folder(dest_dir)?;
+    let staging_folder = create_staging_folder(&writer.staging_parent()?)?;
     let staging = dunce::canonicalize(staging_folder.path())
         .map_err(|error| format!("Failed to resolve temporary folder: {}", error))?;
-    // Staged entries are reached below the destination, never through a link.
+    // Staged entries are reached below the parent folder, never through a link.
     let staging_name = PathBuf::from(staging.file_name().unwrap_or_default());
 
     // The tool must not unpack more than it listed, and the disk must hold that.
