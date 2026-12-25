@@ -676,6 +676,95 @@ fn find_in_application_dir(directory: &Path, desktop_id: &str, depth: usize) -> 
 mod tests {
     use super::*;
 
+    /// Runs in a process of its own: the folders come from the environment.
+    #[test]
+    fn base_folders_follow_the_xdg_variables() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().to_str().unwrap();
+        for base in ["home/.local/share", "own", "one", "two"] {
+            let applications = temp.path().join(base).join("applications");
+            fs::create_dir_all(&applications).unwrap();
+            let id = base.replace(['/', '.'], "");
+            fs::write(
+                applications.join("mimeapps.list"),
+                format!("[Default Applications]\ntext/x-test={id}-default.desktop\n"),
+            )
+            .unwrap();
+            fs::write(
+                applications.join("mimeinfo.cache"),
+                format!("[MIME Cache]\ntext/x-test={id}.desktop\n"),
+            )
+            .unwrap();
+        }
+        let run = |data_home: Option<&str>, data_dirs: Option<&str>| {
+            let mut command = Command::new(env::current_exe().unwrap());
+            command
+                .args(["--exact", "--ignored", "--nocapture"])
+                .arg("open_with::linux::desktop::tests::print_base_folders")
+                .env("HOME", format!("{root}/home"))
+                .env("XDG_CONFIG_HOME", format!("{root}/config"))
+                .env("XDG_CONFIG_DIRS", format!("{root}/etc"));
+            for (name, value) in [("XDG_DATA_HOME", data_home), ("XDG_DATA_DIRS", data_dirs)] {
+                match value {
+                    Some(value) => command.env(name, value.replace('~', root)),
+                    None => command.env_remove(name),
+                };
+            }
+            let output = String::from_utf8(command.output().unwrap().stdout).unwrap();
+            let lines = output.lines().filter_map(|line| line.split_once("=> "));
+            lines
+                .map(|(_, folders)| folders.replace(root, "~"))
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            run(None, Some("~/one:~/two/")),
+            [
+                "~/home/.local/share ~/one ~/two/",
+                "~/home/.local/share/applications ~/one/applications ~/two/applications \
+                 ~/home/.local/share/flatpak/exports/share/applications \
+                 /var/lib/flatpak/exports/share/applications",
+                "homelocalshare-default.desktop",
+                "homelocalshare.desktop one.desktop two.desktop",
+            ]
+        );
+        assert_eq!(
+            run(Some("~/own"), Some("~/two:~/one")),
+            [
+                "~/own ~/two ~/one",
+                "~/own/applications ~/two/applications ~/one/applications \
+                 ~/home/.local/share/flatpak/exports/share/applications \
+                 /var/lib/flatpak/exports/share/applications",
+                "own-default.desktop",
+                "own.desktop two.desktop one.desktop",
+            ]
+        );
+        assert_eq!(
+            run(Some("~/own"), None)[..3],
+            [
+                "~/own /usr/local/share /usr/share",
+                "~/own/applications /usr/local/share/applications /usr/share/applications \
+                 ~/home/.local/share/flatpak/exports/share/applications \
+                 /var/lib/flatpak/exports/share/applications",
+                "own-default.desktop",
+            ]
+        );
+    }
+
+    #[test]
+    #[ignore = "started by the test above"]
+    fn print_base_folders() {
+        let list = |folders: Vec<PathBuf>| {
+            let folders: Vec<_> = folders.iter().map(|path| path.to_str().unwrap()).collect();
+            folders.join(" ")
+        };
+        let entries = get_mimeapps_entries("text/x-test");
+        println!("\n=> {}", list(get_icon_dirs()));
+        println!("=> {}", list(application_dirs()));
+        println!("=> {}", entries.default_app.unwrap());
+        println!("=> {}", entries.other_apps.join(" "));
+    }
+
     #[test]
     fn reads_only_the_main_desktop_entry_section() {
         let temp = tempfile::tempdir().unwrap();

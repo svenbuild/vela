@@ -1069,13 +1069,15 @@ mod tests {
 /dev/nvme0n1p2 / ext4 rw,relatime 0 0
 gocryptfs /home/user/Vault\\040Docs fuse.gocryptfs rw,nosuid 0 0
 /home/user/.Private /home/user/Private ecryptfs rw 0 0
+encfs /mnt/a\\134b\\011\\303\\274\\9 fuse rw 0 0
 tmpfs /tmp tmpfs rw 0 0
 ";
         assert_eq!(
             private_mount_points(mounts),
             [
                 PathBuf::from("/home/user/Vault Docs"),
-                PathBuf::from("/home/user/Private")
+                PathBuf::from("/home/user/Private"),
+                PathBuf::from("/mnt/a\\b\tü\\9")
             ]
         );
     }

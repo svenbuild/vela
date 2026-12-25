@@ -488,9 +488,10 @@ pub async fn get_startup_storage_bootstrap(
 #[cfg(test)]
 mod tests {
     use super::{
-        load_storage_file, migrate_legacy_user_storage_files_in_user_data_dir,
-        migrate_legacy_virtual_paths_in_file, read_projects, recover_storage_file, write_projects,
-        StartupStorageFileBootstrap, StorageFileRecovery, MISSING_STATUS, READY_STATUS,
+        build_error_payload, load_storage_file, migrate_legacy_user_storage_files_in_user_data_dir,
+        migrate_legacy_virtual_paths_in_file, normalize_path, read_projects, recover_storage_file,
+        write_projects, StartupStorageFileBootstrap, StorageFileRecovery, MISSING_STATUS,
+        READY_STATUS,
     };
     use crate::user_storage_files_config::user_storage_files_config;
     use serde_json::Value;
@@ -531,6 +532,48 @@ mod tests {
         }
         assert!(read_projects(dir.path()).is_err());
         assert!(write_projects(dir.path(), &[], vec![]).is_err());
+    }
+
+    #[test]
+    fn files_that_cannot_be_loaded_carry_only_path_status_and_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let expected = |path: &str, status: &str, error: Value| {
+            serde_json::json!({
+                "path": path,
+                "status": status,
+                "data": null,
+                "schemaVersion": null,
+                "error": error,
+                "recovery": null,
+            })
+        };
+        fs::write(dir.path().join("broken"), "{").unwrap();
+        fs::write(dir.path().join("list"), r#"[{"__schemaVersion":1}]"#).unwrap();
+        fs::create_dir(dir.path().join("folder")).unwrap();
+        let folder_error = fs::read_to_string(dir.path().join("folder")).unwrap_err();
+        for (name, status, error) in [
+            ("gone", "missing", Value::Null),
+            ("folder", "error", folder_error.to_string().into()),
+            (
+                "broken",
+                "invalid",
+                "EOF while parsing an object at line 1 column 1".into(),
+            ),
+            ("list", "invalid", "Expected a JSON object".into()),
+        ] {
+            let path = dir.path().join(name);
+            let file = load_storage_file(&path, Some("__schemaVersion"));
+            assert_eq!(
+                serde_json::to_value(file).unwrap(),
+                expected(&normalize_path(&path), status, error)
+            );
+        }
+
+        let failed = expected("", "error", "no folder".into());
+        assert_eq!(
+            serde_json::to_value(build_error_payload("no folder".to_string())).unwrap(),
+            serde_json::json!({"userSettings": failed, "workspaces": failed, "userStats": failed})
+        );
     }
 
     #[test]
