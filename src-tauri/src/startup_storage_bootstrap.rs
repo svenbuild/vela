@@ -45,6 +45,19 @@ pub struct StartupStorageFileBootstrap {
     recovery: Option<StorageFileRecovery>,
 }
 
+impl StartupStorageFileBootstrap {
+    fn without_data(path: String, status: &'static str, error: Option<String>) -> Self {
+        Self {
+            path,
+            status,
+            data: None,
+            schema_version: None,
+            error,
+            recovery: None,
+        }
+    }
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartupStorageBootstrapPayload {
@@ -231,52 +244,40 @@ fn load_storage_file(path: &Path, schema_version_key: Option<&str>) -> StartupSt
     let content = match fs::read_to_string(path) {
         Ok(content) => content,
         Err(error) if error.kind() == ErrorKind::NotFound => {
-            return StartupStorageFileBootstrap {
-                path: normalized_path,
-                status: MISSING_STATUS,
-                data: None,
-                schema_version: None,
-                error: None,
-                recovery: None,
-            };
+            return StartupStorageFileBootstrap::without_data(
+                normalized_path,
+                MISSING_STATUS,
+                None,
+            );
         }
         Err(error) => {
-            return StartupStorageFileBootstrap {
-                path: normalized_path,
-                status: ERROR_STATUS,
-                data: None,
-                schema_version: None,
-                error: Some(error.to_string()),
-                recovery: None,
-            };
+            return StartupStorageFileBootstrap::without_data(
+                normalized_path,
+                ERROR_STATUS,
+                Some(error.to_string()),
+            );
         }
     };
 
     let value: Value = match serde_json::from_str(&content) {
         Ok(value) => value,
         Err(error) => {
-            return StartupStorageFileBootstrap {
-                path: normalized_path,
-                status: INVALID_STATUS,
-                data: None,
-                schema_version: None,
-                error: Some(error.to_string()),
-                recovery: None,
-            };
+            return StartupStorageFileBootstrap::without_data(
+                normalized_path,
+                INVALID_STATUS,
+                Some(error.to_string()),
+            );
         }
     };
 
     let data = match value {
         Value::Object(object) => object,
         _ => {
-            return StartupStorageFileBootstrap {
-                path: normalized_path,
-                status: INVALID_STATUS,
-                data: None,
-                schema_version: None,
-                error: Some("Expected a JSON object".to_string()),
-                recovery: None,
-            };
+            return StartupStorageFileBootstrap::without_data(
+                normalized_path,
+                INVALID_STATUS,
+                Some("Expected a JSON object".to_string()),
+            );
         }
     };
 
@@ -295,34 +296,12 @@ fn load_storage_file(path: &Path, schema_version_key: Option<&str>) -> StartupSt
 }
 
 fn build_error_payload(error: String) -> StartupStorageBootstrapPayload {
-    let empty_path = String::new();
-    let file_error = Some(error);
+    let file = StartupStorageFileBootstrap::without_data(String::new(), ERROR_STATUS, Some(error));
 
     StartupStorageBootstrapPayload {
-        user_settings: StartupStorageFileBootstrap {
-            path: empty_path.clone(),
-            status: ERROR_STATUS,
-            data: None,
-            schema_version: None,
-            error: file_error.clone(),
-            recovery: None,
-        },
-        workspaces: StartupStorageFileBootstrap {
-            path: empty_path.clone(),
-            status: ERROR_STATUS,
-            data: None,
-            schema_version: None,
-            error: file_error.clone(),
-            recovery: None,
-        },
-        user_stats: StartupStorageFileBootstrap {
-            path: empty_path,
-            status: ERROR_STATUS,
-            data: None,
-            schema_version: None,
-            error: file_error,
-            recovery: None,
-        },
+        user_settings: file.clone(),
+        workspaces: file.clone(),
+        user_stats: file,
     }
 }
 
