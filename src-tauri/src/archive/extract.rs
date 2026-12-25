@@ -373,7 +373,7 @@ pub fn extract_archive_to_directory_with_options(
 
 #[cfg(test)]
 mod tests {
-    use super::super::browse::tests::write_zip;
+    use super::super::browse::tests::{write_encrypted_zip, write_zip};
     use super::super::jobs::ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS;
     use super::*;
     use std::io::Write;
@@ -753,13 +753,7 @@ mod tests {
     fn extract_encrypted_zip_rejects_wrong_password() {
         let temp = tempfile::tempdir().unwrap();
         let zip_path = temp.path().join("encrypted.zip");
-        let mut zip_writer = ZipWriter::new(fs::File::create(&zip_path).unwrap());
-        let options = zip_file_options()
-            .with_deprecated_encryption(b"aaaaaa")
-            .unwrap();
-        zip_writer.start_file("secret.txt", options).unwrap();
-        zip_writer.write_all(b"hidden").unwrap();
-        zip_writer.finish().unwrap();
+        write_encrypted_zip(&zip_path, b"aaaaaa");
 
         let extract_dir = temp.path().join("extracted");
         fs::create_dir_all(&extract_dir).unwrap();

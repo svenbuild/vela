@@ -716,16 +716,9 @@ mod tests {
 
     #[test]
     fn read_only_archives_are_refused() {
-        use zip::unstable::write::FileOptionsExt;
         let temp = tempfile::tempdir().unwrap();
         let archive = temp.path().join("secret.zip");
-        let mut writer = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
-        let options = zip::write::SimpleFileOptions::default()
-            .with_deprecated_encryption(b"password")
-            .unwrap();
-        writer.start_file("secret.txt", options).unwrap();
-        writer.write_all(b"hidden").unwrap();
-        writer.finish().unwrap();
+        super::super::browse::tests::write_encrypted_zip(&archive, b"password");
         let original = fs::read(&archive).unwrap();
 
         let edit = Edit::Delete(vec![PathBuf::from("secret.txt")]);

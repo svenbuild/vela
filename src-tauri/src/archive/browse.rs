@@ -691,6 +691,7 @@ pub async fn can_browse_archive(path: String) -> bool {
 pub(crate) mod tests {
     use super::*;
     use std::io::Write;
+    use zip::unstable::write::FileOptionsExt;
 
     pub(crate) fn write_zip(path: &Path, files: &[(&str, &[u8])]) {
         let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
@@ -706,6 +707,17 @@ pub(crate) mod tests {
                 writer.write_all(data).unwrap();
             }
         }
+        writer.finish().unwrap();
+    }
+
+    /// Holds `secret.txt` with the text "hidden".
+    pub(crate) fn write_encrypted_zip(path: &Path, password: &[u8]) {
+        let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        let options = zip::write::SimpleFileOptions::default()
+            .with_deprecated_encryption(password)
+            .unwrap();
+        writer.start_file("secret.txt", options).unwrap();
+        writer.write_all(b"hidden").unwrap();
         writer.finish().unwrap();
     }
 
@@ -943,16 +955,9 @@ pub(crate) mod tests {
 
     #[test]
     fn encrypted_entries_are_not_unpacked_without_extract() {
-        use zip::unstable::write::FileOptionsExt;
         let temp = tempfile::tempdir().unwrap();
         let zip = temp.path().join("secret.zip");
-        let mut writer = zip::ZipWriter::new(fs::File::create(&zip).unwrap());
-        let options = zip::write::SimpleFileOptions::default()
-            .with_deprecated_encryption(b"password")
-            .unwrap();
-        writer.start_file("secret.txt", options).unwrap();
-        writer.write_all(b"hidden").unwrap();
-        writer.finish().unwrap();
+        write_encrypted_zip(&zip, b"password");
 
         let top = read_folder(&zip.to_string_lossy()).unwrap().unwrap();
         assert_eq!(top.archive.unwrap().read_only.as_deref(), Some("encrypted"));

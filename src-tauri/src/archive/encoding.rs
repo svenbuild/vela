@@ -228,7 +228,6 @@ fn check_zip_archive(path: &Path) -> Result<ArchiveCheckResult, String> {
 mod tests {
     use super::*;
     use std::io::Write;
-    use zip::unstable::write::FileOptionsExt;
     use zip::write::SimpleFileOptions;
     use zip::ZipWriter;
 
@@ -256,13 +255,7 @@ mod tests {
     fn check_archive_detects_encrypted_zip_without_encoding_prompt() {
         let temp = tempfile::tempdir().unwrap();
         let zip_path = temp.path().join("encrypted.zip");
-        let mut zip_writer = ZipWriter::new(fs::File::create(&zip_path).unwrap());
-        let options = zip_file_options()
-            .with_deprecated_encryption(b"aaaaaa")
-            .unwrap();
-        zip_writer.start_file("secret.txt", options).unwrap();
-        zip_writer.write_all(b"hidden").unwrap();
-        zip_writer.finish().unwrap();
+        super::super::browse::tests::write_encrypted_zip(&zip_path, b"aaaaaa");
 
         let result = check_archive_path(&zip_path.to_string_lossy()).unwrap();
         assert!(result.encrypted);
