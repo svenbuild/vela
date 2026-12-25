@@ -25,6 +25,8 @@ the heading format `## [version] - date`.
 - Linux: large folders on an SMB share that the desktop connected open much
   sooner. Vela gets the details of the files together with their names instead of
   asking the server for every file.
+- Linux: pasting many files into an SMB share starts sooner, for 300 files about
+  a second.
 
 ## [1.2.2] - 2026-12-25
 

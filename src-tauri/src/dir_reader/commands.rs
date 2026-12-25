@@ -331,18 +331,47 @@ pub async fn path_exists(path: String) -> bool {
         .unwrap_or(false)
 }
 
-/// `path_exists` for many paths, all checked at the same time.
+/// GVfs answers slower the more requests wait at the same time.
+const SHARE_THREADS: usize = 8;
+
+/// `path_exists` for many paths, all checked at the same time, but only a few at a time for SMB
+/// folders that the desktop mounts.
 #[tauri::command]
 pub async fn paths_exist(paths: Vec<String>) -> Vec<bool> {
-    let checks: Vec<_> = paths
+    let (on_share, others): (Vec<_>, Vec<_>) = paths
         .into_iter()
-        .map(|path| tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path)))
+        .enumerate()
+        .partition(|(_, path)| crate::smb_share::is_smb_share(Path::new(path)));
+    let mut exist = vec![false; on_share.len() + others.len()];
+    let share_checks = (!on_share.is_empty())
+        .then(|| tauri::async_runtime::spawn_blocking(move || check_on_share(on_share)));
+    let checks: Vec<_> = others
+        .into_iter()
+        .map(|(place, path)| {
+            let check =
+                tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path));
+            (place, check)
+        })
         .collect();
-    let mut exist = Vec::with_capacity(checks.len());
-    for check in checks {
-        exist.push(check.await.unwrap_or(false));
+    for (place, check) in checks {
+        exist[place] = check.await.unwrap_or(false);
+    }
+    if let Some(checks) = share_checks {
+        for (place, exists) in checks.await.unwrap_or_default() {
+            exist[place] = exists;
+        }
     }
     exist
+}
+
+fn check_on_share(paths: Vec<(usize, String)>) -> Vec<(usize, bool)> {
+    use rayon::prelude::*;
+
+    let check = |(place, path)| (place, path_helpers::path_exists(path));
+    match crate::utils::disk_threads(SHARE_THREADS.min(paths.len())) {
+        Ok(threads) => threads.install(|| paths.into_par_iter().map(check).collect()),
+        Err(_) => paths.into_iter().map(check).collect(),
+    }
 }
 
 #[tauri::command]
@@ -416,5 +445,39 @@ mod gallery_worker_tests {
         assert_eq!(result.err().as_deref(), Some("Gallery source timed out"));
         assert!(token.is_cancelled());
         assert!(worker.try_lock().is_err());
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod paths_exist_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_mixed_list_keeps_its_order() {
+        let temp = tempfile::tempdir().unwrap();
+        let share = temp.path().join(crate::smb_share::TEST_SHARE);
+        std::fs::create_dir(&share).unwrap();
+        let mut paths = Vec::new();
+        let mut expected = Vec::new();
+        for index in 0..60 {
+            let folder = if index % 3 == 0 { temp.path() } else { &share };
+            let path = folder.join(format!("{index}.txt"));
+            let exists = index % 5 < 2;
+            if exists {
+                std::fs::write(&path, b"").unwrap();
+            }
+            paths.push(path.to_string_lossy().into_owned());
+            expected.push(exists);
+        }
+
+        assert_eq!(paths_exist(paths.clone()).await, expected);
+        let (on_share, _): (Vec<_>, Vec<_>) = paths
+            .into_iter()
+            .zip(expected)
+            .partition(|(path, _)| crate::smb_share::is_smb_share(Path::new(path)));
+        assert_eq!(on_share.len(), 40);
+        let (paths, expected): (Vec<_>, Vec<_>) = on_share.into_iter().unzip();
+        assert_eq!(paths_exist(paths).await, expected);
+        assert!(paths_exist(Vec::new()).await.is_empty());
     }
 }
