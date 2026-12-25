@@ -39,10 +39,12 @@ const {
       :min-size="infoPanelLayout.MIN_PREVIEW_HEIGHT_PX"
       :max-size="infoPanelLayout.MAX_PREVIEW_HEIGHT_PX"
     >
-      <InfoPanelPreview
-        :selected-entry="selectedEntry"
-        :is-current-dir="isCurrentDir"
-      />
+      <div class="info-panel-resizable-layout__preview">
+        <InfoPanelPreview
+          :selected-entry="selectedEntry"
+          :is-current-dir="isCurrentDir"
+        />
+      </div>
     </ResizablePanel>
     <ResizableHandle
       @dragging="handlePreviewHeightHandleDragging"
@@ -66,8 +68,27 @@ const {
 .info-panel-resizable-layout {
   overflow: hidden;
   width: 100%;
+
+  /* Reaches the edge of the pane, where the scrollbar of the properties lies. The panel group sets
+     its width inline. */
+  min-width: calc(100% + var(--vela-pad-panel));
   height: 100%;
   min-height: 0;
+  margin-inline-end: calc(-1 * var(--vela-pad-panel));
+}
+
+.info-panel-resizable-layout__preview {
+  height: 100%;
+  padding-inline-end: var(--vela-pad-panel);
+}
+
+.info-panel-resizable-layout__details :deep(.info-panel-header) {
+  margin-inline-end: var(--vela-pad-panel);
+}
+
+.info-panel-resizable-layout > :deep(.vela-ui-resizable-handle) {
+  width: auto;
+  margin-inline-end: var(--vela-pad-panel);
 }
 
 .info-panel-resizable-layout__details {

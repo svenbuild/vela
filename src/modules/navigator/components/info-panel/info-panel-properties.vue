@@ -482,6 +482,17 @@ watch(
   flex: none;
 }
 
+/* The scrollbar lies in the free edge of the pane, so it does not cover the values and buttons. */
+.info-panel-properties:not(.info-panel-properties--inline) > :deep(.vela-ui-scroll-area__viewport) {
+  box-sizing: border-box;
+  padding-inline-end: var(--vela-pad-panel);
+}
+
+.info-panel-properties:not(.info-panel-properties--inline) > :deep(.vela-ui-scroll-area-scrollbar) {
+  width: var(--vela-pad-panel);
+  padding: 6px 3px;
+}
+
 .info-panel-properties__empty {
   display: flex;
   height: 100%;

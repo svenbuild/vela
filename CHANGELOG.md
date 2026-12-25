@@ -35,6 +35,8 @@ the heading format `## [version] - date`.
 - After unpacking an archive, folder sizes are measured again. They could stay
   too small.
 - The bar of a nearly full drive is red again.
+- The scrollbar of the details pane no longer covers the values and the button that
+  measures a folder again.
 - Adding a background image that cannot be copied or loaded shows an error.
 - Images with a wrong .gif extension get a thumbnail, and empty files can be
   dropped from a link.
