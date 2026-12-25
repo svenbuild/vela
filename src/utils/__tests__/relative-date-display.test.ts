@@ -29,22 +29,6 @@ function translate(key: string, values?: unknown): string {
     return `${String(values)} sec ago`;
   }
 
-  if (key === 'relativeTime.minutesAgo') {
-    return `${String(values)} min ago`;
-  }
-
-  if (key === 'relativeTime.hoursAgo') {
-    return `${String(values)} hours ago`;
-  }
-
-  if (key === 'fileBrowser.listModifiedDate.todayAt') {
-    return `Today at ${(values as { time: string }).time}`;
-  }
-
-  if (key === 'fileBrowser.listModifiedDate.yesterdayAt') {
-    return `Yesterday, ${(values as { time: string }).time}`;
-  }
-
   return key;
 }
 

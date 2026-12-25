@@ -177,7 +177,6 @@ describe('user stats reorder setters', () => {
       favorites,
     }));
     lazyStoreSetMock.mockClear();
-    lazyStoreSaveMock.mockClear();
 
     await store.setFavorites([createFavorite('/a'), createFavorite('/other')]);
     await store.setFavorites(favorites);
@@ -203,7 +202,6 @@ describe('user stats reorder setters', () => {
       taggedItems,
     }));
     lazyStoreSetMock.mockClear();
-    lazyStoreSaveMock.mockClear();
 
     const workItems = [taggedItems[2], taggedItems[0]];
     const nextTaggedItems = reorderMatchingItems(

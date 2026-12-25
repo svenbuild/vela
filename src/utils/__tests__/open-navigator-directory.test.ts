@@ -35,7 +35,6 @@ vi.mock('@/router/routes', () => ({
 }));
 
 import { openNavigatorContainingDirectory, openNavigatorNavigablePath, openNavigatorPath } from '@/utils/open-navigator-directory';
-import { loadNavigatorRoute } from '@/router/routes';
 
 function createRouter(routeName: string | symbol | null | undefined): Router {
   return {
@@ -68,7 +67,6 @@ describe('openNavigatorPath', () => {
     openNewTabMock.mockReset().mockResolvedValue(undefined);
     openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
     setPendingLaunchRevealMock.mockReset();
-    vi.mocked(loadNavigatorRoute).mockClear();
   });
 
   it('navigates immediately and opens the folder in the current tab without waiting for path resolution', async () => {

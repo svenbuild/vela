@@ -32,7 +32,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
-const consoleWarnMock = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
 const userSettingsStoreMock = {
   userSettings: reactive({
@@ -57,7 +57,6 @@ describe('globalShortcuts store', () => {
     invokeMock.mockResolvedValue(undefined);
     userSettingsStoreMock.userSettings.globalShortcuts = {};
     userSettingsStoreMock.setUserSettingsStorage.mockReset();
-    consoleWarnMock.mockClear();
   });
 
   it('does not register OS global shortcuts when the webview label is not main', async () => {

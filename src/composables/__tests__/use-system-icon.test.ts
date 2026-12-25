@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  afterEach, beforeEach, describe, expect, it, vi,
+  beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { effectScope, ref } from 'vue';
 
@@ -28,10 +28,6 @@ describe('useSystemIcon', () => {
     vi.resetModules();
     invokeMock.mockReset();
     platformMock.mockReturnValue('windows');
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   it('does not reuse a cached file icon for a different file path with the same extension', async () => {

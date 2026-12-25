@@ -16,7 +16,6 @@ const {
 } = vi.hoisted(() => ({
   systemIconState: {
     isPending: false,
-    requestedWhileEnabled: false,
     resolvePendingIcons: [] as Array<() => void>,
   },
   userSettingsStoreMock: {
@@ -37,10 +36,6 @@ vi.mock('@/composables/use-system-icon', () => ({
   useSystemIcon: (params: { enabled: Ref<boolean> }) => {
     const isSystemIconPending = ref(systemIconState.isPending);
 
-    if (params.enabled.value) {
-      systemIconState.requestedWhileEnabled = true;
-    }
-
     systemIconState.resolvePendingIcons.push(() => {
       isSystemIconPending.value = false;
     });
@@ -56,7 +51,6 @@ describe('useNavigatorItemIcon', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     systemIconState.isPending = false;
-    systemIconState.requestedWhileEnabled = false;
     systemIconState.resolvePendingIcons = [];
     userSettingsStoreMock.userSettings.navigator.folderIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.default;
     userSettingsStoreMock.userSettings.navigator.fileIconTheme = BUILTIN_NAVIGATOR_ICON_THEME_IDS.default;

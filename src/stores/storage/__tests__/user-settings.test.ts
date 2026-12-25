@@ -34,14 +34,12 @@ const {
   lazyStoreSetMock,
   listenMock,
   themeEventCallbacks,
-  webviewSetZoomMock,
 } = vi.hoisted(() => ({
   emitMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
   lazyStoreSetMock: vi.fn(),
   listenMock: vi.fn(),
   themeEventCallbacks: new Map<string, SettingsEventCallback>(),
-  webviewSetZoomMock: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/plugin-store', () => ({
@@ -67,7 +65,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 vi.mock('@tauri-apps/api/webview', () => ({
   getCurrentWebview: () => ({
-    setZoom: webviewSetZoomMock,
+    setZoom: vi.fn(),
   }),
 }));
 
@@ -109,7 +107,6 @@ describe('user settings theme sync', () => {
     emitMock.mockReset().mockResolvedValue(undefined);
     lazyStoreSaveMock.mockReset();
     lazyStoreSetMock.mockReset();
-    webviewSetZoomMock.mockReset();
     themeEventCallbacks.clear();
     listenMock.mockReset().mockImplementation(async (
       eventName: string,
@@ -251,7 +248,6 @@ describe('user settings folder settings path lifecycle', () => {
     emitMock.mockReset().mockResolvedValue(undefined);
     lazyStoreSaveMock.mockReset();
     lazyStoreSetMock.mockReset();
-    webviewSetZoomMock.mockReset();
     themeEventCallbacks.clear();
     listenMock.mockReset().mockImplementation(async (
       eventName: string,
@@ -499,7 +495,6 @@ describe('user settings info panel visibility', () => {
     emitMock.mockReset().mockResolvedValue(undefined);
     lazyStoreSaveMock.mockReset();
     lazyStoreSetMock.mockReset();
-    webviewSetZoomMock.mockReset();
     themeEventCallbacks.clear();
     listenMock.mockReset().mockImplementation(async (
       eventName: string,
@@ -572,7 +567,6 @@ describe('default terminal setting', () => {
     emitMock.mockReset().mockResolvedValue(undefined);
     lazyStoreSaveMock.mockReset();
     lazyStoreSetMock.mockReset();
-    webviewSetZoomMock.mockReset();
     themeEventCallbacks.clear();
     listenMock.mockReset().mockImplementation(async (
       eventName: string,

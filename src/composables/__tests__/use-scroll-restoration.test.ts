@@ -31,7 +31,7 @@ async function flushRestore() {
 }
 
 // A saved position of 900 px in a container that can only scroll 100 px to the side
-function mountUnreachableRestore(isLayoutSettled: () => boolean, inlineNamespace?: string) {
+function mountUnreachableRestore(isLayoutSettled: () => boolean) {
   const container = document.createElement('div');
   const containerRef = ref<HTMLElement | null>(null);
   const totalSize = ref(1000);
@@ -39,8 +39,7 @@ function mountUnreachableRestore(isLayoutSettled: () => boolean, inlineNamespace
     container.scrollLeft = Math.min(scrollInline, 100);
   });
 
-  const inlineKey = inlineNamespace ? getScrollRestorationKey(inlineNamespace, 'tab-a') : 'tab-a:inline';
-  useScrollRestorationStore().setScrollTop(inlineKey, 900);
+  useScrollRestorationStore().setScrollTop('tab-a:inline', 900);
 
   let restoration!: ReturnType<typeof useScrollRestoration>;
   const wrapper = mount(defineComponent({
@@ -49,7 +48,6 @@ function mountUnreachableRestore(isLayoutSettled: () => boolean, inlineNamespace
         stateKey: ref('tab-a'),
         scrollContainerRef: containerRef,
         setScrollInline,
-        inlineStateNamespace: () => inlineNamespace,
         restoreTriggers: [totalSize],
         isLayoutSettled,
       });

@@ -12,22 +12,14 @@ import type { Tab, Workspace } from '@/types/workspaces';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
 const {
-  closeWindowMock,
   invokeMock,
   lazyStoreGetMock,
   lazyStoreSaveMock,
-  routerPushMock,
-  toastCustomMock,
-  updateInfoPanelMock,
   userSettingsMock,
 } = vi.hoisted(() => ({
-  closeWindowMock: vi.fn(),
   invokeMock: vi.fn(),
   lazyStoreGetMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
-  routerPushMock: vi.fn(),
-  toastCustomMock: vi.fn(),
-  updateInfoPanelMock: vi.fn(),
   userSettingsMock: {
     navigator: {
       lastTabCloseBehavior: 'createDefaultTab' as 'createDefaultTab' | 'closeWindow' | 'navigateToHomePage',
@@ -45,7 +37,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
-    close: closeWindowMock,
+    close: vi.fn(),
   }),
 }));
 
@@ -71,20 +63,20 @@ vi.mock('vue-i18n', () => ({
 
 vi.mock('@/router', () => ({
   default: {
-    push: routerPushMock,
+    push: vi.fn(),
   },
 }));
 
 vi.mock('@/components/ui/toaster', () => ({
   toast: {
-    custom: toastCustomMock,
+    custom: vi.fn(),
   },
   ToastStatic: {},
 }));
 
 vi.mock('@/stores/runtime/navigator', () => ({
   useNavigatorStore: () => ({
-    updateInfoPanel: updateInfoPanelMock,
+    updateInfoPanel: vi.fn(),
   }),
 }));
 
@@ -110,13 +102,9 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 describe('workspaces storage tabs and panes', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    closeWindowMock.mockReset();
     invokeMock.mockReset();
     lazyStoreGetMock.mockReset();
     lazyStoreSaveMock.mockReset();
-    routerPushMock.mockReset();
-    toastCustomMock.mockReset();
-    updateInfoPanelMock.mockReset();
     userSettingsMock.navigator.lastTabCloseBehavior = 'createDefaultTab';
     userSettingsMock.navigator.defaultDirectory = {
       kind: 'userHome',
