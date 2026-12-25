@@ -33,6 +33,7 @@ const SIZES: [(&str, u32); 4] = [
     ("xx-large", 1024),
 ];
 const FAIL_FOLDER: &str = concat!("fail/vela-", env!("CARGO_PKG_VERSION"));
+const FAILED_BEFORE: &str = "Thumbnailer failed for this file before";
 const URI_KEY: &str = "Thumb::URI";
 const MTIME_KEY: &str = "Thumb::MTime";
 const SIZE_KEY: &str = "Thumb::Size";
@@ -181,14 +182,19 @@ pub fn has_failed(root: &Path, source: &Source) -> bool {
     is_current(&source.thumbnail_path(root, FAIL_FOLDER), source)
 }
 
-fn encode_png(image: &DynamicImage, source: &Source, path: &Path) -> Result<(), String> {
+fn encode_png(
+    image: &DynamicImage,
+    source: &Source,
+    path: &Path,
+    compression: png::Compression,
+) -> Result<(), String> {
     let mtime = source.mtime.ok_or("The file has no modification time")?;
     let rgba = image.to_rgba8();
     let file = fs::File::create(path).map_err(|error| error.to_string())?;
     let mut encoder = png::Encoder::new(BufWriter::new(file), rgba.width(), rgba.height());
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    encoder.set_compression(png::Compression::Fast);
+    encoder.set_compression(compression);
     for (key, value) in [
         (URI_KEY, source.uri.clone()),
         (MTIME_KEY, mtime.to_string()),
@@ -207,7 +213,12 @@ fn encode_png(image: &DynamicImage, source: &Source, path: &Path) -> Result<(), 
 }
 
 /// Writes the PNG next to its final place and renames it, so readers never see half a file.
-fn write_thumbnail(image: &DynamicImage, source: &Source, path: &Path) -> Result<(), String> {
+fn write_thumbnail(
+    image: &DynamicImage,
+    source: &Source,
+    path: &Path,
+    compression: png::Compression,
+) -> Result<(), String> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     let folder = path.parent().ok_or("Invalid thumbnail path")?;
     fs::DirBuilder::new()
@@ -220,7 +231,7 @@ fn write_thumbnail(image: &DynamicImage, source: &Source, path: &Path) -> Result
         .suffix(".png")
         .tempfile_in(folder)
         .map_err(|error| format!("Failed to create thumbnail: {error}"))?;
-    encode_png(image, source, temporary.path())?;
+    encode_png(image, source, temporary.path(), compression)?;
     fs::set_permissions(temporary.path(), fs::Permissions::from_mode(0o600))
         .map_err(|error| error.to_string())?;
     temporary
@@ -236,6 +247,16 @@ pub fn store(
     image: &DynamicImage,
     max_dimension: u32,
 ) -> Result<PathBuf, String> {
+    store_compressed(root, source, image, max_dimension, png::Compression::Fast)
+}
+
+fn store_compressed(
+    root: &Path,
+    source: &Source,
+    image: &DynamicImage,
+    max_dimension: u32,
+    compression: png::Compression,
+) -> Result<PathBuf, String> {
     let (folder, size) = size_for(max_dimension);
     let image = if image.width() > size || image.height() > size {
         image.thumbnail(size, size)
@@ -243,13 +264,34 @@ pub fn store(
         image.clone()
     };
     let path = source.thumbnail_path(root, folder);
-    write_thumbnail(&image, source, &path)?;
+    write_thumbnail(&image, source, &path, compression)?;
     Ok(path)
+}
+
+/// Saves `image` in every size. Only the one for `max_dimension` has to succeed. The stronger
+/// compression makes the four files less than half as large, for about 30 ms more.
+fn store_all_sizes(
+    root: &Path,
+    source: &Source,
+    image: &DynamicImage,
+    max_dimension: u32,
+) -> Result<PathBuf, String> {
+    let store = |size| store_compressed(root, source, image, size, png::Compression::Balanced);
+    let requested = store(max_dimension)?;
+    for (_, size) in SIZES {
+        if size != size_for(max_dimension).1 {
+            if let Err(error) = store(size) {
+                log::warn!("Failed to store the {size} px thumbnail: {error}");
+            }
+        }
+    }
+    Ok(requested)
 }
 
 fn record_failure(root: &Path, source: &Source) {
     let marker = DynamicImage::new_rgba8(1, 1);
-    let _ = write_thumbnail(&marker, source, &source.thumbnail_path(root, FAIL_FOLDER));
+    let path = source.thumbnail_path(root, FAIL_FOLDER);
+    let _ = write_thumbnail(&marker, source, &path, png::Compression::Fast);
 }
 
 #[derive(Debug, PartialEq)]
@@ -739,7 +781,6 @@ fn run_thumbnailer(
     source: &Source,
     size: u32,
 ) -> Result<DynamicImage, ThumbnailerError> {
-    let _slot = RunningSlot::acquire();
     let mut template = thumbnailer.built_in.and_then(home_template);
     let result = run_in_new_home(thumbnailer, source, size, &mut template);
     let Some(template) = template else {
@@ -851,10 +892,34 @@ pub fn thumbnail_from_system(
         return Err("Office previews are off".to_string());
     }
     if has_failed(root, source) {
-        return Err("Thumbnailer failed for this file before".to_string());
+        return Err(FAILED_BEFORE.to_string());
     }
-    let (_, size) = size_for(max_dimension);
-    match run_thumbnailer(thumbnailer, source, size) {
+    draw_and_store(root, source, max_dimension, thumbnailer.built_in, |size| {
+        run_thumbnailer(thumbnailer, source, size)
+    })
+}
+
+/// Waits for a free slot, then stores what `draw` makes, unless another request has made the
+/// picture meanwhile or failed.
+fn draw_and_store(
+    root: &Path,
+    source: &Source,
+    max_dimension: u32,
+    built_in: Option<BuiltIn>,
+    draw: impl FnOnce(u32) -> Result<DynamicImage, ThumbnailerError>,
+) -> Result<PathBuf, String> {
+    let _slot = RunningSlot::acquire();
+    if let Some(cached) = find_cached(root, source, max_dimension) {
+        return Ok(cached);
+    }
+    if has_failed(root, source) {
+        return Err(FAILED_BEFORE.to_string());
+    }
+    match draw(size_for(max_dimension).1) {
+        // LibreOffice draws the same picture whatever size is asked for.
+        Ok(image) if built_in == Some(BuiltIn::Office) => {
+            store_all_sizes(root, source, &image, max_dimension)
+        }
         Ok(image) => store(root, source, &image, max_dimension),
         Err(error) => {
             if matches!(error, ThumbnailerError::Failed(_)) {
@@ -1247,5 +1312,126 @@ MimeType=video/mp4;Video/X-Matroska;;
             built_in: None,
         };
         assert!(run_thumbnailer(&failing, &source, 256).is_err());
+    }
+
+    /// A cache folder, a file and the picture drawn for it.
+    fn office_fixture() -> (tempfile::TempDir, PathBuf, PathBuf, DynamicImage) {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("thumbnails");
+        let file = temp.path().join("Report.docx");
+        fs::write(&file, b"source").unwrap();
+        (temp, root, file, DynamicImage::new_rgba8(850, 1100))
+    }
+
+    fn stored_folders(root: &Path, source: &Source) -> Vec<&'static str> {
+        SIZES
+            .iter()
+            .map(|(folder, _)| *folder)
+            .filter(|folder| is_current(&source.thumbnail_path(root, folder), source))
+            .collect()
+    }
+
+    #[test]
+    fn one_office_picture_serves_every_size_until_the_file_changes() {
+        let (_temp, root, file, image) = office_fixture();
+        let mut runs = 0;
+        let mut request = |source: &Source, size| {
+            draw_and_store(&root, source, size, Some(BuiltIn::Office), |_| {
+                runs += 1;
+                Ok(image.clone())
+            })
+            .unwrap()
+        };
+        let source = Source::new(&file).unwrap();
+        for (folder, size) in [SIZES[1], SIZES[0], SIZES[2], SIZES[3]] {
+            let path = request(&source, size);
+            assert_eq!(path, source.thumbnail_path(&root, folder));
+            let (width, height) = image::image_dimensions(&path).unwrap();
+            assert_eq!(width.max(height), size);
+            let text = read_text_chunks(&path).unwrap();
+            assert_eq!(text[URI_KEY], file_uri(&file));
+            assert_eq!(text[MTIME_KEY], source.mtime.unwrap().to_string());
+            assert_eq!(text[SIZE_KEY], "6");
+        }
+
+        fs::write(&file, b"changed source").unwrap();
+        let changed = Source::new(&file).unwrap();
+        request(&changed, 128);
+        request(&changed, 1024);
+        assert_eq!(runs, 2);
+        assert_eq!(stored_folders(&root, &changed).len(), SIZES.len());
+    }
+
+    #[test]
+    fn other_thumbnailers_store_the_requested_size_only() {
+        let (_temp, root, file, image) = office_fixture();
+        let source = Source::new(&file).unwrap();
+        for built_in in [Some(BuiltIn::Pdf), Some(BuiltIn::Video), None] {
+            draw_and_store(&root, &source, 256, built_in, |_| Ok(image.clone())).unwrap();
+            assert_eq!(stored_folders(&root, &source), ["large"]);
+            fs::remove_dir_all(&root).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_failed_extra_size_keeps_the_requested_picture() {
+        let (_temp, root, file, image) = office_fixture();
+        let source = Source::new(&file).unwrap();
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("normal"), b"not a folder").unwrap();
+        let request = |size| {
+            let office = Some(BuiltIn::Office);
+            draw_and_store(&root, &source, size, office, |_| Ok(image.clone()))
+        };
+        assert_eq!(
+            request(256),
+            Ok(source.thumbnail_path(&root, "large")),
+            "the other sizes may fail"
+        );
+        assert_eq!(
+            stored_folders(&root, &source),
+            ["large", "x-large", "xx-large"]
+        );
+        fs::remove_dir_all(root.join("large")).unwrap();
+        fs::write(root.join("large"), b"not a folder").unwrap();
+        fs::remove_dir_all(root.join("x-large")).unwrap();
+        fs::remove_dir_all(root.join("xx-large")).unwrap();
+        assert!(request(256).is_err());
+    }
+
+    #[test]
+    fn a_request_that_waited_does_not_repeat_a_failure() {
+        let (_temp, root, file, _image) = office_fixture();
+        let source = Source::new(&file).unwrap();
+        let request = || {
+            draw_and_store(&root, &source, 256, Some(BuiltIn::Office), |_| {
+                Err(ThumbnailerError::Failed("broken".to_string()))
+            })
+        };
+        assert_ne!(request(), Err(FAILED_BEFORE.to_string()));
+        assert_eq!(request(), Err(FAILED_BEFORE.to_string()));
+    }
+
+    #[test]
+    fn a_request_that_waited_uses_the_picture_made_meanwhile() {
+        let (_temp, root, file, image) = office_fixture();
+        let source = Source::new(&file).unwrap();
+        let runs = std::sync::atomic::AtomicUsize::new(0);
+        // Leaves one slot, so the second request waits for the first one.
+        let _slot = RunningSlot::acquire();
+        std::thread::scope(|scope| {
+            for size in [128, 1024] {
+                let (root, source, image, runs) = (&root, &source, &image, &runs);
+                scope.spawn(move || {
+                    draw_and_store(root, source, size, Some(BuiltIn::Office), |_| {
+                        runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        std::thread::sleep(Duration::from_millis(100));
+                        Ok(image.clone())
+                    })
+                    .unwrap()
+                });
+            }
+        });
+        assert_eq!(runs.into_inner(), 1);
     }
 }

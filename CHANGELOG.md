@@ -14,6 +14,9 @@ the heading format `## [version] - date`.
 - LAN share: the photo overview loads small previews of JPEG and PNG pictures
   instead of the full photos, so it shows much sooner. Opening a photo still
   loads the original.
+- Linux: LibreOffice draws an Office file once for all preview sizes. The
+  details pane and Quick View show the page at once when the file list has
+  already made its preview, and Vela needs far less computing time.
 
 ## [1.2.2] - 2026-12-25
 
