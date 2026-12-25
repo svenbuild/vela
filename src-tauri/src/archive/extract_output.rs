@@ -62,6 +62,8 @@ pub fn find_output_conflicts(
     sink: Option<&ProgressSink>,
 ) -> Result<Vec<OutputConflict>, String> {
     let mut existing_directories = HashSet::new();
+    // Looked up once: in a network folder each lookup is several round trips.
+    let mut missing_directories = HashSet::new();
     let mut reported_paths = HashSet::new();
     let mut conflicts = Vec::new();
 
@@ -78,13 +80,22 @@ pub fn find_output_conflicts(
             if existing_directories.contains(&relative_path) {
                 continue;
             }
+            if missing_directories.contains(&relative_path) {
+                break;
+            }
 
             let is_entry = component_index + 1 == component_count;
             let needs_directory = !is_entry || entry.is_dir;
             let output_path = dest_dir.join(&relative_path);
 
-            let Ok(metadata) = fs::symlink_metadata(&output_path) else {
-                break;
+            let metadata = match fs::symlink_metadata(&output_path) {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    if needs_directory && error.kind() == io::ErrorKind::NotFound {
+                        missing_directories.insert(relative_path);
+                    }
+                    break;
+                }
             };
 
             if needs_directory && metadata.is_dir() {
@@ -1125,6 +1136,26 @@ mod tests {
         entries: Vec<PlannedEntry>,
     ) -> EntryWriter<'a> {
         EntryWriter::start(archive, dest, entries, None, None).unwrap()
+    }
+
+    #[test]
+    fn conflicts_are_found_next_to_folders_that_do_not_exist() {
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir(temp.path().join("old")).unwrap();
+        fs::write(temp.path().join("old/a"), b"old").unwrap();
+        let entries = [
+            planned(0, "new/a", false),
+            planned(1, "new/sub", true),
+            planned(2, "new/sub/b", false),
+            planned(3, "old/b", false),
+            planned(4, "old/a", false),
+            planned(5, "old/new/a", false),
+        ];
+
+        let conflicts = find_output_conflicts(&entries, temp.path(), None).unwrap();
+
+        assert_eq!(conflicts.len(), 1);
+        assert_eq!(conflicts[0].relative_path, Path::new("old/a"));
     }
 
     #[test]

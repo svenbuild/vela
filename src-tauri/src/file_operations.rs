@@ -804,6 +804,24 @@ struct ConflictPair {
     is_type_mismatch: bool,
     /// False when both are plain files in different folders, so neither path leads to the other.
     may_be_same_item: bool,
+    source_details: Option<FileDetails>,
+    dest_details: Option<FileDetails>,
+}
+
+/// Size and time of a file for the conflict dialog.
+#[derive(Clone, Copy)]
+struct FileDetails {
+    size: u64,
+    modified_ms: Option<u64>,
+}
+
+impl FileDetails {
+    fn new(metadata: &fs::Metadata) -> Self {
+        Self {
+            size: metadata.len(),
+            modified_ms: metadata.modified().ok().and_then(system_time_to_unix_ms),
+        }
+    }
 }
 
 impl ConflictPair {
@@ -818,49 +836,35 @@ impl ConflictPair {
                 replace_removes_source,
             )
         } else {
-            file_conflict(
-                &self.source,
-                &self.dest,
-                self.relative_path,
-                replace_removes_source,
-            )
+            self.file_conflict(replace_removes_source)
         }
     }
-}
 
-fn file_conflict(
-    source_path: &Path,
-    dest_path: &Path,
-    relative_path: String,
-    replace_removes_source: bool,
-) -> ConflictItem {
-    let source_meta = fs::metadata(source_path).ok();
-    let source_size = source_meta.as_ref().map(|metadata| metadata.len());
-    let source_modified_ms = source_meta
-        .as_ref()
-        .and_then(|metadata| metadata.modified().ok())
-        .and_then(system_time_to_unix_ms);
-    let dest_meta = fs::metadata(dest_path).ok();
-    let destination_size = dest_meta.as_ref().map(|metadata| metadata.len());
-    let destination_modified_ms = dest_meta
-        .as_ref()
-        .and_then(|metadata| metadata.modified().ok())
-        .and_then(system_time_to_unix_ms);
-    ConflictItem {
-        source_path: source_path.to_string_lossy().to_string(),
-        source_name: source_path
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_default(),
-        source_is_dir: false,
-        source_size,
-        source_modified_ms,
-        destination_path: dest_path.to_string_lossy().to_string(),
-        destination_is_dir: false,
-        destination_size,
-        destination_modified_ms,
-        relative_path,
-        replace_removes_source,
+    fn file_conflict(self, replace_removes_source: bool) -> ConflictItem {
+        let read = |path: &Path| {
+            fs::metadata(path)
+                .ok()
+                .map(|found| FileDetails::new(&found))
+        };
+        let source = self.source_details.or_else(|| read(&self.source));
+        let dest = self.dest_details.or_else(|| read(&self.dest));
+        ConflictItem {
+            source_path: self.source.to_string_lossy().to_string(),
+            source_name: self
+                .source
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or_default(),
+            source_is_dir: false,
+            source_size: source.map(|details| details.size),
+            source_modified_ms: source.and_then(|details| details.modified_ms),
+            destination_path: self.dest.to_string_lossy().to_string(),
+            destination_is_dir: false,
+            destination_size: dest.map(|details| details.size),
+            destination_modified_ms: dest.and_then(|details| details.modified_ms),
+            relative_path: self.relative_path,
+            replace_removes_source,
+        }
     }
 }
 
@@ -943,6 +947,8 @@ fn type_mismatch_conflict(
 struct ListedItem {
     kind: EntryKind,
     is_link: bool,
+    /// Only where a listing is up to date, for a plain file.
+    details: Option<FileDetails>,
 }
 
 impl ListedItem {
@@ -951,6 +957,7 @@ impl ListedItem {
             Err(_) => Self {
                 kind: EntryKind::Missing,
                 is_link: false,
+                details: None,
             },
             Ok(metadata) => Self {
                 kind: if metadata.is_dir() {
@@ -959,6 +966,9 @@ impl ListedItem {
                     EntryKind::Leaf
                 },
                 is_link: crate::folder_compare_copy::is_link(&metadata),
+                // On Windows a listing can lag behind while a file is written.
+                details: (!cfg!(windows) && metadata.is_file())
+                    .then(|| FileDetails::new(&metadata)),
             },
         }
     }
@@ -993,12 +1003,25 @@ fn collect_conflicts(
                     || !in_separate_folders
                     || listed_source.is_link
                     || listed_dest.is_link,
+                source_details: listed_source.details,
+                dest_details: listed_dest.details,
             });
         }
     }
 }
 
-const MIN_ITEMS_FOR_LISTING: usize = 32;
+/// Whether one listing of `folder` takes less time than looking up `items` names in it.
+fn is_listing_faster(folder: &Path, items: usize) -> bool {
+    // A network folder of the desktop needs several round trips for each name and brings the
+    // details of all items with a listing.
+    #[cfg(target_os = "linux")]
+    if crate::dir_reader::is_linux_gvfs_path(&folder.to_string_lossy()) {
+        return items > 4;
+    }
+    let _ = folder;
+    // Windows opens each item for a lookup.
+    cfg!(windows) && items > 32
+}
 
 fn collect_merge_conflicts(
     source: &Path,
@@ -1010,10 +1033,9 @@ fn collect_merge_conflicts(
         return;
     };
     let entries: Vec<fs::DirEntry> = entries.flatten().collect();
-    // On Windows, reading both folders once replaces opening each item on both sides. For a few
-    // items the listing of a large destination would take longer, so it also ends early.
+    // For a few items the listing of a large destination would take longer, so it also ends early.
     let mut dest_items: HashMap<OsString, ListedItem> = HashMap::new();
-    if cfg!(windows) && entries.len() > MIN_ITEMS_FOR_LISTING {
+    if is_listing_faster(dest, entries.len()) {
         if let Ok(listed) = fs::read_dir(dest) {
             dest_items = listed
                 .flatten()
@@ -3727,6 +3749,47 @@ mod tests {
         let paused = progress.paused_ms.load(Ordering::Relaxed);
         let elapsed = started.elapsed().as_millis() as u64;
         assert!((400..=elapsed).contains(&paused), "{paused} of {elapsed}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_conflict_shows_the_size_and_time_of_files_and_of_what_links_point_to() {
+        let temp = tempdir().unwrap();
+        let (source, dest) = (temp.path().join("source/a"), temp.path().join("dest/a"));
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir_all(&dest).unwrap();
+        fs::write(temp.path().join("target"), b"twelve bytes").unwrap();
+        for name in ["file", "link"] {
+            fs::write(source.join(name), b"new").unwrap();
+        }
+        fs::write(dest.join("file"), b"older").unwrap();
+        std::os::unix::fs::symlink(temp.path().join("target"), dest.join("link")).unwrap();
+
+        let mut conflicts = check_conflicts_sync(
+            vec![source.to_string_lossy().into_owned()],
+            temp.path().join("dest").to_string_lossy().into_owned(),
+        );
+        conflicts.sort_by(|left, right| left.relative_path.cmp(&right.relative_path));
+
+        assert_eq!(conflicts.len(), 2);
+        for (conflict, size) in conflicts.iter().zip([5, 12]) {
+            assert_eq!(conflict.source_size, Some(3));
+            assert_eq!(conflict.destination_size, Some(size));
+            let modified = fs::metadata(&conflict.destination_path).unwrap().modified();
+            assert_eq!(
+                conflict.destination_modified_ms,
+                system_time_to_unix_ms(modified.unwrap())
+            );
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_network_folders_of_the_desktop_are_listed_to_look_up_a_few_items() {
+        let share = crate::dir_reader::linux_gvfs_root().join("smb-share:server=nas,share=a");
+        assert!(is_listing_faster(&share, 5));
+        assert!(!is_listing_faster(&share, 4));
+        assert!(!is_listing_faster(Path::new("/tmp"), 5000));
     }
 
     #[test]
