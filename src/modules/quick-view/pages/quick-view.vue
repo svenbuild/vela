@@ -642,7 +642,8 @@ function getMarkdownSplitViewports(): MarkdownSplitViewports | null {
   };
 }
 
-function syncMarkdownPreviewToSourceRatio() {
+/** Scrolls the other half to the same share of its height as the one the user scrolled. */
+function syncMarkdownScroll(from: keyof MarkdownSplitViewports, to: keyof MarkdownSplitViewports) {
   if (markdownScrollSyncLock) {
     return;
   }
@@ -653,56 +654,23 @@ function syncMarkdownPreviewToSourceRatio() {
     return;
   }
 
-  const { source: sourceViewport, preview: previewViewport } = viewports;
-  const sourceRange = sourceViewport.scrollHeight - sourceViewport.clientHeight;
-  const previewRange = previewViewport.scrollHeight - previewViewport.clientHeight;
+  const { [from]: fromViewport, [to]: toViewport } = viewports;
+  const fromRange = fromViewport.scrollHeight - fromViewport.clientHeight;
+  const toRange = toViewport.scrollHeight - toViewport.clientHeight;
 
-  if (previewRange <= 0) {
+  if (toRange <= 0) {
     return;
   }
 
-  const ratio = sourceRange > 0 ? sourceViewport.scrollTop / sourceRange : 0;
-  const nextPreviewTop = ratio * previewRange;
+  const ratio = fromRange > 0 ? fromViewport.scrollTop / fromRange : 0;
+  const nextTop = ratio * toRange;
 
-  if (Math.abs(previewViewport.scrollTop - nextPreviewTop) < 0.5) {
-    return;
-  }
-
-  markdownScrollSyncLock = true;
-  previewViewport.scrollTop = nextPreviewTop;
-  queueMicrotask(() => {
-    markdownScrollSyncLock = false;
-  });
-}
-
-function syncMarkdownSourceToPreviewRatio() {
-  if (markdownScrollSyncLock) {
-    return;
-  }
-
-  const viewports = getMarkdownSplitViewports();
-
-  if (!viewports) {
-    return;
-  }
-
-  const { source: sourceViewport, preview: previewViewport } = viewports;
-  const sourceRange = sourceViewport.scrollHeight - sourceViewport.clientHeight;
-  const previewRange = previewViewport.scrollHeight - previewViewport.clientHeight;
-
-  if (sourceRange <= 0) {
-    return;
-  }
-
-  const ratio = previewRange > 0 ? previewViewport.scrollTop / previewRange : 0;
-  const nextSourceTop = ratio * sourceRange;
-
-  if (Math.abs(sourceViewport.scrollTop - nextSourceTop) < 0.5) {
+  if (Math.abs(toViewport.scrollTop - nextTop) < 0.5) {
     return;
   }
 
   markdownScrollSyncLock = true;
-  sourceViewport.scrollTop = nextSourceTop;
+  toViewport.scrollTop = nextTop;
   queueMicrotask(() => {
     markdownScrollSyncLock = false;
   });
@@ -722,18 +690,18 @@ function setupMarkdownScrollSync(): (() => void) | null {
   }
 
   function onSourceScroll() {
-    syncMarkdownPreviewToSourceRatio();
+    syncMarkdownScroll('source', 'preview');
   }
 
   function onPreviewScroll() {
-    syncMarkdownSourceToPreviewRatio();
+    syncMarkdownScroll('preview', 'source');
   }
 
   sourceViewport.addEventListener('scroll', onSourceScroll, { passive: true });
   previewViewport.addEventListener('scroll', onPreviewScroll, { passive: true });
 
   const resizeObserver = new ResizeObserver(() => {
-    syncMarkdownPreviewToSourceRatio();
+    syncMarkdownScroll('source', 'preview');
   });
 
   resizeObserver.observe(sourceViewport);
