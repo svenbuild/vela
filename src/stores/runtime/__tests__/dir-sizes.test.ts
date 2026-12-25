@@ -415,7 +415,7 @@ describe('useDirSizesStore directory size watch', () => {
     const path = '/drive/photos';
     const partial = folderResult(path, {
       size: 0,
-      status: 'Timeout',
+      status: 'Partial',
       dir_count: 3,
     });
     const batch = store.requestSizesBatch([path]);

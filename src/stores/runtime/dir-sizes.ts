@@ -31,7 +31,7 @@ export interface DirSizeResult {
   path: string;
   size: number;
   allocated_size?: number;
-  status: 'Complete' | 'Partial' | 'Timeout' | 'Error' | 'Cancelled';
+  status: 'Complete' | 'Partial' | 'Error' | 'Cancelled';
   file_count: number;
   dir_count: number;
   error: string | null;
@@ -50,7 +50,7 @@ export type DirectorySizeWatchOptions = {
 const DIR_SIZE_RESULT_EVENT = 'dir-size-result';
 const DIR_SIZE_PROGRESS_EVENT = 'dir-size-progress';
 const QUICK_SCAN_TIMEOUT_MS = 500;
-const QUICK_SCAN_GAVE_UP_STATUSES = new Set<DirSizeResult['status']>(['Partial', 'Timeout', 'Error']);
+const QUICK_SCAN_GAVE_UP_STATUSES = new Set<DirSizeResult['status']>(['Partial', 'Error']);
 const STALE_SIZE_RECHECK_MS = 30_000;
 
 export const useDirSizesStore = defineStore('dir-sizes', () => {
@@ -129,7 +129,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       };
     }
 
-    if (result.status === 'Partial' || result.status === 'Timeout') {
+    if (result.status === 'Partial') {
       return result.size > 0 || (includeEmptyPartial && !!(result.file_count || result.dir_count || result.skipped_count))
         ? {
             ...base,

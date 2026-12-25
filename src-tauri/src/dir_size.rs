@@ -36,16 +36,15 @@ const DIR_SIZE_THREAD_NICE: i32 = 10;
 const DIR_SIZE_RESULT_EVENT: &str = "dir-size-result";
 const DIR_SIZE_PROGRESS_EVENT: &str = "dir-size-progress";
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 pub enum SizeStatus {
     Complete,
     Partial,
-    Timeout,
     Error,
     Cancelled,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct DirSizeResult {
     pub path: String,
     pub size: u64,
@@ -54,7 +53,6 @@ pub struct DirSizeResult {
     pub file_count: u64,
     pub dir_count: u64,
     pub error: Option<String>,
-    #[serde(default)]
     pub skipped_count: u64,
 }
 
@@ -563,7 +561,7 @@ where
     }
 
     fn wait(mut self) -> DirSizeResult {
-        let Some(mut deferred) = self.deferred.take() else {
+        let Some(deferred) = self.deferred.take() else {
             return self.shared.wait();
         };
 
@@ -612,7 +610,6 @@ where
         if let Some(cached) = cached_dir_size_result(&self.path, deferred.request.timeout) {
             return cached;
         }
-        drop(deferred.work.take());
         in_progress_result(&self.path)
     }
 
@@ -922,11 +919,10 @@ where
 
 fn run_dir_sizes(
     paths: Vec<String>,
-    timeout: Option<Duration>,
+    timeout: Duration,
     use_cache: bool,
     require_pin: bool,
-    track_progress: bool,
-    emit: Option<ResultEmitter>,
+    emit: ResultEmitter,
 ) -> Vec<DirSizeResult> {
     let waiters: Vec<_> = paths
         .into_iter()
@@ -935,15 +931,15 @@ fn run_dir_sizes(
             schedule_dir_size_job(
                 path,
                 JobRequest {
-                    timeout,
+                    timeout: Some(timeout),
                     use_cache,
                     require_pin,
-                    track_progress,
+                    track_progress: false,
                     allow_pin_retry: true,
                     cancel: None,
-                    emit: emit.clone(),
+                    emit: Some(emit.clone()),
                 },
-                calculate_work(work_path, timeout, use_cache),
+                calculate_work(work_path, Some(timeout), use_cache),
             )
         })
         .collect();
@@ -1108,11 +1104,10 @@ pub async fn get_dir_sizes_batch(
         };
         run_dir_sizes(
             paths,
-            Some(timeout),
+            timeout,
             use_cache.unwrap_or(true),
             require_pin.unwrap_or(false),
-            false,
-            Some(emit),
+            emit,
         )
     })
     .await
