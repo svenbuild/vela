@@ -94,6 +94,11 @@ export const BUILTIN_NAVIGATION_PAGE_SHORTCUTS: BuiltinNavigationPageShortcut[] 
   },
 ];
 
+const NOT_TYPING_NOT_IN_DIALOG: ShortcutConditions = {
+  inputFieldIsActive: false,
+  dialogIsOpened: false,
+};
+
 const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
   {
     id: 'searchThisPc',
@@ -265,10 +270,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     labelKey: shortcut.labelKey,
     defaultKeys: shortcut.defaultKeys,
     scope: 'global',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   })),
   {
@@ -303,10 +305,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: '',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -317,10 +316,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'q',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -332,10 +328,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'e',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -348,10 +341,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'p',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -365,10 +355,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'p',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -380,10 +367,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'm',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -395,10 +379,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'n',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -410,10 +391,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'c',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -425,10 +403,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'v',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -439,10 +414,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'c',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -453,10 +425,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'x',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -467,10 +436,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'v',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -478,10 +444,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     labelKey: 'fileWorkflows.pasteVerified',
     defaultKeys: { key: '' },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -492,10 +455,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'a',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -549,10 +509,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'z',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -563,10 +520,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'y',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   // Before 'escape', whose handler stays registered once the folder view was open.
@@ -577,10 +531,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'Escape',
     },
     scope: 'settings',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: true,
   },
   {
@@ -660,10 +611,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 't',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -675,10 +623,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 't',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -689,10 +634,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'w',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -704,10 +646,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 't',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -718,10 +657,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'Tab',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -733,10 +669,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'Tab',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -747,10 +680,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 't',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -762,10 +692,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 't',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -775,10 +702,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowUp',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
     optionalShift: true,
   },
@@ -789,10 +713,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowDown',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
     optionalShift: true,
   },
@@ -803,10 +724,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowLeft',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
     optionalShift: true,
   },
@@ -817,10 +735,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowRight',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
     optionalShift: true,
   },
@@ -831,10 +746,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'Home',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
     optionalShift: true,
   },
@@ -845,10 +757,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'End',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
     optionalShift: true,
   },
@@ -875,10 +784,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowLeft',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -890,10 +796,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'MouseButton4',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -905,10 +808,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowRight',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -920,10 +820,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'MouseButton5',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -934,10 +831,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowUp',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -948,10 +842,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowLeft',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -962,10 +853,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowRight',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -976,10 +864,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowUp',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -990,10 +875,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'ArrowDown',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -1005,10 +887,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 's',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -1020,10 +899,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'd',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -1035,10 +911,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: 'w',
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   },
   {
@@ -1113,10 +986,7 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
       key: String(index + 1),
     },
     scope: 'navigator',
-    conditions: {
-      inputFieldIsActive: false,
-      dialogIsOpened: false,
-    },
+    conditions: NOT_TYPING_NOT_IN_DIALOG,
     isReadOnly: false,
   })),
 ];
