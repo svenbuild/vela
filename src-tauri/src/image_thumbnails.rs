@@ -506,8 +506,12 @@ fn decode_image_thumbnail_source(
     source_path: &Path,
     max_dimension: u32,
 ) -> Result<image::DynamicImage, String> {
+    // Another image type with the wrong extension falls through to the full decoder.
     if is_gif_path(source_path) {
-        return decode_gif_first_frame(source_path);
+        match decode_gif_first_frame(source_path) {
+            Ok(image) => return Ok(image),
+            Err(error) => log::debug!("{error}, decoding by content"),
+        }
     }
 
     // Other JPEGs (CMYK, 12 bit, arithmetic coding) fall through to the full decoder.
@@ -1223,12 +1227,13 @@ pub async fn cache_video_thumbnail(
 #[cfg(test)]
 mod tests {
     use super::{
-        enforce_thumbnail_cache_limits, generate_image_thumbnail_file,
-        normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
-        thumbnail_cache_stats, validate_image_thumbnail_source,
-        MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
-        MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
+        decode_image_thumbnail_source, enforce_thumbnail_cache_limits,
+        generate_image_thumbnail_file, normalize_thumbnail_max_dimension,
+        path_is_same_or_descendant, thumbnail_cache_key, thumbnail_cache_stats,
+        validate_image_thumbnail_source, MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES,
+        MAX_THUMBNAIL_CACHE_ITEM_COUNT, MAX_THUMBNAIL_CACHE_SIZE_BYTES,
+        MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_PIXELS,
+        THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
     };
     use super::{generate_raw_image_view_file, OfficePreviews};
     #[cfg(windows)]
@@ -1558,6 +1563,19 @@ mod tests {
         );
         assert!(result.ends_with(".png"));
         assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+    }
+
+    #[test]
+    fn a_png_named_gif_still_decodes() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = temp_dir.path().join("photo.gif");
+        image::RgbaImage::from_pixel(40, 30, image::Rgba([1, 2, 3, 255]))
+            .save_with_format(&source_path, image::ImageFormat::Png)
+            .unwrap();
+
+        let image = decode_image_thumbnail_source(&source_path, 20).unwrap();
+
+        assert_eq!((image.width(), image.height()), (40, 30));
     }
 
     #[test]
