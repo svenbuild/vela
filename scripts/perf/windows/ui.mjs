@@ -102,7 +102,6 @@ const { server, origin, calls } = await serve(dist, {
   'get_mountable_devices': () => [],
   'get_dir_sizes_batch': () => [],
   'get_active_calculations': () => [],
-  'recent_paths': () => [],
   'plugin:path|resolve_directory': () => 'C:/bench-app/dir',
   'plugin:path|join': ({ paths }) => paths.join('/'),
   'plugin:store|load': () => nextResource++,

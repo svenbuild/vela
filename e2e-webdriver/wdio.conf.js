@@ -298,9 +298,7 @@ function assertApplicationUsesIsolatedDataDirectory() {
   try {
     probe = JSON.parse(probeOutput);
   }
-  catch {
-    probe = null;
-  }
+  catch {}
 
   if (probeResult.status !== 0 || !isSamePath(probe?.isolatedRoot, e2eDataDirectory)) {
     throw new Error(

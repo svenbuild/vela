@@ -28,12 +28,6 @@ export function serve(dist, answers) {
         let answer = answers[command]?.(args) ?? null;
         calls.push(command);
 
-        if (answer instanceof Error) {
-          response.writeHead(500, { 'content-type': 'application/json' });
-          response.end(JSON.stringify(answer.message));
-          return;
-        }
-
         answer = Buffer.isBuffer(answer) ? answer : Buffer.from(JSON.stringify(answer));
         response.writeHead(200, {
           'content-type': 'application/json',
@@ -96,7 +90,6 @@ function installBridge() {
         body: JSON.stringify(args ?? {}),
       });
       const answer = await response.json();
-      if (!response.ok) throw answer;
       return answer;
     },
   };
