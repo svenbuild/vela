@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-25
+
 - Switching, opening and closing tabs takes about 40 % less time.
 - Files that another program creates or changes in the open folder show after
   about 0.1 seconds instead of 0.8, also while a download or another program
