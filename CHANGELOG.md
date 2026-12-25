@@ -24,6 +24,8 @@ the heading format `## [version] - date`.
 - Folders show about 0.1 seconds sooner when you open them or go back.
 - With the details pane closed, the arrow keys move through a list about twice as
   fast.
+- The statistics on the Dashboard, the banner settings and further texts are now
+  translated in all languages.
 - Home and Settings are fully visible after about 0.2 seconds instead of 0.9 to
   1. Their cards, and those of the Dashboard, still fade in one after another,
   but without the long waits, and follow the animation speed setting.

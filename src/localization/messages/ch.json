@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Markdown 源码与渲染预览",
     "markdownSource": "Markdown 源码",
     "markdownPreview": "渲染预览",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "已根据内容作为文本打开。只读，因此文件不会被更改。",
+    "htmlSplitGroup": "HTML 源码与渲染页面",
+    "htmlSource": "HTML 源码",
+    "htmlPreview": "渲染页面"
   },
   "printView": {
     "unsupportedFileType": "此文件类型不支持打印"
@@ -128,20 +128,20 @@
     "dropZoneOrDropFiles": "或将文件拖放到此处",
     "addMediaUrlPlaceholder": "粘贴图片或视频网址",
     "backgroundDots": "圆点",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "自定义横幅",
+    "bannerImageRight": "右侧",
+    "bannerImageLeft": "左侧",
+    "bannerImageFull": "全幅",
+    "bannerImageNone": "关闭",
+    "bannerSize": "大小",
+    "bannerHeight": "高度 (px)",
+    "bannerWidth": "宽度",
+    "bannerImage": "图片",
+    "bannerFitCover": "填充",
+    "bannerFitContain": "完整图片",
+    "bannerImageMaxWidth": "图片最大宽度",
+    "bannerShowClock": "显示时钟和问候语",
+    "bannerFade": "边缘淡化"
   },
   "navigator": {
     "newDirectoryFile": "新建目录/文件",
@@ -160,7 +160,7 @@
       "tagged": "已标记",
       "frequent": "常用",
       "history": "最近查看",
-      "stats": "Stats"
+      "stats": "统计"
     },
     "countScope": {
       "total": "总计",
@@ -207,292 +207,292 @@
       "path": "路径"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "天",
+      "streakLong": "天连续使用",
+      "streakBest": "天连续使用，最长 {best} 天",
+      "activity": "活动",
+      "heatmapCount": "{n} 次操作",
+      "trackingOff": "使用统计已关闭。可在“设置 > 统计”中开启。",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "总计",
+        "fileTypes": "打开的文件类型",
+        "topFolders": "最常用的文件夹",
+        "tags": "标签",
+        "badges": "徽章",
+        "forgottenFavorites": "被遗忘的收藏",
+        "biggestFolders": "最大的文件夹"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "复制和移动",
+        "filesCopied": "复制的文件",
+        "fastestCopy": "最快复制速度",
+        "biggestFile": "复制过的最大文件",
+        "trashed": "移至回收站",
+        "undos": "Ctrl+Z 救场",
+        "foldersVisited": "访问的文件夹",
+        "filesOpened": "打开的文件",
+        "searches": "搜索次数",
+        "quickViews": "快速查看次数",
+        "deepestFolder": "层级最深的文件夹",
+        "lanShared": "通过局域网共享",
+        "timeSaved": "快捷键节省的时间",
+        "couldSave": "本可节省的时间"
       },
-      "times": "{n} times | once | {n} times | {n} times",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "times": "{n} 次",
+      "levels": "{n} 层",
+      "items": "{n} 项",
+      "tagUnused": "未使用",
+      "noFileTypes": "尚未打开任何文件",
+      "personaLine": "您的文件人格：{persona}",
+      "personaWithTime": "您的文件人格：{persona}，{time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "摄影师",
+        "cinephile": "影迷",
+        "audiophile": "音乐发烧友",
+        "writer": "写作者",
+        "analyst": "分析师",
+        "presenter": "演讲者",
+        "developer": "开发者",
+        "archivist": "档案管理员",
+        "maker": "创客",
+        "explorer": "探索者"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "夜猫子",
+        "earlyBird": "早起鸟"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "图片",
+        "raw": "RAW 照片",
+        "vector": "矢量图形",
+        "video": "视频",
+        "audio": "音频",
+        "pdf": "PDF",
+        "document": "文档",
+        "spreadsheet": "电子表格",
+        "presentation": "演示文稿",
+        "text": "文本",
+        "code": "代码",
+        "web": "网页文件",
+        "data": "数据文件",
+        "database": "数据库",
+        "archive": "压缩包",
+        "disk": "磁盘映像和安装包",
+        "executable": "程序和脚本",
+        "font": "字体",
+        "model": "3D 模型",
+        "ebook": "电子书",
+        "certificate": "密钥和证书",
+        "torrent": "种子文件",
+        "shortcut": "快捷方式",
+        "log": "日志",
+        "folder": "文件夹",
+        "other": "其他文件"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "已达成 {unlocked}/{total} 个等级",
+      "badgeProgress": "{value} / {goal}",
+      "badgeTopTier": "已达到最高等级",
+      "badgeUnlocked": "解锁于 {date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "复制",
+        "move": "移动",
+        "clean": "清理",
+        "order": "整理",
+        "explore": "探索",
+        "speed": "速度",
+        "loyalty": "忠实",
+        "archives": "压缩包",
+        "search": "搜索",
+        "tools": "工具",
+        "curious": "趣味"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "数据搬运工",
+          "description": "累计复制 {goal}。"
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "复印机",
+          "description": "完成 {goal} 次复制任务。"
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "极速狂人",
+          "description": "复制速度达到 {goal}（任务耗时至少 2 秒，复制量至少 100 MB）。"
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "搬家能手",
+          "description": "移动 {goal} 个项目。"
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "大扫除",
+          "description": "将 {goal} 个项目移至回收站。"
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "碎纸机",
+          "description": "永久删除 {goal} 个项目。"
         },
         "trashEmptied": {
-          "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "name": "焕然一新",
+          "description": "清空回收站 {goal} 次。"
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "收藏家",
+          "description": "保留 {goal} 个收藏。"
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "标签达人",
+          "description": "创建 {goal} 个自己的标签。"
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "井井有条",
+          "description": "为 {goal} 个项目添加标签。"
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "起名大师",
+          "description": "重命名 {goal} 个项目。"
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "建筑师",
+          "description": "创建 {goal} 个文件夹。"
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "漫游者",
+          "description": "访问 {goal} 个文件夹。"
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "深潜者",
+          "description": "打开一个深达 {goal} 层的文件夹。"
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "书虫",
+          "description": "打开 {goal} 个文件。"
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "键盘高手",
+          "description": "用快捷键执行 {goal} 次鼠标也能完成的命令。"
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "省时高手",
+          "description": "用快捷键节省 {goal}。"
         },
         "paletteOpens": {
-          "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "name": "指挥官",
+          "description": "打开命令面板 {goal} 次。"
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "势头正旺",
+          "description": "连续 {goal} 天使用 Vela。"
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "常客",
+          "description": "累计 {goal} 天使用 Vela。"
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "打包能手",
+          "description": "创建 {goal} 个压缩包。"
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "拆包能手",
+          "description": "解压 {goal} 个压缩包。"
         },
         "searches": {
-          "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "name": "寻觅者",
+          "description": "搜索 {goal} 次。"
         },
         "quickViews": {
-          "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "name": "先睹为快",
+          "description": "打开快速查看 {goal} 次。"
         },
         "terminals": {
-          "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "name": "黑客",
+          "description": "打开终端 {goal} 次。"
         },
         "lanShares": {
-          "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "name": "好邻居",
+          "description": "通过局域网共享 {goal} 次。"
         },
         "undos": {
-          "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "name": "时间旅行者",
+          "description": "撤销 {goal} 次。"
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "夜猫子",
+          "description": "有 {goal} 天在午夜至 4:00 之间使用 Vela。"
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "早起鸟",
+          "description": "有 {goal} 天在 4:00 至 6:00 之间使用 Vela。"
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "回首往昔",
+          "description": "观看您的年度回顾。"
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "新年快乐",
+          "description": "在 1 月 1 日使用 Vela。"
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "幸运儿",
+          "description": "在 13 号星期五使用 Vela。"
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "考古学家",
+          "description": "打开一个 {goal} 年前的文件。"
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "您与 Vela 的 {year} 年",
+      "wrappedDescription": "您的年度回顾：数据量、连续使用天数、徽章和文件人格。",
+      "wrappedOpen": "打开",
+      "forgottenRule": "以前打开过，但最近 {n} 天内没有打开。",
+      "biggestRule": "Vela 启动以来计算过的文件夹大小。"
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
+      "title": "{year} 年度回顾",
+      "previous": "上一页",
+      "next": "下一页",
       "slideOf": "{current} / {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "您与 Vela 的一年",
+        "line": "{days} 个活跃日。一起回顾吧。",
+        "hint": "单击或按右方向键继续"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "{year} 年，您复制和移动了",
+        "jobs": "共 {n} 次复制和移动任务"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "您这一年的活动",
+        "streak": "最长连续使用",
+        "busiestDay": "最忙碌的一天",
+        "activeDays": "活跃天数"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "打开的文件",
+        "line": "个文件，一次次点击积累而来。",
+        "types": "打开最多的类型",
+        "count": "打开了 {n} 个文件"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "您的年度文件夹",
+        "total": "共打开 {n} 次"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "快捷键为您节省了",
+        "minutes": "分钟。鼠标毫不知情。",
+        "couldSave": "多用键盘，您本可再节省 {time}。"
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z 救场次数",
+        "line": "这是今年的次数。我们不会笑话您。"
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "{year} 年解锁的徽章等级"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "您的文件人格",
+        "mostly": "主要是{type}",
+        "peak": "高峰时段 {time}",
+        "thanks": "{year} 年再会。"
       }
     }
   },
@@ -564,10 +564,10 @@
       },
       "rememberLastSearch": "记住上次搜索",
       "rememberLastSearchDescription": "退出 Vela 前，所有标签页和窗格共享上次搜索的内容。打开搜索栏时会选中该文本，直接输入即可替换。",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "每次启动时打开新窗口",
+      "allowMultipleWindowsDescription": "再次启动 Vela（开始菜单、Win+E、中键单击任务栏图标）时会打开另一个窗口，而不是显示已打开的窗口。另外打开的窗口不会保留其标签页。",
       "allowMultipleWindowsDescriptionLinux": "再次启动 Vela（应用菜单、启动器、从其他应用打开的文件夹）会打开另一个窗口，而不是显示已打开的窗口。其他窗口不保留其标签页。",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "文件操作完成或取消后，此窗口将关闭。"
     },
     "actions": {
       "appDirectories": "应用程序目录",
@@ -749,7 +749,7 @@
       "resetAllFolders": "将所有文件夹重置为默认视图",
       "resetAllFoldersDescription": "所有文件夹将忘记各自的视图、排序和分组，并重新使用默认文件夹视图。",
       "foldersWithOwnView": "拥有单独视图的文件夹：{count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "混合（Vela 和应用）"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -782,11 +782,11 @@
       "description": "应用程序在本地存储数据（标签、收藏、历史记录、最近打开的项目）以支持仪表板列表和搜索等功能。这些数据存储在应用程序目录中。",
       "openDataDirectory": "打开数据目录",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "累计使用统计",
+        "description": "统计您在 Vela 中的操作（复制、打开文件、搜索、快捷键），用于仪表板统计、徽章和年度回顾。这些数据只保留在此计算机上。",
+        "track": "记录使用统计",
+        "reset": "重置使用统计",
+        "resetDescription": "所有累计计数、纪录、连续使用天数和徽章都将被删除。此操作无法撤销。"
       }
     },
     "experimental": {
@@ -1476,8 +1476,8 @@
       "open": "打开",
       "openInNewPane": "在新窗格中打开",
       "copyAsPath": "复制为路径",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "应用",
+      "openInNewWindow": "在新窗口中打开"
     },
     "linkTypes": {
       "symlink": "符号链接",

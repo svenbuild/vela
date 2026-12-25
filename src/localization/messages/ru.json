@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Исходный Markdown и предпросмотр",
     "markdownSource": "Исходный Markdown",
     "markdownPreview": "Предпросмотр",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "Открыто как текст по содержимому. Только чтение, файл останется без изменений.",
+    "htmlSplitGroup": "Исходный HTML и готовая страница",
+    "htmlSource": "Исходный HTML",
+    "htmlPreview": "Готовая страница"
   },
   "printView": {
     "unsupportedFileType": "Этот тип файла не поддерживается для печати"
@@ -161,20 +161,20 @@
     "dropZoneOrDropFiles": "Или перетащите файлы сюда",
     "addMediaUrlPlaceholder": "Вставьте URL изображения или видео",
     "backgroundDots": "Точки",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "Настроить баннер",
+    "bannerImageRight": "Справа",
+    "bannerImageLeft": "Слева",
+    "bannerImageFull": "Полностью",
+    "bannerImageNone": "Нет",
+    "bannerSize": "Размер",
+    "bannerHeight": "Высота (px)",
+    "bannerWidth": "Ширина",
+    "bannerImage": "Изображение",
+    "bannerFitCover": "Заполнить",
+    "bannerFitContain": "Целиком",
+    "bannerImageMaxWidth": "Макс. ширина изображения",
+    "bannerShowClock": "Показывать часы и приветствие",
+    "bannerFade": "Растушёвка"
   },
   "navigator": {
     "newDirectoryFile": "Новая папка / файл",
@@ -193,7 +193,7 @@
       "tagged": "С метками",
       "frequent": "Частые",
       "history": "Недавно просмотренные",
-      "stats": "Stats"
+      "stats": "Статистика"
     },
     "countScope": {
       "total": "всего",
@@ -240,292 +240,292 @@
       "path": "Путь"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "дней | день | дня | дней",
+      "streakLong": "дней подряд | день подряд | дня подряд | дней подряд",
+      "streakBest": "дней подряд, рекорд: {best} | день подряд, рекорд: {best} | дня подряд, рекорд: {best} | дней подряд, рекорд: {best}",
+      "activity": "Активность",
+      "heatmapCount": "нет активности | {n} действие | {n} действия | {n} действий",
+      "trackingOff": "Статистика использования выключена. Включите её в разделе «Настройки > Статистика».",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "Итоги",
+        "fileTypes": "Типы открытых файлов",
+        "topFolders": "Популярные папки",
+        "tags": "Метки",
+        "badges": "Награды",
+        "forgottenFavorites": "Забытое избранное",
+        "biggestFolders": "Самые большие папки"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "Скопировано и перемещено",
+        "filesCopied": "Скопировано файлов",
+        "fastestCopy": "Самое быстрое копирование",
+        "biggestFile": "Самый большой скопированный файл",
+        "trashed": "Перемещено в корзину",
+        "undos": "Ctrl+Z выручил вас",
+        "foldersVisited": "Посещено папок",
+        "filesOpened": "Открыто файлов",
+        "searches": "Поисковых запросов",
+        "quickViews": "Быстрых просмотров",
+        "deepestFolder": "Самая глубокая папка",
+        "lanShared": "Передано по локальной сети",
+        "timeSaved": "Сэкономлено с шорткатами",
+        "couldSave": "Можно было сэкономить"
       },
       "times": "{n} раз | {n} раз | {n} раза | {n} раз",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "levels": "{n} уровней | {n} уровень | {n} уровня | {n} уровней",
+      "items": "{n} элементов | {n} элемент | {n} элемента | {n} элементов",
+      "tagUnused": "не используется",
+      "noFileTypes": "Файлы ещё не открывались",
+      "personaLine": "Ваш файловый типаж: {persona}",
+      "personaWithTime": "Ваш файловый типаж: {persona}, {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "Фотограф",
+        "cinephile": "Киноман",
+        "audiophile": "Меломан",
+        "writer": "Писатель",
+        "analyst": "Аналитик",
+        "presenter": "Докладчик",
+        "developer": "Разработчик",
+        "archivist": "Архивариус",
+        "maker": "Создатель",
+        "explorer": "Исследователь"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "сова",
+        "earlyBird": "жаворонок"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "Изображения",
+        "raw": "Фото RAW",
+        "vector": "Векторная графика",
+        "video": "Видео",
+        "audio": "Аудио",
+        "pdf": "PDF",
+        "document": "Документы",
+        "spreadsheet": "Электронные таблицы",
+        "presentation": "Презентации",
+        "text": "Текст",
+        "code": "Код",
+        "web": "Веб-файлы",
+        "data": "Файлы данных",
+        "database": "Базы данных",
+        "archive": "Архивы",
+        "disk": "Образы дисков и пакеты",
+        "executable": "Программы и скрипты",
+        "font": "Шрифты",
+        "model": "3D-модели",
+        "ebook": "Электронные книги",
+        "certificate": "Ключи и сертификаты",
+        "torrent": "Торренты",
+        "shortcut": "Ярлыки",
+        "log": "Журналы",
+        "folder": "Папки",
+        "other": "Другие файлы"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "Уровни: {unlocked} из {total}",
+      "badgeProgress": "{value} из {goal}",
+      "badgeTopTier": "Высший уровень достигнут",
+      "badgeUnlocked": "Получено {date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "Копирование",
+        "move": "Перемещение",
+        "clean": "Уборка",
+        "order": "Порядок",
+        "explore": "Исследование",
+        "speed": "Скорость",
+        "loyalty": "Верность",
+        "archives": "Архивы",
+        "search": "Поиск",
+        "tools": "Инструменты",
+        "curious": "Любопытное"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "Перевозчик данных",
+          "description": "Скопировать {goal} в общей сложности."
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "Копировальный аппарат",
+          "description": "Завершить {goal} операций копирования. | Завершить {goal} операцию копирования. | Завершить {goal} операции копирования. | Завершить {goal} операций копирования."
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "Гонщик",
+          "description": "Скопировать со скоростью {goal} (операции от 2 с и от 100 МБ)."
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "Грузчик",
+          "description": "Переместить {goal} элементов. | Переместить {goal} элемент. | Переместить {goal} элемента. | Переместить {goal} элементов."
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "Генеральная уборка",
+          "description": "Переместить в корзину {goal} элементов. | Переместить в корзину {goal} элемент. | Переместить в корзину {goal} элемента. | Переместить в корзину {goal} элементов."
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "Шредер",
+          "description": "Безвозвратно удалить {goal} элементов. | Безвозвратно удалить {goal} элемент. | Безвозвратно удалить {goal} элемента. | Безвозвратно удалить {goal} элементов."
         },
         "trashEmptied": {
-          "name": "Clean slate",
+          "name": "С чистого листа",
           "description": "Очистить корзину {goal} раз. | Очистить корзину {goal} раз. | Очистить корзину {goal} раза. | Очистить корзину {goal} раз."
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "Коллекционер",
+          "description": "Держать в избранном {goal} элементов. | Держать в избранном {goal} элемент. | Держать в избранном {goal} элемента. | Держать в избранном {goal} элементов."
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "Мастер меток",
+          "description": "Создать {goal} своих меток. | Создать {goal} свою метку. | Создать {goal} свои метки. | Создать {goal} своих меток."
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "Всё по полочкам",
+          "description": "Пометить {goal} элементов. | Пометить {goal} элемент. | Пометить {goal} элемента. | Пометить {goal} элементов."
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "Мастер имён",
+          "description": "Переименовать {goal} элементов. | Переименовать {goal} элемент. | Переименовать {goal} элемента. | Переименовать {goal} элементов."
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "Архитектор",
+          "description": "Создать {goal} папок. | Создать {goal} папку. | Создать {goal} папки. | Создать {goal} папок."
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "Странник",
+          "description": "Посетить {goal} папок. | Посетить {goal} папку. | Посетить {goal} папки. | Посетить {goal} папок."
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "Глубоководный ныряльщик",
+          "description": "Открыть папку на глубине {goal} уровней. | Открыть папку на глубине {goal} уровня. | Открыть папку на глубине {goal} уровней. | Открыть папку на глубине {goal} уровней."
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "Книжный червь",
+          "description": "Открыть {goal} файлов. | Открыть {goal} файл. | Открыть {goal} файла. | Открыть {goal} файлов."
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "Герой клавиатуры",
+          "description": "Использовать {goal} шорткатов для команд, которые можно выполнить и с помощью мыши. | Использовать {goal} шорткат для команды, которую можно выполнить и с помощью мыши. | Использовать {goal} шортката для команд, которые можно выполнить и с помощью мыши. | Использовать {goal} шорткатов для команд, которые можно выполнить и с помощью мыши."
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "Хранитель времени",
+          "description": "Сэкономить {goal} с помощью шорткатов."
         },
         "paletteOpens": {
-          "name": "Commander",
+          "name": "Командир",
           "description": "Открыть палитру команд {goal} раз. | Открыть палитру команд {goal} раз. | Открыть палитру команд {goal} раза. | Открыть палитру команд {goal} раз."
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "В ударе",
+          "description": "Пользоваться Vela {goal} дней подряд. | Пользоваться Vela {goal} день подряд. | Пользоваться Vela {goal} дня подряд. | Пользоваться Vela {goal} дней подряд."
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "Завсегдатай",
+          "description": "Пользоваться Vela {goal} дней в общей сложности. | Пользоваться Vela {goal} день в общей сложности. | Пользоваться Vela {goal} дня в общей сложности. | Пользоваться Vela {goal} дней в общей сложности."
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "Упаковщик",
+          "description": "Создать {goal} архивов. | Создать {goal} архив. | Создать {goal} архива. | Создать {goal} архивов."
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "Распаковщик",
+          "description": "Извлечь {goal} архивов. | Извлечь {goal} архив. | Извлечь {goal} архива. | Извлечь {goal} архивов."
         },
         "searches": {
-          "name": "Seeker",
+          "name": "Искатель",
           "description": "Выполнить поиск {goal} раз. | Выполнить поиск {goal} раз. | Выполнить поиск {goal} раза. | Выполнить поиск {goal} раз."
         },
         "quickViews": {
-          "name": "Quick look",
+          "name": "Быстрый взгляд",
           "description": "Открыть быстрый просмотр {goal} раз. | Открыть быстрый просмотр {goal} раз. | Открыть быстрый просмотр {goal} раза. | Открыть быстрый просмотр {goal} раз."
         },
         "terminals": {
-          "name": "Hacker",
+          "name": "Хакер",
           "description": "Открыть терминал {goal} раз. | Открыть терминал {goal} раз. | Открыть терминал {goal} раза. | Открыть терминал {goal} раз."
         },
         "lanShares": {
-          "name": "Good neighbor",
+          "name": "Добрый сосед",
           "description": "Поделиться по локальной сети {goal} раз. | Поделиться по локальной сети {goal} раз. | Поделиться по локальной сети {goal} раза. | Поделиться по локальной сети {goal} раз."
         },
         "undos": {
-          "name": "Time traveler",
+          "name": "Путешественник во времени",
           "description": "Отменить действие {goal} раз. | Отменить действие {goal} раз. | Отменить действие {goal} раза. | Отменить действие {goal} раз."
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "Сова",
+          "description": "Пользоваться Vela {goal} дней между полуночью и 4:00. | Пользоваться Vela {goal} день между полуночью и 4:00. | Пользоваться Vela {goal} дня между полуночью и 4:00. | Пользоваться Vela {goal} дней между полуночью и 4:00."
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "Жаворонок",
+          "description": "Пользоваться Vela {goal} дней между 4:00 и 6:00. | Пользоваться Vela {goal} день между 4:00 и 6:00. | Пользоваться Vela {goal} дня между 4:00 и 6:00. | Пользоваться Vela {goal} дней между 4:00 и 6:00."
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "Взгляд назад",
+          "description": "Посмотреть свои итоги года."
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "С Новым годом",
+          "description": "Воспользоваться Vela 1 января."
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "Счастливчик",
+          "description": "Воспользоваться Vela в пятницу, 13-го."
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "Археолог",
+          "description": "Открыть файл, которому {goal} лет. | Открыть файл, которому {goal} год. | Открыть файл, которому {goal} года. | Открыть файл, которому {goal} лет."
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "Ваш {year} год в Vela",
+      "wrappedDescription": "Ваши итоги года: байты, серии, награды и файловый типаж.",
+      "wrappedOpen": "Открыть",
+      "forgottenRule": "Их открывали раньше, но не в последние {n} дней.",
+      "biggestRule": "Размеры папок, рассчитанные с момента запуска Vela."
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
+      "title": "Итоги {year}",
+      "previous": "Назад",
+      "next": "Далее",
       "slideOf": "{current} / {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | {days} active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "Ваш год в Vela",
+        "line": "Активных дней нет. И всё же мы здесь. | {days} активный день. Давайте оглянемся назад. | {days} активных дня. Давайте оглянемся назад. | {days} активных дней. Давайте оглянемся назад.",
+        "hint": "Щёлкните или нажмите стрелку вправо, чтобы продолжить"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "В {year} году вы скопировали и переместили",
+        "jobs": "за {n} операций копирования и перемещения | за {n} операцию копирования и перемещения | за {n} операции копирования и перемещения | за {n} операций копирования и перемещения"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "Ваша активность за год",
+        "streak": "Самая длинная серия",
+        "busiestDay": "Самый активный день",
+        "activeDays": "Активные дни"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "Открыто файлов",
+        "line": "файлов. Клик за кликом. | файл. Клик за кликом. | файла. Клик за кликом. | файлов. Клик за кликом.",
+        "types": "Чаще всего открывались",
+        "count": "открыто файлов: {n}"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "Ваша папка года",
+        "total": "Всего открыта {n} раз | Всего открыта {n} раз | Всего открыта {n} раза | Всего открыта {n} раз"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "Шорткаты сэкономили вам",
+        "minutes": "минут. Мышь ничего не заметила. | минуту. Мышь ничего не заметила. | минуты. Мышь ничего не заметила. | минут. Мышь ничего не заметила.",
+        "couldSave": "С клавиатурой можно было сэкономить ещё {time}."
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z выручил вас",
+        "line": "Вот сколько раз за этот год. Мы не осуждаем. | Вот сколько раз за этот год. Мы не осуждаем. | Вот сколько раз за этот год. Мы не осуждаем. | Вот сколько раз за этот год. Мы не осуждаем."
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "Уровни наград, полученные в {year} году"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "Ваш файловый типаж",
+        "mostly": "чаще всего: {type}",
+        "peak": "пик активности в {time}",
+        "thanks": "Увидимся в {year} году."
       }
     }
   },
@@ -597,10 +597,10 @@
       },
       "rememberLastSearch": "Запоминать последний поиск",
       "rememberLastSearchDescription": "До выхода из Vela последний запрос доступен во всех вкладках и панелях. При открытии строки поиска текст выделен. Начните печатать, чтобы заменить его.",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "Открывать новое окно при каждом запуске",
+      "allowMultipleWindowsDescription": "При повторном запуске Vela (меню «Пуск», Win+E, щелчок средней кнопкой мыши по значку на панели задач) открывается ещё одно окно, а не показывается уже открытое. Дополнительные окна не сохраняют свои вкладки.",
       "allowMultipleWindowsDescriptionLinux": "Повторный запуск Vela (меню приложений, лаунчер, папка, открытая из другого приложения) открывает ещё одно окно вместо показа уже открытого. Дополнительные окна не сохраняют свои вкладки.",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "Это окно закроется, когда его операции с файлами завершатся или будут отменены."
     },
     "actions": {
       "appDirectories": "Директории приложения",
@@ -782,7 +782,7 @@
       "resetAllFolders": "Сбросить все папки к виду по умолчанию",
       "resetAllFoldersDescription": "Все папки забудут свой вид, сортировку и группировку и снова будут использовать вид по умолчанию.",
       "foldersWithOwnView": "Папок с собственным видом: {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "Смешанная (Vela и приложения)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -815,11 +815,11 @@
       "description": "Приложение хранит данные локально (теги, избранное, история, недавно открытые элементы) для обеспечения таких функций, как списки панели управления и поиск. Эти данные хранятся в папке приложения.",
       "openDataDirectory": "Открыть папку с данными",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "Статистика использования за всё время",
+        "description": "Считает ваши действия в Vela (копирование, открытые файлы, поиск, шорткаты) для статистики на дашборде, наград и итогов года. Данные остаются на этом компьютере.",
+        "track": "Вести статистику использования",
+        "reset": "Сбросить статистику использования",
+        "resetDescription": "Все счётчики, рекорды, серии и награды за всё время будут удалены. Это действие нельзя отменить."
       }
     },
     "experimental": {
@@ -1510,8 +1510,8 @@
       "open": "Открыть",
       "openInNewPane": "Открыть в новой панели",
       "copyAsPath": "Копировать как путь",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "Приложения",
+      "openInNewWindow": "Открыть в новом окне"
     },
     "linkTypes": {
       "symlink": "Символическая ссылка",

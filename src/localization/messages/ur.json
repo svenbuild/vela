@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Markdown ماخذ اور رینڈ شدہ پیش نظارہ",
     "markdownSource": "Markdown ماخذ",
     "markdownPreview": "رینڈ شدہ پیش نظارہ",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "مواد کی بنیاد پر متن کے طور پر کھولی گئی۔ صرف پڑھنے کے لیے، اس لیے فائل تبدیل نہیں ہوتی۔",
+    "htmlSplitGroup": "HTML ماخذ اور رینڈر شدہ صفحہ",
+    "htmlSource": "HTML ماخذ",
+    "htmlPreview": "رینڈر شدہ صفحہ"
   },
   "printView": {
     "unsupportedFileType": "یہ فائل کی قسم پرنٹنگ کے لیے معاون نہیں"
@@ -161,20 +161,20 @@
     "dropZoneOrDropFiles": "یا فائلیں یہاں گھسیٹ کر چھوڑیں",
     "addMediaUrlPlaceholder": "تصویر یا ویڈیو URL چسپاں کریں",
     "backgroundDots": "نقطے",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "بینر حسب ضرورت بنائیں",
+    "bannerImageRight": "دائیں",
+    "bannerImageLeft": "بائیں",
+    "bannerImageFull": "مکمل",
+    "bannerImageNone": "بند",
+    "bannerSize": "سائز",
+    "bannerHeight": "اونچائی (px)",
+    "bannerWidth": "چوڑائی",
+    "bannerImage": "تصویر",
+    "bannerFitCover": "بھریں",
+    "bannerFitContain": "پوری تصویر",
+    "bannerImageMaxWidth": "تصویر کی زیادہ سے زیادہ چوڑائی",
+    "bannerShowClock": "گھڑی اور سلام دکھائیں",
+    "bannerFade": "کنارے کا دھندلا پن"
   },
   "navigator": {
     "newDirectoryFile": "نیا فولڈر / فائل",
@@ -193,7 +193,7 @@
       "tagged": "ٹیگ والے",
       "frequent": "اکثر استعمال",
       "history": "حال ہی میں دیکھے گئے",
-      "stats": "Stats"
+      "stats": "اعداد و شمار"
     },
     "countScope": {
       "total": "کل",
@@ -240,292 +240,292 @@
       "path": "راستہ"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "دن | دن | دن | دن",
+      "streakLong": "دن مسلسل | دن مسلسل | دن مسلسل | دن مسلسل",
+      "streakBest": "دن مسلسل، ریکارڈ {best} | دن مسلسل، ریکارڈ {best} | دن مسلسل، ریکارڈ {best} | دن مسلسل، ریکارڈ {best}",
+      "activity": "سرگرمی",
+      "heatmapCount": "کوئی سرگرمی نہیں | {n} کارروائی | {n} کارروائیاں | {n} کارروائیاں",
+      "trackingOff": "استعمال کے اعداد و شمار بند ہیں۔ انہیں ترتیبات > اعداد و شمار میں آن کریں۔",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "کل میزان",
+        "fileTypes": "کھولی گئی فائلوں کی اقسام",
+        "topFolders": "سب سے زیادہ کھولے گئے فولڈرز",
+        "tags": "ٹیگز",
+        "badges": "بیجز",
+        "forgottenFavorites": "بھولے بسرے پسندیدہ",
+        "biggestFolders": "سب سے بڑے فولڈرز"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "کاپی اور منتقل کیا گیا ڈیٹا",
+        "filesCopied": "کاپی کی گئی فائلیں",
+        "fastestCopy": "تیز ترین کاپی",
+        "biggestFile": "کاپی کی گئی سب سے بڑی فائل",
+        "trashed": "ری سائیکل بن میں بھیجے گئے",
+        "undos": "Ctrl+Z نے آپ کو بچایا",
+        "foldersVisited": "دیکھے گئے فولڈرز",
+        "filesOpened": "کھولی گئی فائلیں",
+        "searches": "تلاش کی تعداد",
+        "quickViews": "فوری نظر",
+        "deepestFolder": "سب سے گہرا فولڈر",
+        "lanShared": "LAN پر شیئر کیا گیا",
+        "timeSaved": "شارٹ کٹس سے بچا وقت",
+        "couldSave": "مزید بچ سکتا تھا"
       },
-      "times": "{n} times | once | {n} times | {n} times",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "times": "{n} بار | ایک بار | {n} بار | {n} بار",
+      "levels": "{n} سطحیں | {n} سطح | {n} سطحیں | {n} سطحیں",
+      "items": "{n} آئٹمز | {n} آئٹم | {n} آئٹمز | {n} آئٹمز",
+      "tagUnused": "غیر استعمال شدہ",
+      "noFileTypes": "ابھی تک کوئی فائل نہیں کھولی گئی",
+      "personaLine": "فائلوں کے استعمال میں آپ کا انداز: {persona}",
+      "personaWithTime": "فائلوں کے استعمال میں آپ کا انداز: {persona}، {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "فوٹوگرافر",
+        "cinephile": "فلم بین",
+        "audiophile": "موسیقی کا شیدائی",
+        "writer": "لکھاری",
+        "analyst": "تجزیہ کار",
+        "presenter": "پیش کنندہ",
+        "developer": "ڈویلپر",
+        "archivist": "آرکائیوسٹ",
+        "maker": "تخلیق کار",
+        "explorer": "کھوجی"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "شب بیدار",
+        "earlyBird": "سحر خیز"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "تصاویر",
+        "raw": "RAW تصاویر",
+        "vector": "ویکٹر گرافکس",
+        "video": "ویڈیوز",
+        "audio": "آڈیو",
+        "pdf": "PDF",
+        "document": "دستاویزات",
+        "spreadsheet": "اسپریڈ شیٹس",
+        "presentation": "پریزنٹیشنز",
+        "text": "متن",
+        "code": "کوڈ",
+        "web": "ویب فائلیں",
+        "data": "ڈیٹا فائلیں",
+        "database": "ڈیٹا بیس",
+        "archive": "آرکائیوز",
+        "disk": "ڈسک امیجز اور پیکیجز",
+        "executable": "پروگرام اور اسکرپٹس",
+        "font": "فونٹس",
+        "model": "3D ماڈلز",
+        "ebook": "ای بکس",
+        "certificate": "کلیدیں اور سرٹیفکیٹس",
+        "torrent": "ٹورینٹس",
+        "shortcut": "شارٹ کٹس",
+        "log": "لاگز",
+        "folder": "فولڈرز",
+        "other": "دیگر فائلیں"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "{total} میں سے {unlocked} درجے",
+      "badgeProgress": "{goal} میں سے {value}",
+      "badgeTopTier": "اعلیٰ ترین درجہ حاصل",
+      "badgeUnlocked": "{date} کو حاصل ہوا",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "کاپی",
+        "move": "منتقلی",
+        "clean": "صفائی",
+        "order": "ترتیب",
+        "explore": "سیر",
+        "speed": "رفتار",
+        "loyalty": "وفاداری",
+        "archives": "آرکائیوز",
+        "search": "تلاش",
+        "tools": "ٹولز",
+        "curious": "دلچسپ"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "ڈیٹا بردار",
+          "description": "کل {goal} کاپی کریں۔"
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "کاپی مشین",
+          "description": "کاپی کے {goal} کام مکمل کریں۔ | کاپی کا {goal} کام مکمل کریں۔ | کاپی کے {goal} کام مکمل کریں۔ | کاپی کے {goal} کام مکمل کریں۔"
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "رفتار کا جنون",
+          "description": "{goal} کی رفتار سے کاپی کریں (کم از کم 2 سیکنڈ اور 100 MB کے کام)۔"
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "نقل مکانی کا ماہر",
+          "description": "{goal} آئٹمز منتقل کریں۔ | {goal} آئٹم منتقل کریں۔ | {goal} آئٹمز منتقل کریں۔ | {goal} آئٹمز منتقل کریں۔"
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "جھاڑ پونچھ",
+          "description": "{goal} آئٹمز ری سائیکل بن میں بھیجیں۔ | {goal} آئٹم ری سائیکل بن میں بھیجیں۔ | {goal} آئٹمز ری سائیکل بن میں بھیجیں۔ | {goal} آئٹمز ری سائیکل بن میں بھیجیں۔"
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "شریڈر",
+          "description": "{goal} آئٹمز مستقل طور پر حذف کریں۔ | {goal} آئٹم مستقل طور پر حذف کریں۔ | {goal} آئٹمز مستقل طور پر حذف کریں۔ | {goal} آئٹمز مستقل طور پر حذف کریں۔"
         },
         "trashEmptied": {
-          "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "name": "بالکل صاف",
+          "description": "ری سائیکل بن {goal} بار خالی کریں۔ | ری سائیکل بن ایک بار خالی کریں۔ | ری سائیکل بن {goal} بار خالی کریں۔ | ری سائیکل بن {goal} بار خالی کریں۔"
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "جمع کار",
+          "description": "{goal} پسندیدہ رکھیں۔ | {goal} پسندیدہ رکھیں۔ | {goal} پسندیدہ رکھیں۔ | {goal} پسندیدہ رکھیں۔"
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "لیبل کا استاد",
+          "description": "اپنے {goal} ٹیگز بنائیں۔ | اپنا {goal} ٹیگ بنائیں۔ | اپنے {goal} ٹیگز بنائیں۔ | اپنے {goal} ٹیگز بنائیں۔"
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "سب کچھ سلیقے سے",
+          "description": "{goal} آئٹمز ٹیگ کریں۔ | {goal} آئٹم ٹیگ کریں۔ | {goal} آئٹمز ٹیگ کریں۔ | {goal} آئٹمز ٹیگ کریں۔"
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "نام رکھنے کا ماہر",
+          "description": "{goal} آئٹمز کے نام بدلیں۔ | {goal} آئٹم کا نام بدلیں۔ | {goal} آئٹمز کے نام بدلیں۔ | {goal} آئٹمز کے نام بدلیں۔"
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "معمار",
+          "description": "{goal} فولڈرز بنائیں۔ | {goal} فولڈر بنائیں۔ | {goal} فولڈرز بنائیں۔ | {goal} فولڈرز بنائیں۔"
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "سیلانی",
+          "description": "{goal} فولڈرز دیکھیں۔ | {goal} فولڈر دیکھیں۔ | {goal} فولڈرز دیکھیں۔ | {goal} فولڈرز دیکھیں۔"
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "گہرے پانی کا غوطہ خور",
+          "description": "{goal} درجے نیچے موجود فولڈر کھولیں۔ | {goal} درجہ نیچے موجود فولڈر کھولیں۔ | {goal} درجے نیچے موجود فولڈر کھولیں۔ | {goal} درجے نیچے موجود فولڈر کھولیں۔"
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "کتابی کیڑا",
+          "description": "{goal} فائلیں کھولیں۔ | {goal} فائل کھولیں۔ | {goal} فائلیں کھولیں۔ | {goal} فائلیں کھولیں۔"
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "کی بورڈ کا ہیرو",
+          "description": "جو کام ماؤس سے بھی کیے جا سکتے ہیں، ان کے لیے {goal} بار شارٹ کٹ استعمال کریں۔ | جو کام ماؤس سے بھی کیے جا سکتے ہیں، ان کے لیے {goal} بار شارٹ کٹ استعمال کریں۔ | جو کام ماؤس سے بھی کیے جا سکتے ہیں، ان کے لیے {goal} بار شارٹ کٹ استعمال کریں۔ | جو کام ماؤس سے بھی کیے جا سکتے ہیں، ان کے لیے {goal} بار شارٹ کٹ استعمال کریں۔"
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "وقت کی بچت",
+          "description": "شارٹ کٹس سے {goal} بچائیں۔"
         },
         "paletteOpens": {
-          "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "name": "کمانڈر",
+          "description": "کمانڈ پیلیٹ {goal} بار کھولیں۔ | کمانڈ پیلیٹ ایک بار کھولیں۔ | کمانڈ پیلیٹ {goal} بار کھولیں۔ | کمانڈ پیلیٹ {goal} بار کھولیں۔"
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "زبردست فارم",
+          "description": "مسلسل {goal} دن Vela استعمال کریں۔ | مسلسل {goal} دن Vela استعمال کریں۔ | مسلسل {goal} دن Vela استعمال کریں۔ | مسلسل {goal} دن Vela استعمال کریں۔"
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "مستقل ساتھی",
+          "description": "{goal} دن Vela استعمال کریں۔ | {goal} دن Vela استعمال کریں۔ | {goal} دن Vela استعمال کریں۔ | {goal} دن Vela استعمال کریں۔"
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "پیکنگ کا ماہر",
+          "description": "{goal} آرکائیوز بنائیں۔ | {goal} آرکائیو بنائیں۔ | {goal} آرکائیوز بنائیں۔ | {goal} آرکائیوز بنائیں۔"
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "پیک کھولنے کا ماہر",
+          "description": "{goal} آرکائیوز نکالیں۔ | {goal} آرکائیو نکالیں۔ | {goal} آرکائیوز نکالیں۔ | {goal} آرکائیوز نکالیں۔"
         },
         "searches": {
-          "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "name": "متلاشی",
+          "description": "{goal} بار تلاش کریں۔ | ایک بار تلاش کریں۔ | {goal} بار تلاش کریں۔ | {goal} بار تلاش کریں۔"
         },
         "quickViews": {
-          "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "name": "ایک جھلک",
+          "description": "فوری نظر {goal} بار کھولیں۔ | فوری نظر ایک بار کھولیں۔ | فوری نظر {goal} بار کھولیں۔ | فوری نظر {goal} بار کھولیں۔"
         },
         "terminals": {
-          "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "name": "ہیکر",
+          "description": "ٹرمینل {goal} بار کھولیں۔ | ٹرمینل ایک بار کھولیں۔ | ٹرمینل {goal} بار کھولیں۔ | ٹرمینل {goal} بار کھولیں۔"
         },
         "lanShares": {
-          "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "name": "اچھا پڑوسی",
+          "description": "LAN پر {goal} بار شیئر کریں۔ | LAN پر ایک بار شیئر کریں۔ | LAN پر {goal} بار شیئر کریں۔ | LAN پر {goal} بار شیئر کریں۔"
         },
         "undos": {
-          "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "name": "وقت کا مسافر",
+          "description": "{goal} بار کالعدم کریں۔ | ایک بار کالعدم کریں۔ | {goal} بار کالعدم کریں۔ | {goal} بار کالعدم کریں۔"
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "شب بیدار",
+          "description": "{goal} دن آدھی رات سے 4:00 بجے کے درمیان Vela استعمال کریں۔ | {goal} دن آدھی رات سے 4:00 بجے کے درمیان Vela استعمال کریں۔ | {goal} دن آدھی رات سے 4:00 بجے کے درمیان Vela استعمال کریں۔ | {goal} دن آدھی رات سے 4:00 بجے کے درمیان Vela استعمال کریں۔"
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "سحر خیز",
+          "description": "{goal} دن صبح 4:00 سے 6:00 بجے کے درمیان Vela استعمال کریں۔ | {goal} دن صبح 4:00 سے 6:00 بجے کے درمیان Vela استعمال کریں۔ | {goal} دن صبح 4:00 سے 6:00 بجے کے درمیان Vela استعمال کریں۔ | {goal} دن صبح 4:00 سے 6:00 بجے کے درمیان Vela استعمال کریں۔"
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "ماضی پر ایک نظر",
+          "description": "اپنا سالانہ جائزہ دیکھیں۔"
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "نیا سال مبارک",
+          "description": "1 جنوری کو Vela استعمال کریں۔"
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "خوش قسمت",
+          "description": "13 تاریخ والے جمعے کو Vela استعمال کریں۔"
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "ماہرِ آثارِ قدیمہ",
+          "description": "{goal} سال پرانی فائل کھولیں۔ | {goal} سال پرانی فائل کھولیں۔ | {goal} سال پرانی فائل کھولیں۔ | {goal} سال پرانی فائل کھولیں۔"
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "Vela میں آپ کا {year}",
+      "wrappedDescription": "آپ کے سال کا خلاصہ: ڈیٹا کی مقدار، مسلسل استعمال کے دن، بیجز اور فائلوں کے استعمال میں آپ کا انداز۔",
+      "wrappedOpen": "کھولیں",
+      "forgottenRule": "پہلے کھولے گئے، لیکن پچھلے {n} دنوں میں نہیں۔",
+      "biggestRule": "Vela شروع ہونے کے بعد سے ناپے گئے فولڈرز کے سائز۔"
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
-      "slideOf": "{current} / {total}",
+      "title": "{year} کا جائزہ",
+      "previous": "پچھلا",
+      "next": "اگلا",
+      "slideOf": "{total} میں سے {current}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "Vela میں آپ کا سال",
+        "line": "ایک بھی فعال دن نہیں۔ پھر بھی، ہم یہاں ہیں۔ | 1 فعال دن۔ آئیے پیچھے مڑ کر دیکھیں۔ | {days} فعال دن۔ آئیے پیچھے مڑ کر دیکھیں۔ | {days} فعال دن۔ آئیے پیچھے مڑ کر دیکھیں۔",
+        "hint": "آگے بڑھنے کے لیے کلک کریں یا دائیں تیر والی کلید دبائیں"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "{year} میں آپ نے کاپی اور منتقل کیا",
+        "jobs": "کاپی اور منتقلی کے {n} کاموں میں | کاپی یا منتقلی کے {n} کام میں | کاپی اور منتقلی کے {n} کاموں میں | کاپی اور منتقلی کے {n} کاموں میں"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "سال بھر کی آپ کی سرگرمی",
+        "streak": "سب سے طویل سلسلہ",
+        "busiestDay": "مصروف ترین دن",
+        "activeDays": "فعال دن"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "کھولی گئی فائلیں",
+        "line": "فائلیں۔ ایک ایک کلک کر کے۔ | فائل۔ آغاز تو ہوا۔ | فائلیں۔ ایک ایک کلک کر کے۔ | فائلیں۔ ایک ایک کلک کر کے۔",
+        "types": "سب سے زیادہ کھولی گئیں",
+        "count": "{n} فائلیں کھولی گئیں | {n} فائل کھولی گئی | {n} فائلیں کھولی گئیں | {n} فائلیں کھولی گئیں"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "سال کا آپ کا فولڈر",
+        "total": "کل {n} بار کھولا گیا | کل {n} بار کھولا گیا | کل {n} بار کھولا گیا | کل {n} بار کھولا گیا"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "شارٹ کٹس سے آپ کی بچت",
+        "minutes": "منٹ۔ ماؤس کو خبر تک نہ ہوئی۔ | منٹ۔ ماؤس کو خبر تک نہ ہوئی۔ | منٹ۔ ماؤس کو خبر تک نہ ہوئی۔ | منٹ۔ ماؤس کو خبر تک نہ ہوئی۔",
+        "couldSave": "کی بورڈ سے آپ {time} مزید بچا سکتے تھے۔"
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z نے آپ کو بچایا",
+        "line": "اس سال اتنی بار۔ ہم کچھ نہیں کہیں گے۔ | اس سال اتنی بار۔ ہم کچھ نہیں کہیں گے۔ | اس سال اتنی بار۔ ہم کچھ نہیں کہیں گے۔ | اس سال اتنی بار۔ ہم کچھ نہیں کہیں گے۔"
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "{year} میں حاصل کیے گئے بیجز کے درجے"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "فائلوں کے استعمال میں آپ کا انداز",
+        "mostly": "زیادہ تر {type}",
+        "peak": "مصروف ترین وقت {time}",
+        "thanks": "{year} میں پھر ملیں گے۔"
       }
     }
   },
@@ -597,10 +597,10 @@
       },
       "rememberLastSearch": "آخری تلاش یاد رکھیں",
       "rememberLastSearchDescription": "Vela بند ہونے تک آخری تلاش تمام ٹیبز اور پینلز میں دستیاب رہتی ہے۔ تلاش کی پٹی کھولنے پر متن منتخب ہوتا ہے۔ اسے بدلنے کے لیے ٹائپ کریں۔",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "ہر بار شروع کرنے پر نئی ونڈو کھولیں",
+      "allowMultipleWindowsDescription": "Vela پہلے سے کھلا ہو تو اسے دوبارہ کھولنے پر (اسٹارٹ مینو، Win+E، ٹاسک بار آئیکن پر مڈل کلک) کھلی ہوئی ونڈو دکھانے کے بجائے ایک اور ونڈو کھلتی ہے۔ اضافی ونڈوز کے ٹیب محفوظ نہیں رہتے۔",
       "allowMultipleWindowsDescriptionLinux": "Vela کو دوبارہ شروع کرنا (ایپ مینو، لانچر، کسی دوسری ایپ سے کھولا گیا فولڈر) کھلی ونڈو دکھانے کے بجائے ایک اور ونڈو کھولتا ہے۔ اضافی ونڈوز اپنے ٹیب محفوظ نہیں رکھتیں۔",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "فائلوں کا کام مکمل یا منسوخ ہونے پر یہ ونڈو بند ہو جائے گی۔"
     },
     "actions": {
       "appDirectories": "ایپ فولڈر",
@@ -782,7 +782,7 @@
       "resetAllFolders": "تمام فولڈرز کو طے شدہ پر ری سیٹ کریں",
       "resetAllFoldersDescription": "تمام فولڈرز اپنا منظر، ترتیب اور گروپ بندی بھول جائیں گے اور دوبارہ طے شدہ منظر استعمال کریں گے۔",
       "foldersWithOwnView": "اپنے منظر والے فولڈرز: {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "ملا جلا (Vela اور ایپس)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -815,11 +815,11 @@
       "description": "ایپ مقامی طور پر ڈیٹا رکھتی ہے (ٹیگ، پسندیدہ، سابقات، حالیہ اشیاء) تاکہ ڈیش بورڈ اور تلاش کام کریں۔ یہ ڈیٹا ایپ فولڈر میں ہے۔",
       "openDataDirectory": "ڈیٹا فولڈر کھولیں",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "اب تک کے استعمال کے اعداد و شمار",
+        "description": "ڈیش بورڈ کے اعداد و شمار، بیجز اور سالانہ جائزے کے لیے Vela میں آپ کے کام (کاپی، کھولی گئی فائلیں، تلاش، شارٹ کٹس) گنتا ہے۔ یہ اعداد اسی کمپیوٹر پر رہتے ہیں۔",
+        "track": "استعمال کے اعداد و شمار ریکارڈ کریں",
+        "reset": "استعمال کے اعداد و شمار ری سیٹ کریں",
+        "resetDescription": "تمام گنتیاں، ریکارڈ، مسلسل دنوں کے سلسلے اور بیجز حذف ہو جائیں گے۔ اسے واپس نہیں کیا جا سکتا۔"
       }
     },
     "experimental": {
@@ -1510,8 +1510,8 @@
       "open": "کھولیں",
       "openInNewPane": "نئے پین میں کھولیں",
       "copyAsPath": "بطور راستہ نقل کریں",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "ایپس",
+      "openInNewWindow": "نئی ونڈو میں کھولیں"
     },
     "linkTypes": {
       "symlink": "علامتی لنک",

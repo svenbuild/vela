@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Markdown izvorna koda in upodobljen predogled",
     "markdownSource": "Markdown izvorna koda",
     "markdownPreview": "Upodobljen predogled",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "Odprto kot besedilo glede na vsebino. Samo za branje, zato datoteka ostane nespremenjena.",
+    "htmlSplitGroup": "Izvorna koda HTML in upodobljena stran",
+    "htmlSource": "Izvorna koda HTML",
+    "htmlPreview": "Upodobljena stran"
   },
   "printView": {
     "unsupportedFileType": "Ta vrsta datoteke ni podprta za tiskanje"
@@ -161,20 +161,20 @@
     "dropZoneOrDropFiles": "Ali povlecite datoteke sem",
     "addMediaUrlPlaceholder": "Prilepite URL slike ali videa",
     "backgroundDots": "Pike",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "Prilagodi pasico",
+    "bannerImageRight": "Desno",
+    "bannerImageLeft": "Levo",
+    "bannerImageFull": "Celotno",
+    "bannerImageNone": "Brez",
+    "bannerSize": "Velikost",
+    "bannerHeight": "Višina (px)",
+    "bannerWidth": "Širina",
+    "bannerImage": "Slika",
+    "bannerFitCover": "Zapolni",
+    "bannerFitContain": "Cela slika",
+    "bannerImageMaxWidth": "Največja širina slike",
+    "bannerShowClock": "Pokaži uro in pozdrav",
+    "bannerFade": "Mehki rob"
   },
   "navigator": {
     "newDirectoryFile": "Nova mapa / datoteka",
@@ -193,7 +193,7 @@
       "tagged": "Označene",
       "frequent": "Pogoste",
       "history": "Nedavno ogledano",
-      "stats": "Stats"
+      "stats": "Statistika"
     },
     "countScope": {
       "total": "skupaj",
@@ -240,292 +240,292 @@
       "path": "Pot"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "dni | dan | dneva | dni | dni",
+      "streakLong": "dni zapored | dan zapored | dneva zapored | dni zapored | dni zapored",
+      "streakBest": "dni zapored, rekord: {best} | dan zapored, rekord: {best} | dneva zapored, rekord: {best} | dni zapored, rekord: {best} | dni zapored, rekord: {best}",
+      "activity": "Dejavnost",
+      "heatmapCount": "ni dejavnosti | {n} dejanje | {n} dejanji | {n} dejanja | {n} dejanj",
+      "trackingOff": "Statistika uporabe je izklopljena. Vklopite jo v razdelku Nastavitve > Statistika.",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "Skupno",
+        "fileTypes": "Vrste odprtih datotek",
+        "topFolders": "Najpogostejše mape",
+        "tags": "Oznake",
+        "badges": "Značke",
+        "forgottenFavorites": "Pozabljene priljubljene",
+        "biggestFolders": "Največje mape"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "Kopirano in premaknjeno",
+        "filesCopied": "Kopirane datoteke",
+        "fastestCopy": "Najhitrejše kopiranje",
+        "biggestFile": "Največja kopirana datoteka",
+        "trashed": "Premaknjeno v koš",
+        "undos": "Ctrl+Z vas je rešil",
+        "foldersVisited": "Obiskane mape",
+        "filesOpened": "Odprte datoteke",
+        "searches": "Iskanja",
+        "quickViews": "Hitri pregledi",
+        "deepestFolder": "Najgloblja mapa",
+        "lanShared": "Deljeno prek LAN",
+        "timeSaved": "Prihranjen čas z bližnjicami",
+        "couldSave": "Lahko bi prihranili"
       },
       "times": "{n}-krat | {n}-krat | {n}-krat | {n}-krat",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "levels": "{n} ravni | {n} raven | {n} ravni | {n} ravni | {n} ravni",
+      "items": "{n} elementov | {n} element | {n} elementa | {n} elementi | {n} elementov",
+      "tagUnused": "neuporabljena",
+      "noFileTypes": "Odprli niste še nobene datoteke",
+      "personaLine": "Vaš profil uporabe datotek: {persona}",
+      "personaWithTime": "Vaš profil uporabe datotek: {persona}, {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "Fotograf",
+        "cinephile": "Filmoljub",
+        "audiophile": "Glasbeni navdušenec",
+        "writer": "Pisec",
+        "analyst": "Analitik",
+        "presenter": "Predavatelj",
+        "developer": "Razvijalec",
+        "archivist": "Arhivar",
+        "maker": "Ustvarjalec",
+        "explorer": "Raziskovalec"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "nočna ptica",
+        "earlyBird": "jutranja ptica"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "Slike",
+        "raw": "Fotografije RAW",
+        "vector": "Vektorska grafika",
+        "video": "Videoposnetki",
+        "audio": "Zvok",
+        "pdf": "PDF-ji",
+        "document": "Dokumenti",
+        "spreadsheet": "Preglednice",
+        "presentation": "Predstavitve",
+        "text": "Besedilo",
+        "code": "Koda",
+        "web": "Spletne datoteke",
+        "data": "Podatkovne datoteke",
+        "database": "Zbirke podatkov",
+        "archive": "Arhivi",
+        "disk": "Slike diskov in paketi",
+        "executable": "Programi in skripti",
+        "font": "Pisave",
+        "model": "3D-modeli",
+        "ebook": "E-knjige",
+        "certificate": "Ključi in potrdila",
+        "torrent": "Torrenti",
+        "shortcut": "Bližnjice",
+        "log": "Dnevniki",
+        "folder": "Mape",
+        "other": "Druge datoteke"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "{unlocked} od {total} stopenj",
+      "badgeProgress": "{value} od {goal}",
+      "badgeTopTier": "Najvišja stopnja dosežena",
+      "badgeUnlocked": "Odklenjeno {date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "Kopiranje",
+        "move": "Premikanje",
+        "clean": "Čiščenje",
+        "order": "Red",
+        "explore": "Raziskovanje",
+        "speed": "Hitrost",
+        "loyalty": "Zvestoba",
+        "archives": "Arhivi",
+        "search": "Iskanje",
+        "tools": "Orodja",
+        "curious": "Zanimivosti"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "Prevoznik podatkov",
+          "description": "Kopiraj skupno {goal}."
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "Fotokopirni stroj",
+          "description": "Dokončaj {goal} kopiranj. | Dokončaj {goal} kopiranje. | Dokončaj {goal} kopiranji. | Dokončaj {goal} kopiranja. | Dokončaj {goal} kopiranj."
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "Dirkač",
+          "description": "Kopiraj s hitrostjo {goal} (kopiranja, dolga vsaj 2 s in velika vsaj 100 MB)."
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "Selitelj",
+          "description": "Premakni {goal} elementov. | Premakni {goal} element. | Premakni {goal} elementa. | Premakni {goal} elemente. | Premakni {goal} elementov."
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "Spomladansko čiščenje",
+          "description": "Premakni {goal} elementov v koš. | Premakni {goal} element v koš. | Premakni {goal} elementa v koš. | Premakni {goal} elemente v koš. | Premakni {goal} elementov v koš."
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "Uničevalnik dokumentov",
+          "description": "Trajno izbriši {goal} elementov. | Trajno izbriši {goal} element. | Trajno izbriši {goal} elementa. | Trajno izbriši {goal} elemente. | Trajno izbriši {goal} elementov."
         },
         "trashEmptied": {
-          "name": "Clean slate",
+          "name": "Nepopisan list",
           "description": "Izprazni koš {goal}-krat. | Izprazni koš {goal}-krat. | Izprazni koš {goal}-krat. | Izprazni koš {goal}-krat."
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "Zbiratelj",
+          "description": "Imej {goal} priljubljenih elementov. | Imej {goal} priljubljeni element. | Imej {goal} priljubljena elementa. | Imej {goal} priljubljene elemente. | Imej {goal} priljubljenih elementov."
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "Označevalec",
+          "description": "Ustvari {goal} svojih oznak. | Ustvari {goal} svojo oznako. | Ustvari {goal} svoji oznaki. | Ustvari {goal} svoje oznake. | Ustvari {goal} svojih oznak."
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "Lepo urejeno",
+          "description": "Označi {goal} elementov. | Označi {goal} element. | Označi {goal} elementa. | Označi {goal} elemente. | Označi {goal} elementov."
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "Mojster imen",
+          "description": "Preimenuj {goal} elementov. | Preimenuj {goal} element. | Preimenuj {goal} elementa. | Preimenuj {goal} elemente. | Preimenuj {goal} elementov."
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "Arhitekt",
+          "description": "Ustvari {goal} map. | Ustvari {goal} mapo. | Ustvari {goal} mapi. | Ustvari {goal} mape. | Ustvari {goal} map."
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "Popotnik",
+          "description": "Obišči {goal} map. | Obišči {goal} mapo. | Obišči {goal} mapi. | Obišči {goal} mape. | Obišči {goal} map."
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "Globokomorski potapljač",
+          "description": "Odpri mapo, ki je {goal} ravni globoko. | Odpri mapo, ki je {goal} raven globoko. | Odpri mapo, ki je {goal} ravni globoko. | Odpri mapo, ki je {goal} ravni globoko. | Odpri mapo, ki je {goal} ravni globoko."
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "Knjižni molj",
+          "description": "Odpri {goal} datotek. | Odpri {goal} datoteko. | Odpri {goal} datoteki. | Odpri {goal} datoteke. | Odpri {goal} datotek."
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "Junak tipkovnice",
+          "description": "Uporabi {goal} bližnjic za ukaze, ki so na voljo tudi z miško. | Uporabi {goal} bližnjico za ukaze, ki so na voljo tudi z miško. | Uporabi {goal} bližnjici za ukaze, ki so na voljo tudi z miško. | Uporabi {goal} bližnjice za ukaze, ki so na voljo tudi z miško. | Uporabi {goal} bližnjic za ukaze, ki so na voljo tudi z miško."
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "Varčevalec s časom",
+          "description": "Prihrani {goal} z bližnjicami."
         },
         "paletteOpens": {
-          "name": "Commander",
+          "name": "Poveljnik",
           "description": "Odpri ukazno paleto {goal}-krat. | Odpri ukazno paleto {goal}-krat. | Odpri ukazno paleto {goal}-krat. | Odpri ukazno paleto {goal}-krat."
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "V polnem zagonu",
+          "description": "Uporabljaj program Vela {goal} dni zapored. | Uporabljaj program Vela {goal} dan zapored. | Uporabljaj program Vela {goal} dneva zapored. | Uporabljaj program Vela {goal} dni zapored. | Uporabljaj program Vela {goal} dni zapored."
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "Stalni gost",
+          "description": "Uporabljaj program Vela skupno {goal} dni. | Uporabljaj program Vela skupno {goal} dan. | Uporabljaj program Vela skupno {goal} dneva. | Uporabljaj program Vela skupno {goal} dni. | Uporabljaj program Vela skupno {goal} dni."
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "Mojster pakiranja",
+          "description": "Ustvari {goal} arhivov. | Ustvari {goal} arhiv. | Ustvari {goal} arhiva. | Ustvari {goal} arhive. | Ustvari {goal} arhivov."
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "Mojster razpakiranja",
+          "description": "Razširi {goal} arhivov. | Razširi {goal} arhiv. | Razširi {goal} arhiva. | Razširi {goal} arhive. | Razširi {goal} arhivov."
         },
         "searches": {
-          "name": "Seeker",
+          "name": "Iskalec",
           "description": "Išči {goal}-krat. | Išči {goal}-krat. | Išči {goal}-krat. | Išči {goal}-krat."
         },
         "quickViews": {
-          "name": "Quick look",
+          "name": "Hiter pogled",
           "description": "Odpri hitri pregled {goal}-krat. | Odpri hitri pregled {goal}-krat. | Odpri hitri pregled {goal}-krat. | Odpri hitri pregled {goal}-krat."
         },
         "terminals": {
-          "name": "Hacker",
+          "name": "Heker",
           "description": "Odpri terminal {goal}-krat. | Odpri terminal {goal}-krat. | Odpri terminal {goal}-krat. | Odpri terminal {goal}-krat."
         },
         "lanShares": {
-          "name": "Good neighbor",
+          "name": "Dober sosed",
           "description": "Deli prek LAN {goal}-krat. | Deli prek LAN {goal}-krat. | Deli prek LAN {goal}-krat. | Deli prek LAN {goal}-krat."
         },
         "undos": {
-          "name": "Time traveler",
+          "name": "Popotnik skozi čas",
           "description": "Razveljavi {goal}-krat. | Razveljavi {goal}-krat. | Razveljavi {goal}-krat. | Razveljavi {goal}-krat."
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "Nočna ptica",
+          "description": "Uporabljaj program Vela med polnočjo in 4:00 skupno {goal} dni. | Uporabljaj program Vela med polnočjo in 4:00 skupno {goal} dan. | Uporabljaj program Vela med polnočjo in 4:00 skupno {goal} dneva. | Uporabljaj program Vela med polnočjo in 4:00 skupno {goal} dni. | Uporabljaj program Vela med polnočjo in 4:00 skupno {goal} dni."
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "Jutranja ptica",
+          "description": "Uporabljaj program Vela med 4:00 in 6:00 skupno {goal} dni. | Uporabljaj program Vela med 4:00 in 6:00 skupno {goal} dan. | Uporabljaj program Vela med 4:00 in 6:00 skupno {goal} dneva. | Uporabljaj program Vela med 4:00 in 6:00 skupno {goal} dni. | Uporabljaj program Vela med 4:00 in 6:00 skupno {goal} dni."
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "Pogled nazaj",
+          "description": "Oglej si svoj letni pregled."
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "Srečno novo leto",
+          "description": "Uporabi program Vela 1. januarja."
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "Srečnež",
+          "description": "Uporabi program Vela v petek, trinajstega."
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "Arheolog",
+          "description": "Odpri datoteko, staro {goal} let. | Odpri datoteko, staro {goal} leto. | Odpri datoteko, staro {goal} leti. | Odpri datoteko, staro {goal} leta. | Odpri datoteko, staro {goal} let."
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "Vaše leto {year} v programu Vela",
+      "wrappedDescription": "Vaš letni pregled: bajti, nizi, značke in vaš profil uporabe datotek.",
+      "wrappedOpen": "Odpri",
+      "forgottenRule": "Nekoč odprto, a ne v zadnjih {n} dneh.",
+      "biggestRule": "Velikosti map, izračunane od zagona programa Vela."
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
+      "title": "Pregled leta {year}",
+      "previous": "Nazaj",
+      "next": "Naprej",
       "slideOf": "{current} / {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | {days} active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "Vaše leto v programu Vela",
+        "line": "Ni dejavnih dni. Pa vendar smo tu. | {days} dejaven dan. Ozrimo se nazaj. | {days} dejavna dneva. Ozrimo se nazaj. | {days} dejavni dnevi. Ozrimo se nazaj. | {days} dejavnih dni. Ozrimo se nazaj.",
+        "hint": "Za nadaljevanje kliknite ali pritisnite puščico desno"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "V letu {year} ste kopirali in premaknili",
+        "jobs": "v {n} operacijah kopiranja in premikanja | v {n} operaciji kopiranja in premikanja | v {n} operacijah kopiranja in premikanja | v {n} operacijah kopiranja in premikanja | v {n} operacijah kopiranja in premikanja"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "Vaša dejavnost skozi leto",
+        "streak": "Najdaljši niz",
+        "busiestDay": "Najdejavnejši dan",
+        "activeDays": "Dejavni dnevi"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "Odprte datoteke",
+        "line": "datotek. Klik za klikom. | datoteka. Klik za klikom. | datoteki. Klik za klikom. | datoteke. Klik za klikom. | datotek. Klik za klikom.",
+        "types": "Najpogosteje odprto",
+        "count": "{n} odprtih datotek | {n} odprta datoteka | {n} odprti datoteki | {n} odprte datoteke | {n} odprtih datotek"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "Vaša mapa leta",
+        "total": "Skupaj odprta {n}-krat"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "Bližnjice so vam prihranile",
+        "minutes": "minut. Miška ni nič opazila. | minuto. Miška ni nič opazila. | minuti. Miška ni nič opazila. | minute. Miška ni nič opazila. | minut. Miška ni nič opazila.",
+        "couldSave": "S tipkovnico bi lahko prihranili še {time}."
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z vas je rešil",
+        "line": "Kolikokrat letos? Ne obsojamo. | Kolikokrat letos? Ne obsojamo. | Kolikokrat letos? Ne obsojamo. | Kolikokrat letos? Ne obsojamo. | Kolikokrat letos? Ne obsojamo."
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "Stopnje značk, odklenjene v letu {year}"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "Vaš profil uporabe datotek",
+        "mostly": "največ: {type}",
+        "peak": "vrhunec ob {time}",
+        "thanks": "Se vidimo v letu {year}."
       }
     }
   },
@@ -597,10 +597,10 @@
       },
       "rememberLastSearch": "Zapomni si zadnje iskanje",
       "rememberLastSearchDescription": "Do izhoda iz programa Vela je zadnje iskanje skupno vsem zavihkom in podoknom. Ko odprete iskalno vrstico, je besedilo izbrano. S tipkanjem ga zamenjate.",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "Odpri novo okno ob vsakem zagonu",
+      "allowMultipleWindowsDescription": "Ponovni zagon programa Vela (meni Start, Win+E, srednji klik ikone v opravilni vrstici) odpre dodatno okno, namesto da pokaže že odprto. Dodatna okna ne ohranijo svojih zavihkov.",
       "allowMultipleWindowsDescriptionLinux": "Ponovni zagon Vele (meni programov, zaganjalnik, mapa, odprta iz drugega programa) odpre novo okno namesto prikaza odprtega. Dodatna okna ne ohranijo svojih zavihkov.",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "To okno se zapre, ko se njegove operacije z datotekami končajo ali prekličejo."
     },
     "actions": {
       "appDirectories": "Mape aplikacije",
@@ -782,7 +782,7 @@
       "resetAllFolders": "Ponastavi vse mape na privzeto",
       "resetAllFoldersDescription": "Vse mape pozabijo svoj pogled, razvrščanje in združevanje ter znova uporabijo privzeti pogled.",
       "foldersWithOwnView": "Mape z lastnim pogledom: {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "Mešano (Vela in aplikacije)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -815,11 +815,11 @@
       "description": "Aplikacija lokalno shranjuje podatke (oznake, priljubljene, zgodovina, nedavno odprti predmeti) za omogočanje funkcij kot so seznami na nadzorni plošči in iskanje. Ti podatki so shranjeni v mapi aplikacije.",
       "openDataDirectory": "Odpri podatkovno mapo",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "Statistika uporabe za celotno obdobje",
+        "description": "Šteje, kaj počnete v programu Vela (kopiranja, odprte datoteke, iskanja, bližnjice), za statistiko na nadzorni plošči, značke in letni pregled. Številke ostanejo v tem računalniku.",
+        "track": "Beleži statistiko uporabe",
+        "reset": "Ponastavi statistiko uporabe",
+        "resetDescription": "Vsi števci, rekordi, nizi in značke bodo izbrisani. Tega ni mogoče razveljaviti."
       }
     },
     "experimental": {
@@ -1510,8 +1510,8 @@
       "open": "Odpri",
       "openInNewPane": "Odpri v novem podoknu",
       "copyAsPath": "Kopiraj kot pot",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "Aplikacije",
+      "openInNewWindow": "Odpri v novem oknu"
     },
     "linkTypes": {
       "symlink": "Simbolična povezava",

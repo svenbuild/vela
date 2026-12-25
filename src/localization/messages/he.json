@@ -73,10 +73,10 @@
     "markdownSplitGroup": "מקור Markdown ותצוגה מקדימה מעובדת",
     "markdownSource": "מקור Markdown",
     "markdownPreview": "תצוגה מקדימה מעובדת",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "נפתח כטקסט לפי תוכנו. לקריאה בלבד, כך שהקובץ נשאר ללא שינוי.",
+    "htmlSplitGroup": "מקור HTML ודף מעובד",
+    "htmlSource": "מקור HTML",
+    "htmlPreview": "דף מעובד"
   },
   "printView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך להדפסה"
@@ -161,20 +161,20 @@
     "dropZoneOrDropFiles": "או גרור ושחרר קבצים לכאן",
     "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון",
     "backgroundDots": "נקודות",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "התאמה אישית של הבאנר",
+    "bannerImageRight": "ימין",
+    "bannerImageLeft": "שמאל",
+    "bannerImageFull": "מלא",
+    "bannerImageNone": "ללא",
+    "bannerSize": "גודל",
+    "bannerHeight": "גובה (px)",
+    "bannerWidth": "רוחב",
+    "bannerImage": "תמונה",
+    "bannerFitCover": "מילוי",
+    "bannerFitContain": "תמונה שלמה",
+    "bannerImageMaxWidth": "רוחב תמונה מרבי",
+    "bannerShowClock": "הצג שעון וברכה",
+    "bannerFade": "עמעום הקצה"
   },
   "navigator": {
     "newDirectoryFile": "תיקייה / קובץ חדש",
@@ -193,7 +193,7 @@
       "tagged": "מתויגים",
       "frequent": "נפוצים",
       "history": "נצפו לאחרונה",
-      "stats": "Stats"
+      "stats": "סטטיסטיקה"
     },
     "countScope": {
       "total": "בסך הכול",
@@ -240,292 +240,292 @@
       "path": "נתיב"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "ימים | יום | ימים | ימים",
+      "streakLong": "ימים ברצף | יום ברצף | ימים ברצף | ימים ברצף",
+      "streakBest": "ימים ברצף, שיא: {best} | יום ברצף, שיא: {best} | ימים ברצף, שיא: {best} | ימים ברצף, שיא: {best}",
+      "activity": "פעילות",
+      "heatmapCount": "אין פעילות | פעולה אחת | {n} פעולות | {n} פעולות",
+      "trackingOff": "סטטיסטיקת השימוש כבויה. אפשר להפעיל אותה בהגדרות > סטטיסטיקה.",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "סיכומים",
+        "fileTypes": "סוגי קבצים שנפתחו",
+        "topFolders": "תיקיות מובילות",
+        "tags": "תגיות",
+        "badges": "עיטורים",
+        "forgottenFavorites": "מועדפים שנשכחו",
+        "biggestFolders": "התיקיות הגדולות ביותר"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "הועתקו והועברו",
+        "filesCopied": "קבצים שהועתקו",
+        "fastestCopy": "ההעתקה המהירה ביותר",
+        "biggestFile": "הקובץ הגדול ביותר שהועתק",
+        "trashed": "הועברו לאשפה",
+        "undos": "Ctrl+Z הציל אותך",
+        "foldersVisited": "תיקיות שביקרת בהן",
+        "filesOpened": "קבצים שנפתחו",
+        "searches": "חיפושים",
+        "quickViews": "תצוגות מהירות",
+        "deepestFolder": "התיקייה העמוקה ביותר",
+        "lanShared": "שותף ברשת המקומית",
+        "timeSaved": "זמן שנחסך בעזרת קיצורים",
+        "couldSave": "אפשר היה לחסוך"
       },
-      "times": "{n} times | once | {n} times | {n} times",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "times": "{n} פעמים | פעם אחת | {n} פעמים | {n} פעמים",
+      "levels": "{n} רמות | רמה אחת | {n} רמות | {n} רמות",
+      "items": "{n} פריטים | פריט אחד | {n} פריטים | {n} פריטים",
+      "tagUnused": "לא בשימוש",
+      "noFileTypes": "עדיין לא נפתחו קבצים",
+      "personaLine": "פרופיל הקבצים שלך: {persona}",
+      "personaWithTime": "פרופיל הקבצים שלך: {persona}, {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "צלם",
+        "cinephile": "חובב קולנוע",
+        "audiophile": "חובב מוזיקה",
+        "writer": "כותב",
+        "analyst": "אנליסט",
+        "presenter": "מרצה",
+        "developer": "מפתח",
+        "archivist": "ארכיונאי",
+        "maker": "יוצר",
+        "explorer": "חוקר"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "טיפוס של לילה",
+        "earlyBird": "טיפוס של בוקר"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "תמונות",
+        "raw": "תמונות RAW",
+        "vector": "גרפיקה וקטורית",
+        "video": "סרטונים",
+        "audio": "שמע",
+        "pdf": "קובצי PDF",
+        "document": "מסמכים",
+        "spreadsheet": "גיליונות אלקטרוניים",
+        "presentation": "מצגות",
+        "text": "טקסט",
+        "code": "קוד",
+        "web": "קובצי אינטרנט",
+        "data": "קובצי נתונים",
+        "database": "מסדי נתונים",
+        "archive": "ארכיונים",
+        "disk": "תמונות דיסק וחבילות",
+        "executable": "תוכניות וסקריפטים",
+        "font": "גופנים",
+        "model": "מודלים תלת-ממדיים",
+        "ebook": "ספרים אלקטרוניים",
+        "certificate": "מפתחות ואישורים",
+        "torrent": "טורנטים",
+        "shortcut": "קיצורי דרך",
+        "log": "יומנים",
+        "folder": "תיקיות",
+        "other": "קבצים אחרים"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "{unlocked} מתוך {total} דרגות",
+      "badgeProgress": "{value} מתוך {goal}",
+      "badgeTopTier": "הושגה הדרגה הגבוהה ביותר",
+      "badgeUnlocked": "הושג ב-{date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "העתקה",
+        "move": "העברה",
+        "clean": "ניקיון",
+        "order": "סדר",
+        "explore": "גילוי",
+        "speed": "מהירות",
+        "loyalty": "נאמנות",
+        "archives": "ארכיונים",
+        "search": "חיפוש",
+        "tools": "כלים",
+        "curious": "סקרנות"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "מוביל נתונים",
+          "description": "העתקת {goal} בסך הכול."
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "מכונת צילום",
+          "description": "השלמת {goal} פעולות העתקה. | השלמת פעולת העתקה אחת. | השלמת {goal} פעולות העתקה. | השלמת {goal} פעולות העתקה."
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "שד מהירות",
+          "description": "העתקה במהירות {goal} (פעולות של 2 שניות ו-100 MB לפחות)."
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "הובלות",
+          "description": "העברת {goal} פריטים. | העברת פריט אחד. | העברת {goal} פריטים. | העברת {goal} פריטים."
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "ניקיון אביב",
+          "description": "העברת {goal} פריטים לאשפה. | העברת פריט אחד לאשפה. | העברת {goal} פריטים לאשפה. | העברת {goal} פריטים לאשפה."
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "מגרסה",
+          "description": "מחיקת {goal} פריטים לצמיתות. | מחיקת פריט אחד לצמיתות. | מחיקת {goal} פריטים לצמיתות. | מחיקת {goal} פריטים לצמיתות."
         },
         "trashEmptied": {
-          "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "name": "דף חלק",
+          "description": "ריקון האשפה {goal} פעמים. | ריקון האשפה פעם אחת. | ריקון האשפה {goal} פעמים. | ריקון האשפה {goal} פעמים."
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "אספן",
+          "description": "שמירת {goal} מועדפים. | שמירת מועדף אחד. | שמירת {goal} מועדפים. | שמירת {goal} מועדפים."
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "אלוף התגיות",
+          "description": "יצירת {goal} תגיות משלך. | יצירת תגית אחת משלך. | יצירת {goal} תגיות משלך. | יצירת {goal} תגיות משלך."
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "הכול במקום",
+          "description": "תיוג {goal} פריטים. | תיוג פריט אחד. | תיוג {goal} פריטים. | תיוג {goal} פריטים."
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "נותן השמות",
+          "description": "שינוי שם של {goal} פריטים. | שינוי שם של פריט אחד. | שינוי שם של {goal} פריטים. | שינוי שם של {goal} פריטים."
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "אדריכל",
+          "description": "יצירת {goal} תיקיות. | יצירת תיקייה אחת. | יצירת {goal} תיקיות. | יצירת {goal} תיקיות."
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "נווד",
+          "description": "ביקור ב-{goal} תיקיות. | ביקור בתיקייה אחת. | ביקור ב-{goal} תיקיות. | ביקור ב-{goal} תיקיות."
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "צולל מעמקים",
+          "description": "פתיחת תיקייה בעומק {goal} רמות. | פתיחת תיקייה בעומק רמה אחת. | פתיחת תיקייה בעומק {goal} רמות. | פתיחת תיקייה בעומק {goal} רמות."
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "תולעת ספרים",
+          "description": "פתיחת {goal} קבצים. | פתיחת קובץ אחד. | פתיחת {goal} קבצים. | פתיחת {goal} קבצים."
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "גיבור המקלדת",
+          "description": "שימוש ב-{goal} קיצורים לפקודות שזמינות גם בעכבר. | שימוש בקיצור אחד לפקודה שזמינה גם בעכבר. | שימוש ב-{goal} קיצורים לפקודות שזמינות גם בעכבר. | שימוש ב-{goal} קיצורים לפקודות שזמינות גם בעכבר."
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "חוסך זמן",
+          "description": "חיסכון של {goal} בעזרת קיצורים."
         },
         "paletteOpens": {
-          "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "name": "מפקד",
+          "description": "פתיחת לוח הפקודות {goal} פעמים. | פתיחת לוח הפקודות פעם אחת. | פתיחת לוח הפקודות {goal} פעמים. | פתיחת לוח הפקודות {goal} פעמים."
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "על הגל",
+          "description": "שימוש ב-Vela במשך {goal} ימים ברצף. | שימוש ב-Vela במשך יום אחד ברצף. | שימוש ב-Vela במשך {goal} ימים ברצף. | שימוש ב-Vela במשך {goal} ימים ברצף."
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "אורח קבוע",
+          "description": "שימוש ב-Vela ב-{goal} ימים. | שימוש ב-Vela ביום אחד. | שימוש ב-Vela ב-{goal} ימים. | שימוש ב-Vela ב-{goal} ימים."
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "אלוף האריזה",
+          "description": "יצירת {goal} ארכיונים. | יצירת ארכיון אחד. | יצירת {goal} ארכיונים. | יצירת {goal} ארכיונים."
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "אלוף החילוץ",
+          "description": "חילוץ {goal} ארכיונים. | חילוץ ארכיון אחד. | חילוץ {goal} ארכיונים. | חילוץ {goal} ארכיונים."
         },
         "searches": {
-          "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "name": "מחפש",
+          "description": "חיפוש {goal} פעמים. | חיפוש פעם אחת. | חיפוש {goal} פעמים. | חיפוש {goal} פעמים."
         },
         "quickViews": {
-          "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "name": "הצצה מהירה",
+          "description": "פתיחת התצוגה המהירה {goal} פעמים. | פתיחת התצוגה המהירה פעם אחת. | פתיחת התצוגה המהירה {goal} פעמים. | פתיחת התצוגה המהירה {goal} פעמים."
         },
         "terminals": {
-          "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "name": "האקר",
+          "description": "פתיחת מסוף {goal} פעמים. | פתיחת מסוף פעם אחת. | פתיחת מסוף {goal} פעמים. | פתיחת מסוף {goal} פעמים."
         },
         "lanShares": {
-          "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "name": "שכן טוב",
+          "description": "שיתוף ברשת המקומית {goal} פעמים. | שיתוף ברשת המקומית פעם אחת. | שיתוף ברשת המקומית {goal} פעמים. | שיתוף ברשת המקומית {goal} פעמים."
         },
         "undos": {
-          "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "name": "נוסע בזמן",
+          "description": "ביטול פעולה {goal} פעמים. | ביטול פעולה פעם אחת. | ביטול פעולה {goal} פעמים. | ביטול פעולה {goal} פעמים."
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "טיפוס של לילה",
+          "description": "שימוש ב-Vela בין חצות ל-4:00 ב-{goal} ימים. | שימוש ב-Vela בין חצות ל-4:00 ביום אחד. | שימוש ב-Vela בין חצות ל-4:00 ב-{goal} ימים. | שימוש ב-Vela בין חצות ל-4:00 ב-{goal} ימים."
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "טיפוס של בוקר",
+          "description": "שימוש ב-Vela בין 4:00 ל-6:00 ב-{goal} ימים. | שימוש ב-Vela בין 4:00 ל-6:00 ביום אחד. | שימוש ב-Vela בין 4:00 ל-6:00 ב-{goal} ימים. | שימוש ב-Vela בין 4:00 ל-6:00 ב-{goal} ימים."
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "מבט לאחור",
+          "description": "צפייה בסיכום השנתי שלך."
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "שנה אזרחית טובה",
+          "description": "שימוש ב-Vela ב-1 בינואר."
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "בר מזל",
+          "description": "שימוש ב-Vela ביום שישי ה-13."
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "ארכאולוג",
+          "description": "פתיחת קובץ בן {goal} שנים. | פתיחת קובץ בן שנה. | פתיחת קובץ בן {goal} שנים. | פתיחת קובץ בן {goal} שנים."
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "שנת {year} שלך ב-Vela",
+      "wrappedDescription": "הסיכום השנתי שלך: בתים, רצפים, עיטורים ופרופיל הקבצים שלך.",
+      "wrappedOpen": "פתח",
+      "forgottenRule": "נפתחו בעבר, אך לא ב-{n} הימים האחרונים.",
+      "biggestRule": "גדלי תיקיות שחושבו מאז הפעלת Vela."
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
-      "slideOf": "{current} / {total}",
+      "title": "סיכום {year}",
+      "previous": "הקודם",
+      "next": "הבא",
+      "slideOf": "{current} מתוך {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "השנה שלך ב-Vela",
+        "line": "אין ימים פעילים. ובכל זאת, הגענו לכאן. | יום פעיל אחד. בואו נביט לאחור. | {days} ימים פעילים. בואו נביט לאחור. | {days} ימים פעילים. בואו נביט לאחור.",
+        "hint": "להמשך, לחיצה בעכבר או על החץ ימינה"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "בשנת {year} העתקת והעברת",
+        "jobs": "ב-{n} פעולות העתקה והעברה | בפעולת העתקה או העברה אחת | ב-{n} פעולות העתקה והעברה | ב-{n} פעולות העתקה והעברה"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "הפעילות שלך השנה",
+        "streak": "הרצף הארוך ביותר",
+        "busiestDay": "היום העמוס ביותר",
+        "activeDays": "ימים פעילים"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "קבצים שנפתחו",
+        "line": "קבצים. קליק אחר קליק. | קובץ. זו התחלה. | קבצים. קליק אחר קליק. | קבצים. קליק אחר קליק.",
+        "types": "נפתחו הכי הרבה",
+        "count": "{n} קבצים נפתחו | קובץ אחד נפתח | {n} קבצים נפתחו | {n} קבצים נפתחו"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "תיקיית השנה שלך",
+        "total": "נפתחה {n} פעמים בסך הכול | נפתחה פעם אחת בסך הכול | נפתחה {n} פעמים בסך הכול | נפתחה {n} פעמים בסך הכול"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "הקיצורים חסכו לך",
+        "minutes": "דקות. העכבר לא שם לב. | דקה. העכבר לא שם לב. | דקות. העכבר לא שם לב. | דקות. העכבר לא שם לב.",
+        "couldSave": "בעזרת המקלדת אפשר היה לחסוך עוד {time}."
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z הציל אותך",
+        "line": "כמה פעמים השנה? אנחנו לא שופטים. | כמה פעמים השנה? אנחנו לא שופטים. | כמה פעמים השנה? אנחנו לא שופטים. | כמה פעמים השנה? אנחנו לא שופטים."
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "דרגות עיטורים שהושגו בשנת {year}"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "פרופיל הקבצים שלך",
+        "mostly": "בעיקר {type}",
+        "peak": "שיא הפעילות בשעה {time}",
+        "thanks": "להתראות בשנת {year}."
       }
     }
   },
@@ -597,10 +597,10 @@
       },
       "rememberLastSearch": "זכירת החיפוש האחרון",
       "rememberLastSearchDescription": "החיפוש האחרון משותף לכל הכרטיסיות והחלוניות עד ליציאה מ־Vela. בפתיחת שורת החיפוש הטקסט מסומן והקלדה מחליפה אותו.",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "פתח חלון חדש בכל הפעלה",
+      "allowMultipleWindowsDescription": "הפעלה חוזרת של Vela (תפריט התחל, Win+E, לחיצה אמצעית על הסמל בשורת המשימות) פותחת חלון נוסף במקום להציג את החלון הפתוח. חלונות נוספים אינם שומרים את הלשוניות שלהם.",
       "allowMultipleWindowsDescriptionLinux": "הפעלה חוזרת של Vela (תפריט היישומים, משגר, תיקייה שנפתחה מיישום אחר) פותחת חלון נוסף במקום להציג את החלון הפתוח. חלונות נוספים אינם שומרים את הלשוניות שלהם.",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "חלון זה ייסגר לאחר שפעולות הקבצים שלו יסתיימו או יבוטלו."
     },
     "actions": {
       "appDirectories": "תיקיות היישום",
@@ -782,7 +782,7 @@
       "resetAllFolders": "אפס את כל התיקיות לברירת המחדל",
       "resetAllFoldersDescription": "כל התיקיות ישכחו את התצוגה, המיון והקיבוץ שלהן וישתמשו שוב בתצוגת ברירת המחדל.",
       "foldersWithOwnView": "תיקיות עם תצוגה משלהן: {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "מעורב (Vela ויישומים)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -815,11 +815,11 @@
       "description": "היישום שומר נתונים באופן מקומי (תגיות, מועדפים, היסטוריה, פריטים שנפתחו לאחרונה) כדי לאפשר תכונות כמו רשימות לוח המחוונים והחיפוש. נתונים אלה נשמרים בתיקיית היישום.",
       "openDataDirectory": "פתח את תיקיית הנתונים",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "סטטיסטיקת שימוש מצטברת",
+        "description": "סופרת את הפעולות שלך ב-Vela (העתקות, קבצים שנפתחו, חיפושים, קיצורים) עבור הסטטיסטיקה בלוח המחוונים, העיטורים והסיכום השנתי. המספרים נשארים במחשב זה.",
+        "track": "תעד סטטיסטיקת שימוש",
+        "reset": "אפס סטטיסטיקת שימוש",
+        "resetDescription": "כל המונים, השיאים, הרצפים והעיטורים שנצברו יימחקו. לא ניתן לבטל פעולה זו."
       }
     },
     "experimental": {
@@ -1512,8 +1512,8 @@
       "open": "פתיחה",
       "openInNewPane": "פתיחה בחלונית חדשה",
       "copyAsPath": "העתקה כנתיב",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "יישומים",
+      "openInNewWindow": "פתח בחלון חדש"
     },
     "linkTypes": {
       "symlink": "קישור סימבולי",

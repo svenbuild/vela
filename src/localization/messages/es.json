@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Fuente Markdown y vista previa renderizada",
     "markdownSource": "Fuente Markdown",
     "markdownPreview": "Vista previa renderizada",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "Abierto como texto por su contenido. Solo lectura, así que el archivo no cambia.",
+    "htmlSplitGroup": "Fuente HTML y página renderizada",
+    "htmlSource": "Fuente HTML",
+    "htmlPreview": "Página renderizada"
   },
   "printView": {
     "unsupportedFileType": "Este tipo de archivo no admite impresión"
@@ -128,20 +128,20 @@
     "dropZoneOrDropFiles": "O arrastra los archivos aquí",
     "addMediaUrlPlaceholder": "Pegar URL de imagen o video",
     "backgroundDots": "Puntos",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "Personalizar banner",
+    "bannerImageRight": "Derecha",
+    "bannerImageLeft": "Izquierda",
+    "bannerImageFull": "Completa",
+    "bannerImageNone": "Ninguna",
+    "bannerSize": "Tamaño",
+    "bannerHeight": "Altura (px)",
+    "bannerWidth": "Ancho",
+    "bannerImage": "Imagen",
+    "bannerFitCover": "Rellenar",
+    "bannerFitContain": "Imagen entera",
+    "bannerImageMaxWidth": "Ancho máx. de la imagen",
+    "bannerShowClock": "Mostrar reloj y saludo",
+    "bannerFade": "Difuminado"
   },
   "navigator": {
     "newDirectoryFile": "Nuevo directorio/archivo",
@@ -160,7 +160,7 @@
       "tagged": "Etiquetados",
       "frequent": "Frecuentes",
       "history": "Vistos recientemente",
-      "stats": "Stats"
+      "stats": "Estadísticas"
     },
     "countScope": {
       "total": "en total",
@@ -207,292 +207,292 @@
       "path": "Ruta"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "días | día | días | días",
+      "streakLong": "días seguidos | día seguido | días seguidos | días seguidos",
+      "streakBest": "días seguidos, récord: {best} | día seguido, récord: {best} | días seguidos, récord: {best} | días seguidos, récord: {best}",
+      "activity": "Actividad",
+      "heatmapCount": "sin actividad | {n} acción | {n} acciones | {n} acciones",
+      "trackingOff": "Las estadísticas de uso están desactivadas. Actívalas en Configuración > Estadísticas.",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "Totales",
+        "fileTypes": "Tipos de archivo abiertos",
+        "topFolders": "Carpetas más usadas",
+        "tags": "Etiquetas",
+        "badges": "Insignias",
+        "forgottenFavorites": "Favoritos olvidados",
+        "biggestFolders": "Carpetas más grandes"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "Copiado y movido",
+        "filesCopied": "Archivos copiados",
+        "fastestCopy": "Copia más rápida",
+        "biggestFile": "Mayor archivo copiado",
+        "trashed": "Movidos a la papelera",
+        "undos": "Ctrl+Z te salvó",
+        "foldersVisited": "Carpetas visitadas",
+        "filesOpened": "Archivos abiertos",
+        "searches": "Búsquedas",
+        "quickViews": "Vistas rápidas",
+        "deepestFolder": "Carpeta más profunda",
+        "lanShared": "Compartido en la red local",
+        "timeSaved": "Tiempo ahorrado con atajos",
+        "couldSave": "Ahorro posible"
       },
-      "times": "{n} times | once | {n} times | {n} times",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "times": "{n} veces | una vez | {n} veces | {n} veces",
+      "levels": "{n} niveles | {n} nivel | {n} niveles | {n} niveles",
+      "items": "{n} elementos | {n} elemento | {n} elementos | {n} elementos",
+      "tagUnused": "sin usar",
+      "noFileTypes": "Aún no se han abierto archivos",
+      "personaLine": "Tu perfil de archivos: {persona}",
+      "personaWithTime": "Tu perfil de archivos: {persona}, {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "Fotógrafo",
+        "cinephile": "Cinéfilo",
+        "audiophile": "Audiófilo",
+        "writer": "Escritor",
+        "analyst": "Analista",
+        "presenter": "Presentador",
+        "developer": "Desarrollador",
+        "archivist": "Archivista",
+        "maker": "Creador",
+        "explorer": "Explorador"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "ave nocturna",
+        "earlyBird": "madrugador"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
+        "image": "Imágenes",
+        "raw": "Fotos RAW",
+        "vector": "Gráficos vectoriales",
+        "video": "Vídeos",
         "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
+        "pdf": "PDF",
+        "document": "Documentos",
+        "spreadsheet": "Hojas de cálculo",
+        "presentation": "Presentaciones",
+        "text": "Texto",
+        "code": "Código",
+        "web": "Archivos web",
+        "data": "Archivos de datos",
+        "database": "Bases de datos",
+        "archive": "Archivos comprimidos",
+        "disk": "Imágenes de disco y paquetes",
+        "executable": "Programas y scripts",
+        "font": "Fuentes",
+        "model": "Modelos 3D",
+        "ebook": "Libros electrónicos",
+        "certificate": "Claves y certificados",
         "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "shortcut": "Accesos directos",
+        "log": "Registros",
+        "folder": "Carpetas",
+        "other": "Otros archivos"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "{unlocked} de {total} niveles",
+      "badgeProgress": "{value} de {goal}",
+      "badgeTopTier": "Nivel máximo alcanzado",
+      "badgeUnlocked": "Desbloqueada: {date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "Copiar",
+        "move": "Mover",
+        "clean": "Limpiar",
+        "order": "Orden",
+        "explore": "Explorar",
+        "speed": "Velocidad",
+        "loyalty": "Fidelidad",
+        "archives": "Archivos comprimidos",
+        "search": "Búsqueda",
+        "tools": "Herramientas",
+        "curious": "Curiosidades"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "Transportista de datos",
+          "description": "Copia {goal} en total."
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "Fotocopiadora",
+          "description": "Completa {goal} operaciones de copia. | Completa {goal} operación de copia. | Completa {goal} operaciones de copia. | Completa {goal} operaciones de copia."
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "A toda velocidad",
+          "description": "Copia a {goal} (operaciones de al menos 2 s y 100 MB)."
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "De mudanza",
+          "description": "Mueve {goal} elementos. | Mueve {goal} elemento. | Mueve {goal} elementos. | Mueve {goal} elementos."
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "Limpieza de primavera",
+          "description": "Mueve {goal} elementos a la papelera. | Mueve {goal} elemento a la papelera. | Mueve {goal} elementos a la papelera. | Mueve {goal} elementos a la papelera."
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "Trituradora",
+          "description": "Elimina permanentemente {goal} elementos. | Elimina permanentemente {goal} elemento. | Elimina permanentemente {goal} elementos. | Elimina permanentemente {goal} elementos."
         },
         "trashEmptied": {
-          "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "name": "Borrón y cuenta nueva",
+          "description": "Vacía la papelera {goal} veces. | Vacía la papelera una vez. | Vacía la papelera {goal} veces. | Vacía la papelera {goal} veces."
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "Coleccionista",
+          "description": "Guarda {goal} favoritos. | Guarda {goal} favorito. | Guarda {goal} favoritos. | Guarda {goal} favoritos."
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "Etiquetador",
+          "description": "Crea {goal} etiquetas propias. | Crea {goal} etiqueta propia. | Crea {goal} etiquetas propias. | Crea {goal} etiquetas propias."
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "Todo en orden",
+          "description": "Etiqueta {goal} elementos. | Etiqueta {goal} elemento. | Etiqueta {goal} elementos. | Etiqueta {goal} elementos."
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "Maestro de los nombres",
+          "description": "Cambia el nombre de {goal} elementos. | Cambia el nombre de {goal} elemento. | Cambia el nombre de {goal} elementos. | Cambia el nombre de {goal} elementos."
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "Arquitecto",
+          "description": "Crea {goal} carpetas. | Crea {goal} carpeta. | Crea {goal} carpetas. | Crea {goal} carpetas."
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "Trotamundos",
+          "description": "Visita {goal} carpetas. | Visita {goal} carpeta. | Visita {goal} carpetas. | Visita {goal} carpetas."
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "Buzo de profundidad",
+          "description": "Abre una carpeta a {goal} niveles de profundidad. | Abre una carpeta a {goal} nivel de profundidad. | Abre una carpeta a {goal} niveles de profundidad. | Abre una carpeta a {goal} niveles de profundidad."
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "Ratón de biblioteca",
+          "description": "Abre {goal} archivos. | Abre {goal} archivo. | Abre {goal} archivos. | Abre {goal} archivos."
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "Héroe del teclado",
+          "description": "Usa {goal} atajos para comandos que también ofrece el ratón. | Usa {goal} atajo para un comando que también ofrece el ratón. | Usa {goal} atajos para comandos que también ofrece el ratón. | Usa {goal} atajos para comandos que también ofrece el ratón."
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "Ahorro de tiempo",
+          "description": "Ahorra {goal} con atajos."
         },
         "paletteOpens": {
-          "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "name": "Comandante",
+          "description": "Abre la paleta de comandos {goal} veces. | Abre la paleta de comandos una vez. | Abre la paleta de comandos {goal} veces. | Abre la paleta de comandos {goal} veces."
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "En racha",
+          "description": "Usa Vela {goal} días seguidos. | Usa Vela {goal} día seguido. | Usa Vela {goal} días seguidos. | Usa Vela {goal} días seguidos."
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "Cliente habitual",
+          "description": "Usa Vela durante {goal} días. | Usa Vela durante {goal} día. | Usa Vela durante {goal} días. | Usa Vela durante {goal} días."
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "Empaquetador",
+          "description": "Crea {goal} archivos comprimidos. | Crea {goal} archivo comprimido. | Crea {goal} archivos comprimidos. | Crea {goal} archivos comprimidos."
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "Desempaquetador",
+          "description": "Extrae {goal} archivos comprimidos. | Extrae {goal} archivo comprimido. | Extrae {goal} archivos comprimidos. | Extrae {goal} archivos comprimidos."
         },
         "searches": {
-          "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "name": "Buscador",
+          "description": "Busca {goal} veces. | Busca una vez. | Busca {goal} veces. | Busca {goal} veces."
         },
         "quickViews": {
-          "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "name": "Un vistazo",
+          "description": "Abre Vista rápida {goal} veces. | Abre Vista rápida una vez. | Abre Vista rápida {goal} veces. | Abre Vista rápida {goal} veces."
         },
         "terminals": {
           "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "description": "Abre una terminal {goal} veces. | Abre una terminal una vez. | Abre una terminal {goal} veces. | Abre una terminal {goal} veces."
         },
         "lanShares": {
-          "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "name": "Buen vecino",
+          "description": "Comparte en la red local {goal} veces. | Comparte en la red local una vez. | Comparte en la red local {goal} veces. | Comparte en la red local {goal} veces."
         },
         "undos": {
-          "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "name": "Viajero del tiempo",
+          "description": "Deshaz {goal} operaciones. | Deshaz una operación. | Deshaz {goal} operaciones. | Deshaz {goal} operaciones."
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "Ave nocturna",
+          "description": "Usa Vela entre la medianoche y las 4:00 durante {goal} días. | Usa Vela entre la medianoche y las 4:00 durante {goal} día. | Usa Vela entre la medianoche y las 4:00 durante {goal} días. | Usa Vela entre la medianoche y las 4:00 durante {goal} días."
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "Madrugador",
+          "description": "Usa Vela entre las 4:00 y las 6:00 durante {goal} días. | Usa Vela entre las 4:00 y las 6:00 durante {goal} día. | Usa Vela entre las 4:00 y las 6:00 durante {goal} días. | Usa Vela entre las 4:00 y las 6:00 durante {goal} días."
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "Mirada atrás",
+          "description": "Mira tu resumen anual."
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "Feliz Año Nuevo",
+          "description": "Usa Vela el 1 de enero."
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "Con suerte",
+          "description": "Usa Vela un viernes 13."
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "Arqueólogo",
+          "description": "Abre un archivo de hace {goal} años. | Abre un archivo de hace {goal} año. | Abre un archivo de hace {goal} años. | Abre un archivo de hace {goal} años."
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "Tu {year} en Vela",
+      "wrappedDescription": "Tu resumen del año: bytes, rachas, insignias y tu perfil de archivos.",
+      "wrappedOpen": "Abrir",
+      "forgottenRule": "Abiertos alguna vez, pero no en los últimos {n} días.",
+      "biggestRule": "Tamaños de carpeta calculados desde que se inició Vela."
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
+      "title": "Resumen de {year}",
+      "previous": "Anterior",
+      "next": "Siguiente",
       "slideOf": "{current} / {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "Tu año en Vela",
+        "line": "Ningún día activo. Y aun así, aquí estamos. | 1 día activo. Echemos la vista atrás. | {days} días activos. Echemos la vista atrás. | {days} días activos. Echemos la vista atrás.",
+        "hint": "Haz clic o pulsa la flecha derecha para continuar"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "En {year} copiaste y moviste",
+        "jobs": "en {n} operaciones de copia y movimiento | en {n} operación de copia o movimiento | en {n} operaciones de copia y movimiento | en {n} operaciones de copia y movimiento"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "La actividad de tu año",
+        "streak": "Racha más larga",
+        "busiestDay": "Día más activo",
+        "activeDays": "Días activos"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "Archivos abiertos",
+        "line": "archivos. Clic a clic. | archivo. Por algo se empieza. | archivos. Clic a clic. | archivos. Clic a clic.",
+        "types": "Los más abiertos",
+        "count": "{n} archivos abiertos | {n} archivo abierto | {n} archivos abiertos | {n} archivos abiertos"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "Tu carpeta del año",
+        "total": "Abierta {n} veces en total | Abierta {n} vez en total | Abierta {n} veces en total | Abierta {n} veces en total"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "Los atajos te ahorraron",
+        "minutes": "minutos. El ratón ni se enteró. | minuto. El ratón ni se enteró. | minutos. El ratón ni se enteró. | minutos. El ratón ni se enteró.",
+        "couldSave": "Con el teclado podrías haber ahorrado {time} más."
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z te salvó",
+        "line": "¿Cuántas veces este año? No juzgamos. | ¿Cuántas veces este año? No juzgamos. | ¿Cuántas veces este año? No juzgamos. | ¿Cuántas veces este año? No juzgamos."
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "Niveles de insignias desbloqueados en {year}"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "Tu perfil de archivos",
+        "mostly": "sobre todo: {type}",
+        "peak": "hora punta: {time}",
+        "thanks": "Nos vemos en {year}."
       }
     }
   },
@@ -564,10 +564,10 @@
       },
       "rememberLastSearch": "Recordar la última búsqueda",
       "rememberLastSearchDescription": "Todas las pestañas y paneles comparten la última búsqueda hasta que cierres Vela. Al abrir la barra, el texto queda seleccionado. Escribe para reemplazarlo.",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "Abrir una ventana nueva en cada inicio",
+      "allowMultipleWindowsDescription": "Iniciar Vela de nuevo (menú Inicio, Win+E, clic central en el icono de la barra de tareas) abre otra ventana en lugar de mostrar la abierta. Las ventanas adicionales no conservan sus pestañas.",
       "allowMultipleWindowsDescriptionLinux": "Iniciar Vela de nuevo (menú de aplicaciones, lanzador, una carpeta abierta desde otra aplicación) abre otra ventana en lugar de mostrar la abierta. Las ventanas adicionales no conservan sus pestañas.",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "Esta ventana se cerrará cuando sus operaciones de archivos terminen o se cancelen."
     },
     "actions": {
       "appDirectories": "Directorios de la aplicación",
@@ -749,7 +749,7 @@
       "resetAllFolders": "Restablecer todas las carpetas a la vista predeterminada",
       "resetAllFoldersDescription": "Todas las carpetas olvidan su propia vista, orden y agrupación y vuelven a usar la vista predeterminada.",
       "foldersWithOwnView": "Carpetas con vista propia: {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "Mixto (Vela y aplicaciones)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -782,11 +782,11 @@
       "description": "La aplicación almacena datos localmente (etiquetas, favoritos, historial, elementos abiertos recientemente) para habilitar funciones como listas del panel y búsqueda. Estos datos se almacenan en el directorio de la aplicación.",
       "openDataDirectory": "Abrir directorio de datos",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "Estadísticas de uso acumuladas",
+        "description": "Cuenta lo que haces en Vela (copias, archivos abiertos, búsquedas, atajos) para las estadísticas del tablero, las insignias y el resumen anual. Los datos no salen de este equipo.",
+        "track": "Registrar estadísticas de uso",
+        "reset": "Restablecer estadísticas de uso",
+        "resetDescription": "Se eliminarán todos los contadores, récords, rachas e insignias. Esto no se puede deshacer."
       }
     },
     "experimental": {
@@ -1478,8 +1478,8 @@
       "open": "Abrir",
       "openInNewPane": "Abrir en un panel nuevo",
       "copyAsPath": "Copiar como ruta",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "Aplicaciones",
+      "openInNewWindow": "Abrir en nueva ventana"
     },
     "linkTypes": {
       "symlink": "Enlace simbólico",

@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Markdown-ի աղբյուրը և ցուցադրված նախադիտումը",
     "markdownSource": "Markdown աղբյուր",
     "markdownPreview": "Նախադիտում",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "Բացվել է որպես տեքստ՝ ըստ պարունակության։ Միայն կարդալու համար է, ուստի ֆայլը մնում է անփոփոխ։",
+    "htmlSplitGroup": "HTML աղբյուրը և պատրաստի էջը",
+    "htmlSource": "HTML աղբյուր",
+    "htmlPreview": "Պատրաստի էջ"
   },
   "printView": {
     "unsupportedFileType": "Այս ֆայլը տպել հնարավոր չէ։"
@@ -161,20 +161,20 @@
     "dropZoneOrDropFiles": "Կամ քաշեք և թողեք ֆայլերը այստեղ",
     "addMediaUrlPlaceholder": "Դրեք նկարի կամ վիդեոյի հղումը",
     "backgroundDots": "Կետեր",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "Կարգավորել բանները",
+    "bannerImageRight": "Աջից",
+    "bannerImageLeft": "Ձախից",
+    "bannerImageFull": "Ամբողջ",
+    "bannerImageNone": "Չկա",
+    "bannerSize": "Չափ",
+    "bannerHeight": "Բարձրություն (px)",
+    "bannerWidth": "Լայնություն",
+    "bannerImage": "Նկար",
+    "bannerFitCover": "Լցնել",
+    "bannerFitContain": "Ամբողջ նկարը",
+    "bannerImageMaxWidth": "Նկարի առավել. լայնություն",
+    "bannerShowClock": "Ցույց տալ ժամացույցն ու ողջույնը",
+    "bannerFade": "Եզրի մարում"
   },
   "navigator": {
     "newDirectoryFile": "Նոր պանակ / ֆայլ",
@@ -193,7 +193,7 @@
       "tagged": "Թեգված",
       "frequent": "Հաճախակի",
       "history": "Վերջերս դիտված",
-      "stats": "Stats"
+      "stats": "Վիճակագրություն"
     },
     "countScope": {
       "total": "ընդամենը",
@@ -240,292 +240,292 @@
       "path": "Ուղի"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "օր | օր | օր | օր",
+      "streakLong": "օր անընդմեջ | օր անընդմեջ | օր անընդմեջ | օր անընդմեջ",
+      "streakBest": "օր անընդմեջ, ռեկորդը՝ {best} | օր անընդմեջ, ռեկորդը՝ {best} | օր անընդմեջ, ռեկորդը՝ {best} | օր անընդմեջ, ռեկորդը՝ {best}",
+      "activity": "Ակտիվություն",
+      "heatmapCount": "ակտիվություն չկա | {n} գործողություն | {n} գործողություն | {n} գործողություն",
+      "trackingOff": "Օգտագործման վիճակագրությունն անջատված է։ Միացրեք այն «Կարգավորումներ > Վիճակագրություն» բաժնում։",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "Ընդհանուր",
+        "fileTypes": "Բացված ֆայլերի տեսակներ",
+        "topFolders": "Ամենահաճախ բացված պանակները",
+        "tags": "Թեգեր",
+        "badges": "Նշաններ",
+        "forgottenFavorites": "Մոռացված սիրվածներ",
+        "biggestFolders": "Ամենամեծ պանակները"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "Պատճենված և տեղափոխված",
+        "filesCopied": "Պատճենված ֆայլեր",
+        "fastestCopy": "Ամենաարագ պատճենումը",
+        "biggestFile": "Ամենամեծ պատճենված ֆայլը",
+        "trashed": "Աղբարկղ տեղափոխված",
+        "undos": "Ctrl+Z-ը փրկեց ձեզ",
+        "foldersVisited": "Այցելած պանակներ",
+        "filesOpened": "Բացված ֆայլեր",
+        "searches": "Որոնումներ",
+        "quickViews": "Արագ դիտումներ",
+        "deepestFolder": "Ամենախորը պանակը",
+        "lanShared": "Համօգտագործված LAN-ով",
+        "timeSaved": "Կարճուղիներով խնայված ժամանակ",
+        "couldSave": "Կարող էիք խնայել"
       },
-      "times": "{n} times | once | {n} times | {n} times",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "times": "{n} անգամ | {n} անգամ | {n} անգամ | {n} անգամ",
+      "levels": "{n} մակարդակ | {n} մակարդակ | {n} մակարդակ | {n} մակարդակ",
+      "items": "{n} տարր | {n} տարր | {n} տարր | {n} տարր",
+      "tagUnused": "չօգտագործված",
+      "noFileTypes": "Դեռ բացված ֆայլեր չկան",
+      "personaLine": "Ձեր ֆայլային կերպարը՝ {persona}",
+      "personaWithTime": "Ձեր ֆայլային կերպարը՝ {persona}, {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "Լուսանկարիչ",
+        "cinephile": "Կինոսեր",
+        "audiophile": "Երաժշտասեր",
+        "writer": "Գրող",
+        "analyst": "Վերլուծաբան",
+        "presenter": "Զեկուցող",
+        "developer": "Ծրագրավորող",
+        "archivist": "Արխիվագետ",
+        "maker": "Ստեղծող",
+        "explorer": "Հետազոտող"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "գիշերային բու",
+        "earlyBird": "վաղ արթնացող"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "Նկարներ",
+        "raw": "RAW լուսանկարներ",
+        "vector": "Վեկտորային գրաֆիկա",
+        "video": "Վիդեոներ",
+        "audio": "Աուդիո",
+        "pdf": "PDF-ներ",
+        "document": "Փաստաթղթեր",
+        "spreadsheet": "Աղյուսակներ",
+        "presentation": "Ներկայացումներ",
+        "text": "Տեքստ",
+        "code": "Կոդ",
+        "web": "Վեբ ֆայլեր",
+        "data": "Տվյալների ֆայլեր",
+        "database": "Տվյալների բազաներ",
+        "archive": "Արխիվներ",
+        "disk": "Սկավառակի պատկերներ և փաթեթներ",
+        "executable": "Ծրագրեր և սկրիպտներ",
+        "font": "Տառատեսակներ",
+        "model": "3D մոդելներ",
+        "ebook": "Էլեկտրոնային գրքեր",
+        "certificate": "Բանալիներ և վկայագրեր",
+        "torrent": "Տորենտներ",
+        "shortcut": "Կարճուղիներ",
+        "log": "Մատյաններ",
+        "folder": "Պանակներ",
+        "other": "Այլ ֆայլեր"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "{total} աստիճանից {unlocked}-ը",
+      "badgeProgress": "{value} / {goal}",
+      "badgeTopTier": "Բարձրագույն աստիճանը ձեռք է բերված",
+      "badgeUnlocked": "Ստացված է՝ {date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "Պատճենում",
+        "move": "Տեղափոխում",
+        "clean": "Մաքրում",
+        "order": "Կարգուկանոն",
+        "explore": "Բացահայտում",
+        "speed": "Արագություն",
+        "loyalty": "Հավատարմություն",
+        "archives": "Արխիվներ",
+        "search": "Որոնում",
+        "tools": "Գործիքներ",
+        "curious": "Հետաքրքիր"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "Տվյալների փոխադրող",
+          "description": "Պատճենեք ընդհանուր {goal}։"
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "Պատճենահան սարք",
+          "description": "Ավարտեք {goal} պատճենում։ | Ավարտեք {goal} պատճենում։ | Ավարտեք {goal} պատճենում։ | Ավարտեք {goal} պատճենում։"
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "Մրցարշավորդ",
+          "description": "Պատճենեք {goal} արագությամբ (առնվազն 2 վ տևողությամբ և 100 ՄԲ ծավալով)։"
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "Տեղափոխող",
+          "description": "Տեղափոխեք {goal} տարր։ | Տեղափոխեք {goal} տարր։ | Տեղափոխեք {goal} տարր։ | Տեղափոխեք {goal} տարր։"
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "Գարնանային մաքրություն",
+          "description": "Տեղափոխեք {goal} տարր աղբարկղ։ | Տեղափոխեք {goal} տարր աղբարկղ։ | Տեղափոխեք {goal} տարր աղբարկղ։ | Տեղափոխեք {goal} տարր աղբարկղ։"
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "Թուղթ մանրացնող",
+          "description": "Ընդմիշտ ջնջեք {goal} տարր։ | Ընդմիշտ ջնջեք {goal} տարր։ | Ընդմիշտ ջնջեք {goal} տարր։ | Ընդմիշտ ջնջեք {goal} տարր։"
         },
         "trashEmptied": {
-          "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "name": "Մաքուր էջ",
+          "description": "Դատարկեք աղբարկղը {goal} անգամ։ | Դատարկեք աղբարկղը {goal} անգամ։ | Դատարկեք աղբարկղը {goal} անգամ։ | Դատարկեք աղբարկղը {goal} անգամ։"
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "Հավաքորդ",
+          "description": "Սիրվածներում պահեք {goal} տարր։ | Սիրվածներում պահեք {goal} տարր։ | Սիրվածներում պահեք {goal} տարր։ | Սիրվածներում պահեք {goal} տարր։"
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "Թեգերի վարպետ",
+          "description": "Ստեղծեք {goal} սեփական թեգ։ | Ստեղծեք {goal} սեփական թեգ։ | Ստեղծեք {goal} սեփական թեգ։ | Ստեղծեք {goal} սեփական թեգ։"
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "Ամեն ինչ իր տեղում",
+          "description": "Թեգավորեք {goal} տարր։ | Թեգավորեք {goal} տարր։ | Թեգավորեք {goal} տարր։ | Թեգավորեք {goal} տարր։"
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "Անվանադիր",
+          "description": "Վերանվանեք {goal} տարր։ | Վերանվանեք {goal} տարր։ | Վերանվանեք {goal} տարր։ | Վերանվանեք {goal} տարր։"
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "Ճարտարապետ",
+          "description": "Ստեղծեք {goal} պանակ։ | Ստեղծեք {goal} պանակ։ | Ստեղծեք {goal} պանակ։ | Ստեղծեք {goal} պանակ։"
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "Թափառական",
+          "description": "Այցելեք {goal} պանակ։ | Այցելեք {goal} պանակ։ | Այցելեք {goal} պանակ։ | Այցելեք {goal} պանակ։"
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "Խորջրյա սուզորդ",
+          "description": "Բացեք {goal} մակարդակ խորությամբ պանակ։ | Բացեք {goal} մակարդակ խորությամբ պանակ։ | Բացեք {goal} մակարդակ խորությամբ պանակ։ | Բացեք {goal} մակարդակ խորությամբ պանակ։"
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "Գրքամոլ",
+          "description": "Բացեք {goal} ֆայլ։ | Բացեք {goal} ֆայլ։ | Բացեք {goal} ֆայլ։ | Բացեք {goal} ֆայլ։"
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "Ստեղնաշարի հերոս",
+          "description": "Օգտագործեք {goal} կարճուղի այն հրամանների համար, որոնք հասանելի են նաև մկնիկով։ | Օգտագործեք {goal} կարճուղի այն հրամանների համար, որոնք հասանելի են նաև մկնիկով։ | Օգտագործեք {goal} կարճուղի այն հրամանների համար, որոնք հասանելի են նաև մկնիկով։ | Օգտագործեք {goal} կարճուղի այն հրամանների համար, որոնք հասանելի են նաև մկնիկով։"
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "Ժամանակ խնայող",
+          "description": "Խնայեք {goal} կարճուղիների միջոցով։"
         },
         "paletteOpens": {
-          "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "name": "Հրամանատար",
+          "description": "Բացեք հրամանների պալիտրան {goal} անգամ։ | Բացեք հրամանների պալիտրան {goal} անգամ։ | Բացեք հրամանների պալիտրան {goal} անգամ։ | Բացեք հրամանների պալիտրան {goal} անգամ։"
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "Թափի մեջ",
+          "description": "Օգտագործեք Vela-ն {goal} օր անընդմեջ։ | Օգտագործեք Vela-ն {goal} օր անընդմեջ։ | Օգտագործեք Vela-ն {goal} օր անընդմեջ։ | Օգտագործեք Vela-ն {goal} օր անընդմեջ։"
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "Մշտական այցելու",
+          "description": "Օգտագործեք Vela-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն ընդհանուր {goal} օր։"
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "Փաթեթավորող",
+          "description": "Ստեղծեք {goal} արխիվ։ | Ստեղծեք {goal} արխիվ։ | Ստեղծեք {goal} արխիվ։ | Ստեղծեք {goal} արխիվ։"
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "Արխիվ բացող",
+          "description": "Արտահանեք {goal} արխիվ։ | Արտահանեք {goal} արխիվ։ | Արտահանեք {goal} արխիվ։ | Արտահանեք {goal} արխիվ։"
         },
         "searches": {
-          "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "name": "Որոնող",
+          "description": "Որոնեք {goal} անգամ։ | Որոնեք {goal} անգամ։ | Որոնեք {goal} անգամ։ | Որոնեք {goal} անգամ։"
         },
         "quickViews": {
-          "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "name": "Արագ հայացք",
+          "description": "Բացեք արագ դիտումը {goal} անգամ։ | Բացեք արագ դիտումը {goal} անգամ։ | Բացեք արագ դիտումը {goal} անգամ։ | Բացեք արագ դիտումը {goal} անգամ։"
         },
         "terminals": {
-          "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "name": "Հաքեր",
+          "description": "Բացեք տերմինալ {goal} անգամ։ | Բացեք տերմինալ {goal} անգամ։ | Բացեք տերմինալ {goal} անգամ։ | Բացեք տերմինալ {goal} անգամ։"
         },
         "lanShares": {
-          "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "name": "Լավ հարևան",
+          "description": "Կիսվեք LAN-ի միջոցով {goal} անգամ։ | Կիսվեք LAN-ի միջոցով {goal} անգամ։ | Կիսվեք LAN-ի միջոցով {goal} անգամ։ | Կիսվեք LAN-ի միջոցով {goal} անգամ։"
         },
         "undos": {
-          "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "name": "Ժամանակի ճանապարհորդ",
+          "description": "Հետարկեք {goal} անգամ։ | Հետարկեք {goal} անգամ։ | Հետարկեք {goal} անգամ։ | Հետարկեք {goal} անգամ։"
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "Գիշերային բու",
+          "description": "Օգտագործեք Vela-ն կեսգիշերից մինչև 4:00-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն կեսգիշերից մինչև 4:00-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն կեսգիշերից մինչև 4:00-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն կեսգիշերից մինչև 4:00-ն ընդհանուր {goal} օր։"
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "Վաղ արթնացող",
+          "description": "Օգտագործեք Vela-ն 4:00-ից մինչև 6:00-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն 4:00-ից մինչև 6:00-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն 4:00-ից մինչև 6:00-ն ընդհանուր {goal} օր։ | Օգտագործեք Vela-ն 4:00-ից մինչև 6:00-ն ընդհանուր {goal} օր։"
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "Հետադարձ հայացք",
+          "description": "Դիտեք ձեր տարվա ամփոփումը։"
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "Շնորհավոր Նոր տարի",
+          "description": "Օգտագործեք Vela-ն հունվարի 1-ին։"
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "Բախտավոր",
+          "description": "Օգտագործեք Vela-ն ուրբաթ օրը՝ ամսի 13-ին։"
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "Հնագետ",
+          "description": "Բացեք {goal} տարվա ֆայլ։ | Բացեք {goal} տարվա ֆայլ։ | Բացեք {goal} տարվա ֆայլ։ | Բացեք {goal} տարվա ֆայլ։"
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "Ձեր {year} թվականը Vela-ում",
+      "wrappedDescription": "Ձեր տարվա ամփոփումը՝ բայթեր, շարքեր, նշաններ և ձեր ֆայլային կերպարը։",
+      "wrappedOpen": "Բացել",
+      "forgottenRule": "Նախկինում բացված, բայց ոչ վերջին {n} օրում։",
+      "biggestRule": "Պանակների չափերը՝ հաշվարկված Vela-ի գործարկումից ի վեր։"
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
+      "title": "{year} թ. ամփոփում",
+      "previous": "Նախորդը",
+      "next": "Հաջորդը",
       "slideOf": "{current} / {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "Ձեր տարին Vela-ում",
+        "line": "Ակտիվ օրեր չկան։ Բայց, միևնույն է, մենք այստեղ ենք։ | 1 ակտիվ օր։ Եկեք հետ նայենք։ | {days} ակտիվ օր։ Եկեք հետ նայենք։ | {days} ակտիվ օր։ Եկեք հետ նայենք։",
+        "hint": "Շարունակելու համար սեղմեք մկնիկը կամ աջ սլաքը"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "{year} թվականին դուք պատճենել և տեղափոխել եք",
+        "jobs": "{n} պատճենման և տեղափոխման գործողությամբ | {n} պատճենման կամ տեղափոխման գործողությամբ | {n} պատճենման և տեղափոխման գործողությամբ | {n} պատճենման և տեղափոխման գործողությամբ"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "Ձեր տարվա ակտիվությունը",
+        "streak": "Ամենաերկար շարքը",
+        "busiestDay": "Ամենաակտիվ օրը",
+        "activeDays": "Ակտիվ օրեր"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "Բացված ֆայլեր",
+        "line": "ֆայլ։ Սեղմում առ սեղմում։ | ֆայլ։ Սկիզբը դրված է։ | ֆայլ։ Սեղմում առ սեղմում։ | ֆայլ։ Սեղմում առ սեղմում։",
+        "types": "Ամենից հաճախ բացված",
+        "count": "{n} բացված ֆայլ | {n} բացված ֆայլ | {n} բացված ֆայլ | {n} բացված ֆայլ"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "Ձեր տարվա պանակը",
+        "total": "Ընդամենը բացվել է {n} անգամ | Ընդամենը բացվել է {n} անգամ | Ընդամենը բացվել է {n} անգամ | Ընդամենը բացվել է {n} անգամ"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "Կարճուղիներով խնայված ժամանակը",
+        "minutes": "րոպե։ Մկնիկը ոչինչ չնկատեց։ | րոպե։ Մկնիկը ոչինչ չնկատեց։ | րոպե։ Մկնիկը ոչինչ չնկատեց։ | րոպե։ Մկնիկը ոչինչ չնկատեց։",
+        "couldSave": "Ստեղնաշարով կարող էիք խնայել ևս {time}։"
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Ctrl+Z-ը փրկեց ձեզ",
+        "line": "Քանի՞ անգամ այս տարի։ Մենք ձեզ չենք դատում։ | Քանի՞ անգամ այս տարի։ Մենք ձեզ չենք դատում։ | Քանի՞ անգամ այս տարի։ Մենք ձեզ չենք դատում։ | Քանի՞ անգամ այս տարի։ Մենք ձեզ չենք դատում։"
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "{year} թվականին ստացված նշանների աստիճանները"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "Ձեր ֆայլային կերպարը",
+        "mostly": "հիմնականում՝ {type}",
+        "peak": "ակտիվության գագաթնակետը՝ {time}",
+        "thanks": "Կհանդիպենք {year} թվականին։"
       }
     }
   },
@@ -597,10 +597,10 @@
       },
       "rememberLastSearch": "Հիշել վերջին որոնումը",
       "rememberLastSearchDescription": "Վերջին որոնումը հասանելի է բոլոր ներդիրներում եւ վահանակներում մինչեւ Vela-ից դուրս գալը։ Որոնման տողը բացելիս տեքստը նշված է։ Մուտքագրեք նորը՝ այն փոխարինելու համար։",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "Բացել նոր պատուհան ամեն գործարկման ժամանակ",
+      "allowMultipleWindowsDescription": "Vela-ի կրկնակի գործարկումը («Մեկնարկ» ընտրացանկ, Win+E, միջին կոճակի սեղմում խնդրագոտու նշանի վրա) բացում է ևս մեկ պատուհան՝ արդեն բացվածը ցույց տալու փոխարեն։ Լրացուցիչ պատուհանները չեն պահպանում իրենց ներդիրները։",
       "allowMultipleWindowsDescriptionLinux": "Vela-ի կրկին գործարկումը (հավելվածների ընտրացանկ, գործարկիչ, այլ հավելվածից բացված թղթապանակ) բացում է ևս մեկ պատուհան՝ բաց պատուհանը ցույց տալու փոխարեն։ Լրացուցիչ պատուհանները չեն պահում իրենց ներդիրները։",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "Այս պատուհանը կփակվի, երբ նրա ֆայլային գործողություններն ավարտվեն կամ չեղարկվեն։"
     },
     "actions": {
       "appDirectories": "Ծրագրի պանակները",
@@ -782,7 +782,7 @@
       "resetAllFolders": "Վերականգնել բոլոր պանակները լռելյայնի",
       "resetAllFoldersDescription": "Բոլոր պանակները կմոռանան իրենց տեսքը, դասավորությունը և խմբավորումը և նորից կօգտագործեն լռելյայն տեսքը։",
       "foldersWithOwnView": "Սեփական տեսքով պանակներ՝ {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "Խառը (Vela և հավելվածներ)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -815,11 +815,11 @@
       "description": "Ծրագիրը պահում է տվյլաները լոկալ (թեգեր, սիրվածներ, պատմություն, վերջերս բացված իրեր)։ Այս տվյլաները պահվում են ծրագրի պանակում։",
       "openDataDirectory": "Բացել ծրագրի պանակը",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "Օգտագործման կուտակային վիճակագրություն",
+        "description": "Հաշվում է այն, ինչ անում եք Vela-ում (պատճենումներ, բացված ֆայլեր, որոնումներ, կարճուղիներ)՝ վահանակի վիճակագրության, նշանների և տարվա ամփոփման համար։ Թվերը մնում են այս համակարգչում։",
+        "track": "Գրանցել օգտագործման վիճակագրությունը",
+        "reset": "Զրոյացնել օգտագործման վիճակագրությունը",
+        "resetDescription": "Ամբողջ ընթացքի բոլոր հաշվիչները, ռեկորդները, շարքերն ու նշանները կջնջվեն։ Սա հնարավոր չէ հետարկել։"
       }
     },
     "experimental": {
@@ -1512,8 +1512,8 @@
       "open": "Բացել",
       "openInNewPane": "Բացել նոր վահանակում",
       "copyAsPath": "Պատճենել որպես ուղի",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "Հավելվածներ",
+      "openInNewWindow": "Բացել նոր պատուհանում"
     },
     "linkTypes": {
       "symlink": "Սիմվոլիկ հղում",

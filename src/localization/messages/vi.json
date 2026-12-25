@@ -73,10 +73,10 @@
     "markdownSplitGroup": "Mã nguồn Markdown và bản xem trước đã kết xuất",
     "markdownSource": "Mã nguồn Markdown",
     "markdownPreview": "Bản xem trước đã kết xuất",
-    "readOnlyUnknownType": "Opened as text by its content. Read only, so the file stays unchanged.",
-    "htmlSplitGroup": "HTML source and rendered page",
-    "htmlSource": "HTML source",
-    "htmlPreview": "Rendered page"
+    "readOnlyUnknownType": "Đã mở dưới dạng văn bản dựa trên nội dung. Chỉ đọc nên tệp không bị thay đổi.",
+    "htmlSplitGroup": "Mã nguồn HTML và trang đã kết xuất",
+    "htmlSource": "Mã nguồn HTML",
+    "htmlPreview": "Trang đã kết xuất"
   },
   "printView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ để in"
@@ -128,20 +128,20 @@
     "dropZoneOrDropFiles": "Hoặc kéo thả tệp vào đây",
     "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video",
     "backgroundDots": "Chấm",
-    "customizeBanner": "Customize banner",
-    "bannerImageRight": "Right",
-    "bannerImageLeft": "Left",
-    "bannerImageFull": "Full",
-    "bannerImageNone": "Off",
-    "bannerSize": "Size",
-    "bannerHeight": "Height (px)",
-    "bannerWidth": "Width",
-    "bannerImage": "Image",
-    "bannerFitCover": "Fill",
-    "bannerFitContain": "Whole image",
-    "bannerImageMaxWidth": "Max. image width",
-    "bannerShowClock": "Show clock and greeting",
-    "bannerFade": "Fade"
+    "customizeBanner": "Tùy chỉnh biểu ngữ",
+    "bannerImageRight": "Phải",
+    "bannerImageLeft": "Trái",
+    "bannerImageFull": "Toàn bộ",
+    "bannerImageNone": "Tắt",
+    "bannerSize": "Kích thước",
+    "bannerHeight": "Chiều cao (px)",
+    "bannerWidth": "Chiều rộng",
+    "bannerImage": "Hình ảnh",
+    "bannerFitCover": "Lấp đầy",
+    "bannerFitContain": "Cả ảnh",
+    "bannerImageMaxWidth": "Chiều rộng ảnh tối đa",
+    "bannerShowClock": "Hiển thị đồng hồ và lời chào",
+    "bannerFade": "Làm mờ mép"
   },
   "navigator": {
     "newDirectoryFile": "Thư mục/tệp mới",
@@ -160,7 +160,7 @@
       "tagged": "Đã gắn thẻ",
       "frequent": "Thường dùng",
       "history": "Đã xem gần đây",
-      "stats": "Stats"
+      "stats": "Thống kê"
     },
     "countScope": {
       "total": "tổng",
@@ -207,292 +207,292 @@
       "path": "Đường dẫn"
     },
     "stats": {
-      "streakShort": "days | day | days | days",
-      "streakLong": "day streak | day streak | day streak | day streak",
-      "streakBest": "day streak, best {best} | day streak, best {best} | day streak, best {best} | day streak, best {best}",
-      "activity": "Activity",
-      "heatmapCount": "no activity | {n} action | {n} actions | {n} actions",
-      "trackingOff": "Lifetime stats are off. Turn them on in Settings > Stats.",
+      "streakShort": "ngày",
+      "streakLong": "ngày liên tiếp",
+      "streakBest": "ngày liên tiếp, kỷ lục {best}",
+      "activity": "Hoạt động",
+      "heatmapCount": "{n} thao tác",
+      "trackingOff": "Thống kê sử dụng đang tắt. Bật trong Cài đặt > Số liệu thống kê.",
       "sections": {
-        "totals": "Totals",
-        "fileTypes": "File types opened",
-        "topFolders": "Top folders",
-        "tags": "Tags",
-        "badges": "Badges",
-        "forgottenFavorites": "Forgotten favorites",
-        "biggestFolders": "Biggest folders"
+        "totals": "Tổng cộng",
+        "fileTypes": "Loại tệp đã mở",
+        "topFolders": "Thư mục hay dùng",
+        "tags": "Thẻ",
+        "badges": "Huy hiệu",
+        "forgottenFavorites": "Mục yêu thích bị lãng quên",
+        "biggestFolders": "Thư mục lớn nhất"
       },
       "rows": {
-        "copiedMoved": "Copied and moved",
-        "filesCopied": "Files copied",
-        "fastestCopy": "Fastest copy",
-        "biggestFile": "Biggest file copied",
-        "trashed": "Moved to the trash",
-        "undos": "Ctrl+Z saved you",
-        "foldersVisited": "Folders visited",
-        "filesOpened": "Files opened",
-        "searches": "Searches",
-        "quickViews": "Quick views",
-        "deepestFolder": "Deepest folder",
-        "lanShared": "Shared over the LAN",
-        "timeSaved": "Time saved with shortcuts",
-        "couldSave": "Could have saved"
+        "copiedMoved": "Đã sao chép và di chuyển",
+        "filesCopied": "Tệp đã sao chép",
+        "fastestCopy": "Sao chép nhanh nhất",
+        "biggestFile": "Tệp lớn nhất đã sao chép",
+        "trashed": "Đã chuyển vào thùng rác",
+        "undos": "Ctrl+Z đã cứu bạn",
+        "foldersVisited": "Thư mục đã ghé qua",
+        "filesOpened": "Tệp đã mở",
+        "searches": "Lượt tìm kiếm",
+        "quickViews": "Lượt xem nhanh",
+        "deepestFolder": "Thư mục sâu nhất",
+        "lanShared": "Đã chia sẻ qua LAN",
+        "timeSaved": "Thời gian tiết kiệm nhờ phím tắt",
+        "couldSave": "Có thể đã tiết kiệm thêm"
       },
-      "times": "{n} times | once | {n} times | {n} times",
-      "levels": "{n} levels | {n} level | {n} levels | {n} levels",
-      "items": "{n} items | {n} item | {n} items | {n} items",
-      "tagUnused": "unused",
-      "noFileTypes": "No files opened yet",
-      "personaLine": "Your file persona: {persona}",
-      "personaWithTime": "Your file persona: {persona}, {time}",
+      "times": "{n} lần",
+      "levels": "{n} cấp",
+      "items": "{n} mục",
+      "tagUnused": "chưa dùng",
+      "noFileTypes": "Chưa mở tệp nào",
+      "personaLine": "Phong cách dùng tệp của bạn: {persona}",
+      "personaWithTime": "Phong cách dùng tệp của bạn: {persona}, {time}",
       "persona": {
-        "photographer": "The Photographer",
-        "cinephile": "The Cinephile",
-        "audiophile": "The Audiophile",
-        "writer": "The Writer",
-        "analyst": "The Analyst",
-        "presenter": "The Presenter",
-        "developer": "The Developer",
-        "archivist": "The Archivist",
-        "maker": "The Maker",
-        "explorer": "The Explorer"
+        "photographer": "Nhiếp ảnh gia",
+        "cinephile": "Tín đồ điện ảnh",
+        "audiophile": "Tín đồ âm nhạc",
+        "writer": "Cây viết",
+        "analyst": "Nhà phân tích",
+        "presenter": "Người thuyết trình",
+        "developer": "Lập trình viên",
+        "archivist": "Người lưu trữ",
+        "maker": "Nhà chế tạo",
+        "explorer": "Nhà thám hiểm"
       },
       "personaTime": {
-        "nightOwl": "night owl",
-        "earlyBird": "early bird"
+        "nightOwl": "cú đêm",
+        "earlyBird": "người dậy sớm"
       },
       "fileTypes": {
-        "image": "Images",
-        "raw": "RAW photos",
-        "vector": "Vector graphics",
-        "video": "Videos",
-        "audio": "Audio",
-        "pdf": "PDFs",
-        "document": "Documents",
-        "spreadsheet": "Spreadsheets",
-        "presentation": "Presentations",
-        "text": "Text",
-        "code": "Code",
-        "web": "Web files",
-        "data": "Data files",
-        "database": "Databases",
-        "archive": "Archives",
-        "disk": "Disk images and packages",
-        "executable": "Programs and scripts",
-        "font": "Fonts",
-        "model": "3D models",
-        "ebook": "E-books",
-        "certificate": "Keys and certificates",
-        "torrent": "Torrents",
-        "shortcut": "Shortcuts",
-        "log": "Logs",
-        "folder": "Folders",
-        "other": "Other files"
+        "image": "Hình ảnh",
+        "raw": "Ảnh RAW",
+        "vector": "Đồ họa vector",
+        "video": "Video",
+        "audio": "Âm thanh",
+        "pdf": "PDF",
+        "document": "Tài liệu",
+        "spreadsheet": "Bảng tính",
+        "presentation": "Bản trình bày",
+        "text": "Văn bản",
+        "code": "Mã nguồn",
+        "web": "Tệp web",
+        "data": "Tệp dữ liệu",
+        "database": "Cơ sở dữ liệu",
+        "archive": "Tệp nén",
+        "disk": "Ảnh đĩa và gói cài đặt",
+        "executable": "Chương trình và tập lệnh",
+        "font": "Phông chữ",
+        "model": "Mô hình 3D",
+        "ebook": "Sách điện tử",
+        "certificate": "Khóa và chứng chỉ",
+        "torrent": "Torrent",
+        "shortcut": "Lối tắt",
+        "log": "Nhật ký",
+        "folder": "Thư mục",
+        "other": "Tệp khác"
       },
-      "badgesCount": "{unlocked} of {total} tiers",
-      "badgeProgress": "{value} of {goal}",
-      "badgeTopTier": "Top tier reached",
-      "badgeUnlocked": "Unlocked on {date}",
+      "badgesCount": "Đã đạt {unlocked}/{total} bậc",
+      "badgeProgress": "{value} / {goal}",
+      "badgeTopTier": "Đã đạt bậc cao nhất",
+      "badgeUnlocked": "Mở khóa ngày {date}",
       "badgeCategories": {
-        "copy": "Copy",
-        "move": "Move",
-        "clean": "Clean up",
-        "order": "Order",
-        "explore": "Explore",
-        "speed": "Speed",
-        "loyalty": "Loyalty",
-        "archives": "Archives",
-        "search": "Search",
-        "tools": "Tools",
-        "curious": "Curious"
+        "copy": "Sao chép",
+        "move": "Di chuyển",
+        "clean": "Dọn dẹp",
+        "order": "Ngăn nắp",
+        "explore": "Khám phá",
+        "speed": "Tốc độ",
+        "loyalty": "Gắn bó",
+        "archives": "Tệp nén",
+        "search": "Tìm kiếm",
+        "tools": "Công cụ",
+        "curious": "Thú vị"
       },
       "badges": {
         "bytesCopied": {
-          "name": "Data mover",
-          "description": "Copy {goal} in total."
+          "name": "Người chuyển dữ liệu",
+          "description": "Sao chép tổng cộng {goal}."
         },
         "copyJobs": {
-          "name": "Copy machine",
-          "description": "Finish {goal} copy jobs. | Finish {goal} copy job. | Finish {goal} copy jobs. | Finish {goal} copy jobs."
+          "name": "Máy photocopy",
+          "description": "Hoàn tất {goal} lượt sao chép."
         },
         "copySpeed": {
-          "name": "Speed demon",
-          "description": "Copy at {goal} (jobs of at least 2 s and 100 MB)."
+          "name": "Quái kiệt tốc độ",
+          "description": "Sao chép với tốc độ {goal} (lượt sao chép từ 2 giây và 100 MB trở lên)."
         },
         "itemsMoved": {
-          "name": "Mover",
-          "description": "Move {goal} items. | Move {goal} item. | Move {goal} items. | Move {goal} items."
+          "name": "Thợ chuyển nhà",
+          "description": "Di chuyển {goal} mục."
         },
         "itemsTrashed": {
-          "name": "Spring cleaning",
-          "description": "Move {goal} items to the trash. | Move {goal} item to the trash. | Move {goal} items to the trash. | Move {goal} items to the trash."
+          "name": "Tổng vệ sinh",
+          "description": "Chuyển {goal} mục vào thùng rác."
         },
         "itemsDeleted": {
-          "name": "Shredder",
-          "description": "Delete {goal} items permanently. | Delete {goal} item permanently. | Delete {goal} items permanently. | Delete {goal} items permanently."
+          "name": "Máy hủy giấy",
+          "description": "Xóa vĩnh viễn {goal} mục."
         },
         "trashEmptied": {
-          "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "name": "Sạch bong",
+          "description": "Dọn sạch thùng rác {goal} lần."
         },
         "favorites": {
-          "name": "Collector",
-          "description": "Keep {goal} favorites. | Keep {goal} favorite. | Keep {goal} favorites. | Keep {goal} favorites."
+          "name": "Nhà sưu tầm",
+          "description": "Lưu giữ {goal} mục yêu thích."
         },
         "tagsCreated": {
-          "name": "Labeler",
-          "description": "Create {goal} tags of your own. | Create {goal} tag of your own. | Create {goal} tags of your own. | Create {goal} tags of your own."
+          "name": "Thợ dán nhãn",
+          "description": "Tạo {goal} thẻ của riêng bạn."
         },
         "taggedItems": {
-          "name": "Well sorted",
-          "description": "Tag {goal} items. | Tag {goal} item. | Tag {goal} items. | Tag {goal} items."
+          "name": "Đâu ra đấy",
+          "description": "Gắn thẻ {goal} mục."
         },
         "renames": {
-          "name": "Name giver",
-          "description": "Rename {goal} items. | Rename {goal} item. | Rename {goal} items. | Rename {goal} items."
+          "name": "Người đặt tên",
+          "description": "Đổi tên {goal} mục."
         },
         "foldersCreated": {
-          "name": "Architect",
-          "description": "Create {goal} folders. | Create {goal} folder. | Create {goal} folders. | Create {goal} folders."
+          "name": "Kiến trúc sư",
+          "description": "Tạo {goal} thư mục."
         },
         "foldersVisited": {
-          "name": "Wanderer",
-          "description": "Visit {goal} folders. | Visit {goal} folder. | Visit {goal} folders. | Visit {goal} folders."
+          "name": "Kẻ lang thang",
+          "description": "Ghé qua {goal} thư mục."
         },
         "pathDepth": {
-          "name": "Deep diver",
-          "description": "Open a folder {goal} levels deep. | Open a folder {goal} level deep. | Open a folder {goal} levels deep. | Open a folder {goal} levels deep."
+          "name": "Thợ lặn sâu",
+          "description": "Mở một thư mục sâu {goal} cấp."
         },
         "filesOpened": {
-          "name": "Bookworm",
-          "description": "Open {goal} files. | Open {goal} file. | Open {goal} files. | Open {goal} files."
+          "name": "Mọt sách",
+          "description": "Mở {goal} tệp."
         },
         "shortcutUses": {
-          "name": "Keyboard hero",
-          "description": "Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcut for a command the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers. | Use {goal} shortcuts for commands the mouse also offers."
+          "name": "Cao thủ bàn phím",
+          "description": "Dùng phím tắt {goal} lần cho các lệnh cũng có thể thực hiện bằng chuột."
         },
         "timeSaved": {
-          "name": "Time saver",
-          "description": "Save {goal} with shortcuts."
+          "name": "Tiết kiệm thời gian",
+          "description": "Tiết kiệm {goal} nhờ phím tắt."
         },
         "paletteOpens": {
-          "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "name": "Chỉ huy",
+          "description": "Mở bảng lệnh {goal} lần."
         },
         "streak": {
-          "name": "On fire",
-          "description": "Use Vela {goal} days in a row. | Use Vela {goal} day in a row. | Use Vela {goal} days in a row. | Use Vela {goal} days in a row."
+          "name": "Phong độ rực lửa",
+          "description": "Dùng Vela {goal} ngày liên tiếp."
         },
         "activeDays": {
-          "name": "Regular",
-          "description": "Use Vela on {goal} days. | Use Vela on {goal} day. | Use Vela on {goal} days. | Use Vela on {goal} days."
+          "name": "Khách quen",
+          "description": "Dùng Vela tổng cộng {goal} ngày."
         },
         "archivesPacked": {
-          "name": "Packer",
-          "description": "Create {goal} archives. | Create {goal} archive. | Create {goal} archives. | Create {goal} archives."
+          "name": "Thợ đóng gói",
+          "description": "Tạo {goal} tệp nén."
         },
         "archivesUnpacked": {
-          "name": "Unpacker",
-          "description": "Extract {goal} archives. | Extract {goal} archive. | Extract {goal} archives. | Extract {goal} archives."
+          "name": "Thợ mở gói",
+          "description": "Giải nén {goal} tệp nén."
         },
         "searches": {
-          "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "name": "Người tìm kiếm",
+          "description": "Tìm kiếm {goal} lần."
         },
         "quickViews": {
-          "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "name": "Liếc nhanh",
+          "description": "Mở Xem nhanh {goal} lần."
         },
         "terminals": {
           "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "description": "Mở terminal {goal} lần."
         },
         "lanShares": {
-          "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "name": "Hàng xóm tốt bụng",
+          "description": "Chia sẻ qua LAN {goal} lần."
         },
         "undos": {
-          "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "name": "Nhà du hành thời gian",
+          "description": "Hoàn tác {goal} lần."
         },
         "nightOwl": {
-          "name": "Night owl",
-          "description": "Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} day. | Use Vela between midnight and 4:00 on {goal} days. | Use Vela between midnight and 4:00 on {goal} days."
+          "name": "Cú đêm",
+          "description": "Có {goal} ngày dùng Vela từ nửa đêm đến 4:00."
         },
         "earlyBird": {
-          "name": "Early bird",
-          "description": "Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} day. | Use Vela between 4:00 and 6:00 on {goal} days. | Use Vela between 4:00 and 6:00 on {goal} days."
+          "name": "Người dậy sớm",
+          "description": "Có {goal} ngày dùng Vela từ 4:00 đến 6:00."
         },
         "wrappedSeen": {
-          "name": "Look back",
-          "description": "Watch your yearly Wrapped."
+          "name": "Nhìn lại",
+          "description": "Xem bản tổng kết năm của bạn."
         },
         "newYear": {
-          "name": "Happy new year",
-          "description": "Use Vela on January 1."
+          "name": "Chúc mừng năm mới",
+          "description": "Dùng Vela vào ngày 1 tháng 1."
         },
         "friday13": {
-          "name": "Lucky one",
-          "description": "Use Vela on a Friday the 13th."
+          "name": "Người may mắn",
+          "description": "Dùng Vela vào thứ Sáu ngày 13."
         },
         "fossil": {
-          "name": "Archaeologist",
-          "description": "Open a file that is {goal} years old. | Open a file that is {goal} year old. | Open a file that is {goal} years old. | Open a file that is {goal} years old."
+          "name": "Nhà khảo cổ",
+          "description": "Mở một tệp đã {goal} năm tuổi."
         }
       },
-      "wrappedTitle": "Your {year} in Vela",
-      "wrappedDescription": "Your yearly recap: bytes, streaks, badges and your file persona.",
-      "wrappedOpen": "Open",
-      "forgottenRule": "Opened before, but not in the last {n} days.",
-      "biggestRule": "Folder sizes calculated since Vela started."
+      "wrappedTitle": "Năm {year} của bạn với Vela",
+      "wrappedDescription": "Tổng kết năm của bạn: dung lượng, chuỗi ngày, huy hiệu và phong cách dùng tệp.",
+      "wrappedOpen": "Mở",
+      "forgottenRule": "Từng được mở, nhưng không mở trong {n} ngày qua.",
+      "biggestRule": "Kích thước thư mục đã tính từ khi Vela khởi động."
     },
     "wrapped": {
-      "title": "Wrapped {year}",
-      "previous": "Previous",
-      "next": "Next",
+      "title": "Tổng kết {year}",
+      "previous": "Trước",
+      "next": "Tiếp",
       "slideOf": "{current} / {total}",
       "intro": {
-        "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
-        "hint": "Click or press Right to go on"
+        "label": "Một năm của bạn với Vela",
+        "line": "{days} ngày hoạt động. Hãy cùng nhìn lại.",
+        "hint": "Nhấp hoặc nhấn phím mũi tên phải để tiếp tục"
       },
       "bytes": {
-        "label": "In {year} you copied and moved",
-        "jobs": "in {n} copy and move jobs | in {n} copy or move job | in {n} copy and move jobs | in {n} copy and move jobs"
+        "label": "Trong năm {year}, bạn đã sao chép và di chuyển",
+        "jobs": "trong {n} lượt sao chép và di chuyển"
       },
       "activity": {
-        "label": "Your year in activity",
-        "streak": "Longest streak",
-        "busiestDay": "Busiest day",
-        "activeDays": "Active days"
+        "label": "Hoạt động trong năm của bạn",
+        "streak": "Chuỗi ngày dài nhất",
+        "busiestDay": "Ngày bận rộn nhất",
+        "activeDays": "Số ngày hoạt động"
       },
       "files": {
-        "label": "Files opened",
-        "line": "files. One click at a time. | file. A start. | files. One click at a time. | files. One click at a time.",
-        "types": "Most opened",
-        "count": "{n} files opened | {n} file opened | {n} files opened | {n} files opened"
+        "label": "Tệp đã mở",
+        "line": "tệp. Từng cú nhấp một.",
+        "types": "Mở nhiều nhất",
+        "count": "đã mở {n} tệp"
       },
       "folder": {
-        "label": "Your folder of the year",
-        "total": "Opened {n} times in total | Opened {n} time in total | Opened {n} times in total | Opened {n} times in total"
+        "label": "Thư mục của năm",
+        "total": "Đã mở tổng cộng {n} lần"
       },
       "shortcuts": {
-        "label": "Shortcuts saved you",
-        "minutes": "minutes. The mouse never knew. | minute. The mouse never knew. | minutes. The mouse never knew. | minutes. The mouse never knew.",
-        "couldSave": "With the keyboard you could have saved {time} more."
+        "label": "Phím tắt đã giúp bạn tiết kiệm",
+        "minutes": "phút. Chuột không hề hay biết.",
+        "couldSave": "Dùng bàn phím, bạn đã có thể tiết kiệm thêm {time}."
       },
       "undo": {
-        "label": "Ctrl+Z saved you",
-        "line": "times this year. We do not judge. | time this year. We do not judge. | times this year. We do not judge. | times this year. We do not judge."
+        "label": "Số lần Ctrl+Z đã cứu bạn",
+        "line": "Tính riêng năm nay. Chúng tôi không phán xét đâu."
       },
       "badges": {
-        "label": "Badge tiers unlocked in {year}"
+        "label": "Bậc huy hiệu mở khóa trong năm {year}"
       },
       "persona": {
-        "label": "Your file persona",
-        "mostly": "mostly {type}",
-        "peak": "peak at {time}",
-        "thanks": "See you in {year}."
+        "label": "Phong cách dùng tệp của bạn",
+        "mostly": "chủ yếu là {type}",
+        "peak": "cao điểm lúc {time}",
+        "thanks": "Hẹn gặp lại bạn vào năm {year}."
       }
     }
   },
@@ -564,10 +564,10 @@
       },
       "rememberLastSearch": "Ghi nhớ tìm kiếm gần nhất",
       "rememberLastSearchDescription": "Mọi thẻ và ngăn đều dùng chung nội dung tìm kiếm gần nhất cho đến khi thoát Vela. Khi mở thanh tìm kiếm, văn bản đã được chọn sẵn. Nhập để thay thế.",
-      "allowMultipleWindows": "Open a new window on every start",
-      "allowMultipleWindowsDescription": "Starting Vela again (Start menu, Win+E, middle click on the taskbar icon) opens a further window instead of showing the open one. Further windows do not keep their tabs.",
+      "allowMultipleWindows": "Mở cửa sổ mới mỗi lần khởi động",
+      "allowMultipleWindowsDescription": "Khi bạn mở Vela thêm lần nữa (từ menu Start, bằng Win+E hoặc bằng cách nhấp nút chuột giữa vào biểu tượng trên thanh tác vụ), một cửa sổ khác sẽ mở ra thay vì hiển thị cửa sổ đang mở. Các cửa sổ mở thêm không lưu lại thẻ.",
       "allowMultipleWindowsDescriptionLinux": "Khởi động lại Vela (menu ứng dụng, trình khởi chạy, một thư mục được mở từ ứng dụng khác) sẽ mở thêm một cửa sổ thay vì hiển thị cửa sổ đang mở. Các cửa sổ bổ sung không giữ các tab của chúng.",
-      "windowBusyWithFileOperations": "This window closes once its file operations have finished or been cancelled."
+      "windowBusyWithFileOperations": "Cửa sổ này sẽ đóng khi các thao tác tệp hoàn tất hoặc bị hủy."
     },
     "actions": {
       "appDirectories": "Thư mục ứng dụng",
@@ -749,7 +749,7 @@
       "resetAllFolders": "Đặt lại tất cả thư mục về mặc định",
       "resetAllFoldersDescription": "Mọi thư mục sẽ quên chế độ xem, cách sắp xếp và nhóm riêng và dùng lại chế độ xem mặc định.",
       "foldersWithOwnView": "Thư mục có chế độ xem riêng: {count}",
-      "iconThemeMixed": "Mixed (Vela and apps)"
+      "iconThemeMixed": "Kết hợp (Vela và ứng dụng)"
     },
     "tabs": {
       "lastTabCloseBehavior": {
@@ -782,11 +782,11 @@
       "description": "Ứng dụng lưu trữ dữ liệu cục bộ (thẻ, mục yêu thích, lịch sử, các mục đã mở gần đây) để kích hoạt các tính năng như danh sách bảng điều khiển và tìm kiếm. Dữ liệu này được lưu trữ trong thư mục ứng dụng.",
       "openDataDirectory": "Mở thư mục dữ liệu",
       "lifetime": {
-        "title": "Lifetime stats",
-        "description": "Counts what you do in Vela (copies, opened files, searches, shortcuts) for the dashboard stats, badges and the yearly Wrapped. The numbers stay on this computer.",
-        "track": "Record lifetime stats",
-        "reset": "Reset lifetime stats",
-        "resetDescription": "All lifetime counters, records, streaks and badges are deleted. This cannot be undone."
+        "title": "Thống kê sử dụng từ trước đến nay",
+        "description": "Đếm những gì bạn làm trong Vela (sao chép, mở tệp, tìm kiếm, phím tắt) cho phần thống kê trên bảng điều khiển, huy hiệu và bản tổng kết năm. Các số liệu chỉ nằm trên máy tính này.",
+        "track": "Ghi lại thống kê sử dụng",
+        "reset": "Đặt lại thống kê sử dụng",
+        "resetDescription": "Mọi số đếm, kỷ lục, chuỗi ngày và huy hiệu sẽ bị xóa. Không thể hoàn tác thao tác này."
       }
     },
     "experimental": {
@@ -1476,8 +1476,8 @@
       "open": "Mở",
       "openInNewPane": "Mở trong khung mới",
       "copyAsPath": "Sao chép dưới dạng đường dẫn",
-      "apps": "Apps",
-      "openInNewWindow": "Open in new window"
+      "apps": "Ứng dụng",
+      "openInNewWindow": "Mở trong cửa sổ mới"
     },
     "linkTypes": {
       "symlink": "Liên kết tượng trưng",
