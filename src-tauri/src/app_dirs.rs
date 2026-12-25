@@ -23,7 +23,7 @@ use sha2::{Digest, Sha256};
 use tauri::utils::config::AppDirectoriesOverride;
 use tauri::{Manager, Runtime};
 
-const INSTALLED_IDENTIFIER: &str = "io.github.svenbuild.Vela";
+pub(crate) const INSTALLED_IDENTIFIER: &str = "io.github.svenbuild.Vela";
 const PORTABLE_IDENTIFIER_PREFIX: &str = "io.github.svenbuild.Vela.portable";
 #[cfg(target_os = "linux")]
 const APPIMAGE_PORTABLE_DATA_DIR_NAME: &str = "vela-data";

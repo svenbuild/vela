@@ -544,6 +544,8 @@ pub fn run() {
         return;
     }
     #[cfg(target_os = "linux")]
+    media_registry::use_fixed_plugin_folder();
+    #[cfg(target_os = "linux")]
     if system_integration::skip_unconfigured_activation()
         || file_dialog::skip_unconfigured_activation()
     {
