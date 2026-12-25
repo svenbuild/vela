@@ -72,8 +72,6 @@ pub struct DirContents {
     #[serde(serialize_with = "serialize_entries")]
     pub entries: Vec<DirEntry>,
     pub total_count: usize,
-    pub dir_count: usize,
-    pub file_count: usize,
     pub opened_directory_times: OpenedDirectoryTimes,
     /// The sizes and times are the copies that Windows keeps in the folder. They can lag behind
     /// for a few files, which `get_outdated_dir_entries` returns.

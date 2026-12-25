@@ -1201,8 +1201,7 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
             if let Some(mut contents) = crate::archive::browse::read_folder(&path)? {
                 if directories_only {
                     contents.entries.retain(|entry| entry.is_dir);
-                    contents.file_count = 0;
-                    contents.total_count = contents.dir_count;
+                    contents.total_count = contents.entries.len();
                 }
                 return Ok(contents);
             }
@@ -1252,15 +1251,16 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
         entries.sort_by_cached_key(sort_key);
     }
 
-    let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
-    let file_count = entries.iter().filter(|entry| entry.is_file).count();
+    // Without pipes, sockets and devices.
+    let total_count = entries
+        .iter()
+        .filter(|entry| entry.is_dir || entry.is_file)
+        .count();
 
     Ok(DirContents {
         path: normalize_path(&path),
         entries,
-        total_count: dir_count + file_count,
-        dir_count,
-        file_count,
+        total_count,
         opened_directory_times: OpenedDirectoryTimes {
             modified_time: self_modified,
             accessed_time: self_accessed,
@@ -1728,8 +1728,7 @@ mod tests {
         assert_eq!(names, vec![".hidden-child", "child", "child-link"]);
         #[cfg(not(unix))]
         assert_eq!(names, vec![".hidden-child", "child"]);
-        assert_eq!(contents.file_count, 0);
-        assert_eq!(contents.dir_count, names.len());
+        assert_eq!(contents.total_count, names.len());
     }
 
     #[test]

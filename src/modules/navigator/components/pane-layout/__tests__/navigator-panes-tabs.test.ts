@@ -81,8 +81,6 @@ function readFolder(path: string): DirContents {
     path,
     entries,
     total_count: entries.length,
-    dir_count: 0,
-    file_count: entries.length,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,

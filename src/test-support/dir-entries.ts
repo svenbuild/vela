@@ -58,8 +58,6 @@ export function createDirContents(path: string, entries: DirEntry[] = []): DirCo
     path,
     entries,
     total_count: entries.length,
-    dir_count: entries.filter(entry => entry.is_dir).length,
-    file_count: entries.filter(entry => entry.is_file).length,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,

@@ -117,14 +117,11 @@ function buildNetworkDirectory(drives: DriveInfo[]): DirContents {
 
 function buildDriveDirectory(path: string, drives: DriveInfo[]): DirContents {
   const entries = drives.map(drive => driveInfoToDirEntry(drive));
-  const directoryCount = entries.length;
 
   return {
     path,
     entries,
-    total_count: directoryCount,
-    dir_count: directoryCount,
-    file_count: 0,
+    total_count: entries.length,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,
@@ -169,14 +166,11 @@ export async function readLocationsDirectory(): Promise<DirContents> {
 
 export function buildWslHostDirectoryFromDrives(drives: DriveInfo[]): DirContents {
   const entries = getWslDistributionDrives(drives).map(drive => driveInfoToDirEntry(drive));
-  const directoryCount = entries.length;
 
   return {
     path: WSL_HOST_VIRTUAL_PATH,
     entries,
-    total_count: directoryCount,
-    dir_count: directoryCount,
-    file_count: 0,
+    total_count: entries.length,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,

@@ -425,7 +425,6 @@ pub fn read_folder(path: &str) -> Result<Option<DirContents>, String> {
         .map(|entry| location.to_dir_entry(entry))
         .collect();
     entries.sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
-    let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
     let modified_time = match folder {
         Some(folder) => unix_ms(folder.modified),
         None => unix_ms(
@@ -438,8 +437,6 @@ pub fn read_folder(path: &str) -> Result<Option<DirContents>, String> {
     Ok(Some(DirContents {
         path: location.path_of(&location.inner),
         total_count: entries.len(),
-        dir_count,
-        file_count: entries.len() - dir_count,
         entries,
         opened_directory_times: OpenedDirectoryTimes {
             modified_time,

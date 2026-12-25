@@ -40,7 +40,7 @@ function readDir({ path }) {
   }
 
   return {
-    path, entries, total_count: 32, dir_count: 2, file_count: 30, opened_directory_times: { modified_time: 0, accessed_time: 0, created_time: 0 },
+    path, entries, total_count: 32, opened_directory_times: { modified_time: 0, accessed_time: 0, created_time: 0 },
   };
 }
 

@@ -14,8 +14,6 @@ export interface DirContents {
   path: string;
   entries: DirEntry[];
   total_count: number;
-  dir_count: number;
-  file_count: number;
   opened_directory_times: OpenedDirectoryTimes;
   /** Sizes and times may lag behind for a few files; `get_outdated_dir_entries` returns those. */
   from_directory?: boolean;

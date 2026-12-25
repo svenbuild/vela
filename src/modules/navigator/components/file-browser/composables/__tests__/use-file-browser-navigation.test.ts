@@ -110,8 +110,6 @@ function createDirContents(path: string): DirContents {
     path,
     entries: [],
     total_count: 0,
-    dir_count: 0,
-    file_count: 0,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,

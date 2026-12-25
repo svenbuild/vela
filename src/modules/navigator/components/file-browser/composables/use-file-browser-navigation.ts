@@ -82,24 +82,10 @@ function logDirWatcherDiag(message: string, details?: Record<string, unknown>) {
 }
 
 function buildDirContentsFromEntries(path: string, entries: DirEntry[]): DirContents {
-  let dirCount = 0;
-  let fileCount = 0;
-
-  for (const entry of entries) {
-    if (entry.is_dir) {
-      dirCount += 1;
-    }
-    else if (entry.is_file) {
-      fileCount += 1;
-    }
-  }
-
   return {
     path,
     entries,
-    total_count: dirCount + fileCount,
-    dir_count: dirCount,
-    file_count: fileCount,
+    total_count: entries.filter(entry => entry.is_dir || entry.is_file).length,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,
@@ -569,24 +555,10 @@ export function useFileBrowserNavigation(
       return result;
     }
 
-    let dirCount = 0;
-    let fileCount = 0;
-
-    for (const entry of entries) {
-      if (entry.is_dir) {
-        dirCount += 1;
-      }
-      else {
-        fileCount += 1;
-      }
-    }
-
     return {
       ...result,
       entries,
       total_count: entries.length,
-      dir_count: dirCount,
-      file_count: fileCount,
     };
   }
 
