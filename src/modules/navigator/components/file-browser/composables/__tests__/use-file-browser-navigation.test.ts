@@ -731,7 +731,7 @@ describe('useFileBrowserNavigation changes by other programs', () => {
     }
   });
 
-  it('does not read the next folder because of a read that hangs in the last one', async () => {
+  it('does not read again after leaving the folder in which a read hangs, also not after coming back', async () => {
     const folder = await watchFolder(20);
     resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
 
@@ -739,8 +739,10 @@ describe('useFileBrowserNavigation changes by other programs', () => {
       folder.change();
       await vi.advanceTimersByTimeAsync(1000);
       void folder.navigation.readDir('/other');
+      await vi.advanceTimersByTimeAsync(1000);
+      void folder.navigation.readDir('/data');
       await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS * 2);
-      expect(folder.reads).toHaveLength(1);
+      expect(folder.reads).toHaveLength(2);
     }
     finally {
       folder.close();

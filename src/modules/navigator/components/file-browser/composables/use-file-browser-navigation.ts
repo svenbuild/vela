@@ -316,8 +316,9 @@ export function useFileBrowserNavigation(
       return;
     }
 
+    const startingReadGeneration = readGeneration;
     const hungReadTimer = setTimeout(() => {
-      if (watchedPath === path) {
+      if (watchedPath === path && readGeneration === startingReadGeneration) {
         scheduleWatcherRefresh();
       }
     }, hungReadMs);
