@@ -12,6 +12,7 @@ import { AppWindowIcon, XIcon } from '@lucide/vue';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 import type { DirEntry } from '@/types/dir-entry';
+import type { ShortcutId } from '@/types/user-settings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -212,64 +213,44 @@ function handleEscape(): boolean {
   return true;
 }
 
-const SHORTCUT_IDS = [
-  'navigateUp',
-  'navigateDown',
-  'navigateLeft',
-  'navigateRight',
-  'navigateFirst',
-  'navigateLast',
-  'openSelected',
-  'navigateHistoryBack',
-  'navigateHistoryForward',
-  'goUpDirectory',
-  'selectAll',
-  'copy',
-  'cut',
-  'paste',
-  'delete',
-  'deletePermanently',
-  'rename',
-  'createNewFile',
-  'createNewDirectory',
-  'toggleFilter',
-  'searchSubfolders',
-  'toggleAddressBar',
-  'reloadCurrentDirectory',
-  'escape',
-] as const;
-
-function registerShortcutHandlers() {
-  shortcutsStore.registerHandler('navigateUp', event => navigatePane('navigateUp', event));
-  shortcutsStore.registerHandler('navigateDown', event => navigatePane('navigateDown', event));
-  shortcutsStore.registerHandler('navigateLeft', event => navigatePane('navigateLeft', event));
-  shortcutsStore.registerHandler('navigateRight', event => navigatePane('navigateRight', event));
-  shortcutsStore.registerHandler('navigateFirst', event => navigatePane('navigateFirst', event));
-  shortcutsStore.registerHandler('navigateLast', event => navigatePane('navigateLast', event));
-  shortcutsStore.registerHandler('openSelected', () => callPane(pane => pane.openSelected()));
-  shortcutsStore.registerHandler('navigateHistoryBack', () => callPane(pane => pane.goBack()));
-  shortcutsStore.registerHandler('navigateHistoryForward', () => callPane(pane => pane.goForward()));
-  shortcutsStore.registerHandler('goUpDirectory', () => callPane(pane => pane.navigateToParent()));
-  shortcutsStore.registerHandler('selectAll', () => callPane(pane => pane.selectAll()));
-  shortcutsStore.registerHandler('copy', () => callPaneWithSelection((pane, entries) => pane.copyItems(entries)));
-  shortcutsStore.registerHandler('cut', () => callPaneWithSelection((pane, entries) => pane.cutItems(entries)));
-  shortcutsStore.registerHandler('paste', () => callPane(pane => void pane.pasteItems(pane.currentPath)));
-  shortcutsStore.registerHandler('delete', () => callPaneWithSelection((pane, entries) => void pane.deleteItems(entries, true)));
-  shortcutsStore.registerHandler('deletePermanently', () => callPaneWithSelection((pane, entries) => void pane.deleteItems(entries, false)));
-  shortcutsStore.registerHandler('rename', () => callPane((pane) => {
+const SHORTCUT_HANDLERS: Partial<Record<ShortcutId, Parameters<typeof shortcutsStore.registerHandler>[1]>> = {
+  navigateUp: event => navigatePane('navigateUp', event),
+  navigateDown: event => navigatePane('navigateDown', event),
+  navigateLeft: event => navigatePane('navigateLeft', event),
+  navigateRight: event => navigatePane('navigateRight', event),
+  navigateFirst: event => navigatePane('navigateFirst', event),
+  navigateLast: event => navigatePane('navigateLast', event),
+  openSelected: () => callPane(pane => pane.openSelected()),
+  navigateHistoryBack: () => callPane(pane => pane.goBack()),
+  navigateHistoryForward: () => callPane(pane => pane.goForward()),
+  goUpDirectory: () => callPane(pane => pane.navigateToParent()),
+  selectAll: () => callPane(pane => pane.selectAll()),
+  copy: () => callPaneWithSelection((pane, entries) => pane.copyItems(entries)),
+  cut: () => callPaneWithSelection((pane, entries) => pane.cutItems(entries)),
+  paste: () => callPane(pane => void pane.pasteItems(pane.currentPath)),
+  delete: () => callPaneWithSelection((pane, entries) => void pane.deleteItems(entries, true)),
+  deletePermanently: () => callPaneWithSelection((pane, entries) => void pane.deleteItems(entries, false)),
+  rename: () => callPane((pane) => {
     const [firstSelected] = pane.selectedEntries;
 
     if (firstSelected) {
       pane.startRename(firstSelected);
     }
-  }));
-  shortcutsStore.registerHandler('createNewFile', () => callPane(pane => pane.openNewItemDialog('file')));
-  shortcutsStore.registerHandler('createNewDirectory', () => callPane(pane => pane.openNewItemDialog('directory')));
-  shortcutsStore.registerHandler('toggleFilter', () => callPane(pane => pane.focusFilter()));
-  shortcutsStore.registerHandler('searchSubfolders', () => callPane(pane => pane.focusSubfolderSearch()));
-  shortcutsStore.registerHandler('toggleAddressBar', () => callPane(pane => pane.openAddressBarEditor('path')));
-  shortcutsStore.registerHandler('reloadCurrentDirectory', () => callPane(pane => pane.refresh()));
-  shortcutsStore.registerHandler('escape', handleEscape);
+  }),
+  createNewFile: () => callPane(pane => pane.openNewItemDialog('file')),
+  createNewDirectory: () => callPane(pane => pane.openNewItemDialog('directory')),
+  toggleFilter: () => callPane(pane => pane.focusFilter()),
+  searchSubfolders: () => callPane(pane => pane.focusSubfolderSearch()),
+  toggleAddressBar: () => callPane(pane => pane.openAddressBarEditor('path')),
+  reloadCurrentDirectory: () => callPane(pane => pane.refresh()),
+  escape: handleEscape,
+};
+const SHORTCUT_IDS = Object.keys(SHORTCUT_HANDLERS) as ShortcutId[];
+
+function registerShortcutHandlers() {
+  for (const shortcutId of SHORTCUT_IDS) {
+    shortcutsStore.registerHandler(shortcutId, SHORTCUT_HANDLERS[shortcutId]!);
+  }
 }
 
 function unregisterShortcutHandlers() {
