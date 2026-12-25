@@ -11,8 +11,9 @@ use crate::utils::unique_path_with_index;
 fn verify_file_readable(path: &Path) -> bool {
     fs::File::open(path)
         .and_then(|mut file| {
+            // An empty file is readable too.
             let mut buf = [0u8; 1];
-            file.read_exact(&mut buf)
+            file.read(&mut buf)
         })
         .is_ok()
 }
@@ -133,4 +134,31 @@ pub async fn copy_files_to_backgrounds(
     }
 
     Ok(copied_paths)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn an_empty_file_does_not_stop_the_files_after_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let empty = temp.path().join("empty.png");
+        let photo = temp.path().join("photo.png");
+        fs::write(&empty, "").unwrap();
+        fs::write(&photo, "x").unwrap();
+        let destination = temp.path().join("backgrounds");
+
+        let copied = copy_files_to_backgrounds(
+            [&empty, &photo]
+                .map(|path| path.to_string_lossy().into_owned())
+                .to_vec(),
+            destination.to_string_lossy().into_owned(),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(copied.len(), 2);
+        assert!(destination.join("photo.png").is_file());
+    }
 }
