@@ -14,6 +14,7 @@ use std::sync::Mutex;
 
 use crate::utils::{normalize_path, unique_path_where};
 
+use super::block_io::BlockWriter;
 use super::browse::{
     ensure_unique_names, extract_entries, group_by_folder, index_of, locate, locate_selection,
     ArchiveIndex, Location,
@@ -273,7 +274,7 @@ pub(super) fn rewrite(
 
     let mut builder: Box<dyn ArchiveBuilder> = match index.format {
         ArchiveFormat::Zip => {
-            let mut writer = zip::ZipWriter::new(file);
+            let mut writer = zip::ZipWriter::new(BlockWriter::new(file));
             copy_zip(
                 &archive,
                 &mut writer,
@@ -439,7 +440,7 @@ fn starts_like_zip(archive: &Path) -> Result<bool, String> {
 /// Copies the zip entries that stay without unpacking them.
 fn copy_zip(
     archive: &Path,
-    writer: &mut zip::ZipWriter<fs::File>,
+    writer: &mut zip::ZipWriter<BlockWriter>,
     encoding: Option<&str>,
     new_path: &NewPath,
     sink: &ProgressSink,

@@ -8,6 +8,7 @@ use std::path::Path;
 
 use sevenz_rust2::{Archive, ArchiveEntry, ArchiveWriter, BlockDecoder, EncoderMethod, Password};
 
+use super::block_io::BlockWriter;
 use super::extract::{CancellableReader, ExtractOptions};
 use super::extract_output::{
     finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_DECODER_MEMORY_KB,
@@ -200,7 +201,7 @@ pub fn extract(path: &Path, dest_dir: &Path, options: ExtractOptions<'_>) -> Res
 /// compressed again.
 pub(super) fn copy_into(
     path: &Path,
-    writer: &mut ArchiveWriter<fs::File>,
+    writer: &mut ArchiveWriter<BlockWriter>,
     new_path: &super::rewrite::NewPath,
     sink: &ProgressSink,
 ) -> Result<(), String> {

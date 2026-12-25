@@ -19,7 +19,9 @@ use super::format::ArchiveFormat;
 use super::jobs::{ProgressSink, ARCHIVE_ERROR_WRONG_PASSWORD};
 use super::{rar_archive, sevenz_archive, tar_archive};
 
-const IO_COPY_CHUNK_BYTES: usize = 256 * 1024;
+/// The buffer starts small, as most files are.
+const FIRST_COPY_BYTES: usize = 64 * 1024;
+const MAX_COPY_BYTES: usize = 1024 * 1024;
 
 pub fn is_safe_archive_relative_path(path: &Path) -> bool {
     path.components()
@@ -117,30 +119,37 @@ impl<R: Read> Read for CancellableReader<'_, R> {
     }
 }
 
-/// Copies everything and returns the number of bytes copied.
+/// Copies everything and returns the number of bytes copied. A decoder gives a few KB at a time;
+/// they are collected, because a network folder of the desktop (FUSE) sends one request per write.
 pub fn copy_with_periodic_cancel<R: Read + ?Sized, W: Write + ?Sized>(
     reader: &mut R,
     writer: &mut W,
     sink: Option<&ProgressSink>,
 ) -> Result<u64, String> {
-    let mut buffer = vec![0u8; IO_COPY_CHUNK_BYTES];
+    let mut buffer = vec![0u8; FIRST_COPY_BYTES];
     let mut copied = 0u64;
+    let mut filled = 0;
     loop {
         if let Some(progress_sink) = sink {
             progress_sink.check_cancelled()?;
         }
         let read_count = reader
-            .read(&mut buffer)
+            .read(&mut buffer[filled..])
             .map_err(|error| format!("Failed to read data: {}", error))?;
-        if read_count == 0 {
-            break;
+        filled += read_count;
+        if filled == buffer.len() && filled < MAX_COPY_BYTES {
+            buffer.resize(filled * 4, 0);
+        } else if read_count == 0 || filled == buffer.len() {
+            writer
+                .write_all(&buffer[..filled])
+                .map_err(|error| format!("Failed to write data: {}", error))?;
+            copied += filled as u64;
+            filled = 0;
         }
-        writer
-            .write_all(&buffer[..read_count])
-            .map_err(|error| format!("Failed to write data: {}", error))?;
-        copied += read_count as u64;
+        if read_count == 0 {
+            return Ok(copied);
+        }
     }
-    Ok(copied)
 }
 
 pub fn get_entry_path<R: Read + ?Sized>(
@@ -371,6 +380,39 @@ mod tests {
 
     fn zip_file_options() -> SimpleFileOptions {
         SimpleFileOptions::default()
+    }
+
+    #[test]
+    fn small_pieces_of_a_decoder_are_written_together() {
+        struct Pieces(Vec<u8>);
+        impl Read for Pieces {
+            fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+                let count = self.0.len().min(buffer.len()).min(8192);
+                buffer[..count].copy_from_slice(&self.0[..count]);
+                self.0.drain(..count);
+                Ok(count)
+            }
+        }
+        struct Writes(Vec<u8>, usize);
+        impl Write for Writes {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0.extend_from_slice(bytes);
+                self.1 += 1;
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let data: Vec<u8> = (0..2_500_000u32).map(|n| (n / 7) as u8).collect();
+        let mut writes = Writes(Vec::new(), 0);
+
+        let copied =
+            copy_with_periodic_cancel(&mut Pieces(data.clone()), &mut writes, None).unwrap();
+
+        assert_eq!(copied, data.len() as u64);
+        assert!(writes.0 == data);
+        assert_eq!(writes.1, 3);
     }
 
     #[test]

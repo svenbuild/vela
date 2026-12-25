@@ -20,6 +20,7 @@ use zip::ZipWriter;
 
 use crate::utils::{disk_threads, normalize_path};
 
+use super::block_io::BlockWriter;
 use super::extract::CancellableReader;
 use super::format::{create_unique_archive_file, ArchiveFormat};
 use super::jobs::{ProgressSink, ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER};
@@ -200,9 +201,7 @@ impl<W: Write + Seek> ArchiveBuilder for ZipWriter<W> {
     }
 
     fn finish(self: Box<Self>) -> io::Result<()> {
-        ZipWriter::finish(*self)
-            .map(|_| ())
-            .map_err(io::Error::other)
+        ZipWriter::finish(*self).map_err(io::Error::other)?.flush()
     }
 }
 
@@ -241,7 +240,7 @@ impl ArchiveBuilder for tar::Builder<TarEncoder> {
     }
 }
 
-impl ArchiveBuilder for sevenz_rust2::ArchiveWriter<fs::File> {
+impl ArchiveBuilder for sevenz_rust2::ArchiveWriter<BlockWriter> {
     fn add_directory(&mut self, name: &str, disk_path: &Path) -> io::Result<()> {
         let name = name.trim_end_matches('/').to_string();
         #[allow(unused_mut)]
@@ -284,7 +283,7 @@ impl ArchiveBuilder for sevenz_rust2::ArchiveWriter<fs::File> {
     }
 
     fn finish(self: Box<Self>) -> io::Result<()> {
-        sevenz_rust2::ArchiveWriter::finish(*self).map(|_| ())
+        sevenz_rust2::ArchiveWriter::finish(*self)?.flush()
     }
 }
 
@@ -296,8 +295,8 @@ fn set_sevenz_unix_attributes(entry: &mut SevenZipEntry, metadata: &fs::Metadata
 
 pub(super) fn sevenz_writer(
     file: fs::File,
-) -> Result<sevenz_rust2::ArchiveWriter<fs::File>, String> {
-    sevenz_rust2::ArchiveWriter::new(file)
+) -> Result<sevenz_rust2::ArchiveWriter<BlockWriter>, String> {
+    sevenz_rust2::ArchiveWriter::new(BlockWriter::new(file))
         .map_err(|error| format!("Failed to create 7z archive: {}", error))
 }
 
@@ -312,7 +311,7 @@ pub(super) fn tar_builder(
 
 fn open_builder(file: fs::File, format: ArchiveFormat) -> Result<Box<dyn ArchiveBuilder>, String> {
     Ok(match format {
-        ArchiveFormat::Zip => Box::new(ZipWriter::new(file)),
+        ArchiveFormat::Zip => Box::new(ZipWriter::new(BlockWriter::new(file))),
         ArchiveFormat::SevenZip => Box::new(sevenz_writer(file)?),
         ArchiveFormat::Rar => return Err("RAR archives can only be extracted".to_string()),
         tar_format => Box::new(tar_builder(file, tar_format)?),
@@ -415,7 +414,7 @@ const ZIP_MEASURED_ENTRIES: usize = 2048;
 /// archive in memory; those are joined in the order of `entries`, so the result has the same
 /// bytes as with one thread.
 fn write_zip_entries(
-    writer: &mut ZipWriter<fs::File>,
+    writer: &mut ZipWriter<BlockWriter>,
     entries: &[(PathBuf, String)],
     sink: Option<&ProgressSink>,
 ) -> io::Result<()> {
@@ -431,7 +430,7 @@ fn write_zip_entries(
 }
 
 fn write_measured_zip_entries(
-    writer: &mut ZipWriter<fs::File>,
+    writer: &mut ZipWriter<BlockWriter>,
     entries: &[(PathBuf, String)],
     pool: &rayon::ThreadPool,
     progress: &EntryProgress<'_>,
@@ -549,9 +548,9 @@ pub fn create_archive_from_sources_with_sink(
     // The new file is this job's own, so removing it on failure never touches another file.
     let (dest_path, file) = create_unique_archive_file(&dest_path)?;
     let written = if format == ArchiveFormat::Zip {
-        let mut writer = ZipWriter::new(file);
+        let mut writer = ZipWriter::new(BlockWriter::new(file));
         write_zip_entries(&mut writer, &entries, sink)
-            .and_then(|()| writer.finish().map(|_| ()).map_err(io::Error::other))
+            .and_then(|()| ArchiveBuilder::finish(Box::new(writer)))
             .map_err(|error| format!("Failed to create archive: {}", error))
     } else {
         open_builder(file, format).and_then(|mut builder| {
@@ -820,6 +819,37 @@ mod tests {
         );
 
         assert!(written.is_err());
+    }
+
+    /// The last bytes are written when the archive is finished.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_full_disk_is_an_error_for_a_small_archive_too() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        fs::write(&source, b"alpha").unwrap();
+
+        for format in [
+            ArchiveFormat::Zip,
+            ArchiveFormat::SevenZip,
+            ArchiveFormat::Tar,
+            ArchiveFormat::TarGz,
+            ArchiveFormat::TarXz,
+            ArchiveFormat::TarZst,
+            ArchiveFormat::TarBz2,
+        ] {
+            let full = fs::OpenOptions::new()
+                .write(true)
+                .open("/dev/full")
+                .unwrap();
+            let entries = vec![(source.clone(), "a.txt".to_string())];
+            let written = open_builder(full, format).and_then(|mut builder| {
+                write_entries(builder.as_mut(), entries, None)
+                    .and_then(|()| builder.finish())
+                    .map_err(|error| error.to_string())
+            });
+            assert!(written.unwrap_err().contains("No space left"), "{format:?}");
+        }
     }
 
     #[test]

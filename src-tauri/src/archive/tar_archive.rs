@@ -11,6 +11,7 @@ use std::rc::Rc;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
+use super::block_io::BlockWriter;
 use super::extract::{copy_with_periodic_cancel, CancellableReader, ExtractOptions};
 use super::extract_output::{
     finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_ARCHIVE_ENTRIES,
@@ -443,15 +444,16 @@ fn kept_pax_records(entry: &mut tar::Entry<'_, TarReader<'_>>) -> Result<Vec<u8>
 }
 
 pub enum TarEncoder {
-    Plain(fs::File),
-    Gz(flate2::write::GzEncoder<fs::File>),
-    Xz(xz2::write::XzEncoder<fs::File>),
-    Zst(zstd::stream::write::Encoder<'static, fs::File>),
-    Bz2(bzip2::write::BzEncoder<fs::File>),
+    Plain(BlockWriter),
+    Gz(flate2::write::GzEncoder<BlockWriter>),
+    Xz(xz2::write::XzEncoder<BlockWriter>),
+    Zst(zstd::stream::write::Encoder<'static, BlockWriter>),
+    Bz2(bzip2::write::BzEncoder<BlockWriter>),
 }
 
 impl TarEncoder {
     pub fn new(file: fs::File, format: ArchiveFormat) -> Result<Self, String> {
+        let file = BlockWriter::new(file);
         Ok(match format {
             ArchiveFormat::Tar => Self::Plain(file),
             ArchiveFormat::TarGz => Self::Gz(flate2::write::GzEncoder::new(
@@ -472,13 +474,14 @@ impl TarEncoder {
     }
 
     pub fn finish(self) -> io::Result<()> {
-        match self {
-            Self::Plain(file) => file.sync_all(),
-            Self::Gz(encoder) => encoder.finish()?.sync_all(),
-            Self::Xz(encoder) => encoder.finish()?.sync_all(),
-            Self::Zst(encoder) => encoder.finish()?.sync_all(),
-            Self::Bz2(encoder) => encoder.finish()?.sync_all(),
-        }
+        let file = match self {
+            Self::Plain(file) => file,
+            Self::Gz(encoder) => encoder.finish()?,
+            Self::Xz(encoder) => encoder.finish()?,
+            Self::Zst(encoder) => encoder.finish()?,
+            Self::Bz2(encoder) => encoder.finish()?,
+        };
+        file.into_file()?.sync_all()
     }
 }
 
