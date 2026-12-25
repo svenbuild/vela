@@ -5,7 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue';
-import { useRoute } from 'vue-router';
+import { START_LOCATION, useRouter } from 'vue-router';
 import { ConfigProvider } from 'reka-ui';
 import { useInit } from '@/composables/use-init';
 import { useTextDirection } from '@/composables/use-text-direction';
@@ -15,17 +15,22 @@ import { chooseAppRequest, dismissChooseAppDialog } from '@/utils/associated-pro
 
 const FilePropertiesDialog = defineAsyncComponent(() => import('@/modules/navigator/components/file-properties/file-properties-dialog.vue'));
 const ChooseAppDialog = defineAsyncComponent(() => import('@/modules/navigator/components/file-browser/file-browser-choose-app-dialog.vue'));
-const route = useRoute();
+const router = useRouter();
 const { init } = useInit();
 // Menus, selects and scroll areas otherwise default to left to right in right-to-left languages.
 const { textDirection } = useTextDirection();
 
 const layoutComponent = computed(() => {
-  if (route.meta.layout === 'quick-view') {
+  // Until the first page loads, the current route has no layout. Use the requested
+  // page so auxiliary windows never mount and discard the whole file browser.
+  const route = router.currentRoute.value;
+  const { layout } = route === START_LOCATION ? router.resolve(router.options.history.location).meta : route.meta;
+
+  if (layout === 'quick-view') {
     return WindowQuickViewLayout;
   }
 
-  if (route.meta.layout === 'file-dialog') {
+  if (layout === 'file-dialog') {
     return WindowFileDialogLayout;
   }
 
