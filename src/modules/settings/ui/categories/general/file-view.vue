@@ -76,10 +76,7 @@ async function onOfficePreviewsChange(enabled: boolean) {
           />
         </div>
 
-        <div
-          v-if="platformStore.isWindows || platformStore.isLinux"
-          class="file-view-settings__row"
-        >
+        <div class="file-view-settings__row">
           <div class="file-view-settings__copy">
             <span class="file-view-settings__label">
               {{ t('settings.general.fileView.officePreviews') }}

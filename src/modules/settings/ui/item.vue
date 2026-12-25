@@ -44,11 +44,9 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
             class="settings-view-item__description"
           >
             {{ props.description }}
-            <slot name="description" />
           </p>
           <slot
             v-if="$slots.description"
-            class="settings-view-item__description"
             name="description"
           />
         </div>

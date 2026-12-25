@@ -470,18 +470,9 @@ const editingDefinition = computed(() => {
       definitionItem => definitionItem.id === editingGlobalShortcutId.value,
     );
 
-    if (globalDef) {
-      return {
-        id: globalDef.id,
-        labelKey: globalDef.labelKey,
-        isReadOnly: false,
-      };
-    }
-
-    return null;
+    return globalDef ?? null;
   }
 
-  if (!editingAppShortcutDefinition.value) return null;
   return editingAppShortcutDefinition.value;
 });
 
