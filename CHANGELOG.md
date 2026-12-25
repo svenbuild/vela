@@ -11,6 +11,8 @@ the heading format `## [version] - date`.
   drives and network paths.
 - A favorite on the home page whose file cannot be found can be removed with a
   right-click.
+- The Frequent list of the dashboard takes new files and folders again once it
+  holds 100. The one not opened for the longest time makes room.
 
 ## [1.2.3] - 2026-12-25
 

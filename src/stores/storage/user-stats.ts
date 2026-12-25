@@ -191,11 +191,10 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     if (userStats.value.frequentItems.length > FREQUENT_ITEMS_MAX) {
-      userStats.value.frequentItems.sort((itemA, itemB) => itemB.openCount - itemA.openCount);
-      userStats.value.frequentItems = userStats.value.frequentItems.slice(
-        0,
-        FREQUENT_ITEMS_MAX,
+      const sortedByLastOpened = [...userStats.value.frequentItems].sort(
+        (itemA, itemB) => itemB.lastOpenedAt - itemA.lastOpenedAt,
       );
+      userStats.value.frequentItems = sortedByLastOpened.slice(0, FREQUENT_ITEMS_MAX);
       isShortened = true;
     }
 

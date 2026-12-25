@@ -8,7 +8,7 @@ import {
 import { createPinia, setActivePinia } from 'pinia';
 import { invoke } from '@tauri-apps/api/core';
 import type { StartupStorageFileBootstrap } from '@/stores/storage/utils/startup-storage-bootstrap';
-import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { FREQUENT_ITEMS_MAX, useUserStatsStore } from '@/stores/storage/user-stats';
 import { DEFAULT_USER_STATS } from '@/types/user-stats';
 import type { FavoriteItem, ItemTag, TaggedItem } from '@/types/user-stats';
 import { reorderMatchingItems } from '@/utils/reorder-matching-items';
@@ -416,6 +416,31 @@ describe('user stats over a limit', () => {
     const savedHistory = lazyStoreSetMock.mock.calls.find(([key]) => key === 'history')?.[1];
     expect(store.userStats.history.length).toBeLessThan(150);
     expect(savedHistory).toHaveLength(store.userStats.history.length);
+  });
+});
+
+describe('user stats with a full frequent list', () => {
+  it('takes a new item and drops the one not opened for the longest time', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      frequentItems: Array.from({ length: FREQUENT_ITEMS_MAX }, (_, index) => ({
+        path: `/file-${index}`,
+        openCount: index === 5 ? 50 : 3,
+        lastOpenedAt: index === 5 ? 0 : index + 1,
+        isFile: true,
+      })),
+    }));
+
+    for (let opens = 0; opens < 3; opens++) {
+      await store.recordItemOpen('/new', false);
+    }
+
+    const { frequentItems } = store.userStats;
+    expect(frequentItems).toHaveLength(FREQUENT_ITEMS_MAX);
+    expect(frequentItems.find(item => item.path === '/new')?.openCount).toBe(3);
+    expect(frequentItems.some(item => item.path === '/file-5')).toBe(false);
+    expect(frequentItems.some(item => item.path === '/file-0')).toBe(true);
   });
 });
 
