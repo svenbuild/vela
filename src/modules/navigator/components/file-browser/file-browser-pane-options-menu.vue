@@ -49,6 +49,8 @@ const props = defineProps<{
   path: string;
   /** Element to place the menu at instead of its trigger (the command bar's More button). */
   reference?: HTMLElement | null;
+  /** The file picker shows hidden files because the app asked for it, so the switch is fixed to on. */
+  alwaysShowsHidden?: boolean;
 }>();
 const open = defineModel<boolean>('open', { default: false });
 
@@ -274,7 +276,8 @@ async function handleUseGlobalSettings() {
               </span>
               <Switch
                 class="navigator-settings-menu__switch"
-                :model-value="showHiddenFiles"
+                :model-value="props.alwaysShowsHidden || showHiddenFiles"
+                :disabled="props.alwaysShowsHidden"
                 @update:model-value="handleToggleHiddenFiles"
               />
             </DropdownMenuItem>

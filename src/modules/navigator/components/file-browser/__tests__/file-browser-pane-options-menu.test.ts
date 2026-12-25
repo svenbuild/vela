@@ -106,10 +106,19 @@ function findButton(wrapper: ReturnType<typeof mountMenu>, label: string) {
   return button;
 }
 
-function mountMenu() {
+const SwitchStub = defineComponent({
+  props: {
+    modelValue: Boolean,
+    disabled: Boolean,
+  },
+  template: '<i class="switch" />',
+});
+
+function mountMenu(props: { alwaysShowsHidden?: boolean } = {}) {
   return mount(FileBrowserPaneOptionsMenu, {
     props: {
       path: FOLDER_PATH,
+      ...props,
     },
     global: {
       stubs: {
@@ -121,7 +130,7 @@ function mountMenu() {
         Tooltip: SlotStub,
         TooltipTrigger: SlotStub,
         TooltipContent: SlotStub,
-        Switch: SlotStub,
+        Switch: SwitchStub,
         Select: SlotStub,
         SelectContent: SlotStub,
         SelectItem: SlotStub,
@@ -196,5 +205,17 @@ describe('file browser pane options menu saved confirmation', () => {
     expect(persistMock).toHaveBeenCalledTimes(1);
 
     wrapper.unmount();
+  });
+  it('fixes the switch for hidden files to on when the picker always shows them', () => {
+    navigatorState().showHiddenFiles = false;
+
+    expect(mountMenu().getComponent(SwitchStub).props()).toEqual({
+      modelValue: false,
+      disabled: false,
+    });
+    expect(mountMenu({ alwaysShowsHidden: true }).getComponent(SwitchStub).props()).toEqual({
+      modelValue: true,
+      disabled: true,
+    });
   });
 });

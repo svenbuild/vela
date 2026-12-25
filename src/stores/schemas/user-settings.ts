@@ -14,7 +14,7 @@ export function buildAllowedUserSettingsStorageKeys(schema: UserSettings): Set<s
   return collectNestedRecordPaths(schema);
 }
 
-/** Every release wrote version 35 or later, so there are no steps before it. */
+/** Every release from v1.0.0 on wrote version 35 or later, so there are no steps before it. */
 async function migrateUserSettingsStep(storage: StorageAdapter, fromVersion: number, toVersion: number) {
   if (fromVersion === 35 && toVersion === 36) {
     // The global search panel became the This PC search; its own keys keep working.

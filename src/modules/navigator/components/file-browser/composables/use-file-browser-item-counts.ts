@@ -19,6 +19,7 @@ interface UseFileBrowserItemCountsOptions {
   layout: () => 'list' | 'grid' | undefined;
   /** The view shows folder item counts itself (Tiles). */
   viewShowsItemCounts: () => boolean;
+  showHidden: () => boolean;
 }
 
 const VISIBLE_ITEM_COUNT_REQUEST_DELAY_MS = 50;
@@ -50,7 +51,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       || (options.layout() === 'list' && userSettingsStore.userSettings.navigator.listColumnVisibility.items)
       || shouldHydrateDirectoryItemCountsForSort.value;
   });
-  const showHiddenFiles = computed(() => appliedFolderSettings.value.showHiddenFiles);
+  const showHiddenFiles = computed(() => options.showHidden() || appliedFolderSettings.value.showHiddenFiles);
   const itemCountRequestOptions = computed(() => ({
     includeHiddenFiles: showHiddenFiles.value,
   }));

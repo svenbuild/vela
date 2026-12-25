@@ -19,6 +19,7 @@ withDefaults(defineProps<{
   isSearching?: boolean;
   isFilterOpen: boolean;
   folderActionsPath?: string;
+  alwaysShowsHidden?: boolean;
 }>(), {
   isSearching: false,
   folderActionsPath: undefined,
@@ -87,6 +88,7 @@ function handleAddressBarNavigate(path: string) {
         <FileBrowserPaneOptionsMenu
           v-if="folderActionsPath !== undefined"
           :path="folderActionsPath"
+          :always-shows-hidden="alwaysShowsHidden"
         />
       </div>
     </div>

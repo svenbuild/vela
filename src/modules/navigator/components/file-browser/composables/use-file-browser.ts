@@ -328,6 +328,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     visibleRows: virtualLayout.visibleRows,
     layout,
     viewShowsItemCounts: () => options.viewMode() === 'tiles',
+    showHidden: options.showHidden,
   });
   useFileBrowserDirSizes({
     // Folder sizes are only walked where Details shows the Size column. Sorting uses the listed sizes.

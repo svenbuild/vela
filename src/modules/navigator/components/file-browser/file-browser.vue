@@ -193,6 +193,7 @@ function focusSelectedEntry() {
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
       :is-searching="fb.folderSearch.isRunning.value"
       :folder-actions-path="props.showFolderActions ? fb.currentPath.value : undefined"
+      :always-shows-hidden="props.showHidden"
       @go-back="fb.goBack"
       @go-forward="fb.goForward"
       @go-up="fb.navigateToParent"
