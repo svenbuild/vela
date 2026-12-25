@@ -1323,6 +1323,33 @@ mod tests {
     use std::fs::File;
     use std::path::Path;
 
+    /// The thumbnail of `source_path`, with the cache in `temp_dir`.
+    fn generate(temp_dir: &Path, source_path: &Path) -> String {
+        generate_image_thumbnail_file(
+            temp_dir.join("cache"),
+            None,
+            source_path.to_string_lossy().to_string(),
+            100,
+            source_path.metadata().unwrap().len(),
+            THUMBNAIL_MAX_DIMENSION,
+            OfficePreviews::default(),
+        )
+        .unwrap()
+        .expect("thumbnail path")
+    }
+
+    fn assert_cached_png(temp_dir: &Path, source_path: &Path) {
+        let result = generate(temp_dir, source_path);
+
+        assert_ne!(
+            result,
+            source_path.canonicalize().unwrap().to_string_lossy()
+        );
+        assert!(result.ends_with(".png"));
+        let stats = thumbnail_cache_stats(&temp_dir.join("cache")).unwrap();
+        assert_eq!(stats.item_count, 1);
+    }
+
     #[test]
     fn small_raw_preview_is_oriented_but_not_upscaled() {
         let temp_dir = tempfile::tempdir().unwrap();
@@ -1332,17 +1359,7 @@ mod tests {
             &dng_with_jpeg_preview(160, 120, 8),
         );
 
-        let result = generate_image_thumbnail_file(
-            temp_dir.path().join("cache"),
-            None,
-            source_path.to_string_lossy().to_string(),
-            100,
-            source_path.metadata().unwrap().len(),
-            THUMBNAIL_MAX_DIMENSION,
-            OfficePreviews::default(),
-        )
-        .unwrap()
-        .expect("thumbnail path");
+        let result = generate(temp_dir.path(), &source_path);
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
     }
@@ -1659,17 +1676,7 @@ mod tests {
         let cache_dir = temp_dir.path().join("cache");
         write_test_png(&source_path, 128, 128);
 
-        let result = generate_image_thumbnail_file(
-            cache_dir.clone(),
-            None,
-            source_path.to_string_lossy().to_string(),
-            100,
-            source_path.metadata().unwrap().len(),
-            THUMBNAIL_MAX_DIMENSION,
-            OfficePreviews::default(),
-        )
-        .unwrap()
-        .expect("thumbnail path");
+        let result = generate(temp_dir.path(), &source_path);
 
         assert_eq!(
             result,
@@ -1682,57 +1689,21 @@ mod tests {
     fn small_tiff_sources_generate_cached_png() {
         let temp_dir = tempfile::tempdir().unwrap();
         let source_path = temp_dir.path().join("source.tiff");
-        let cache_dir = temp_dir.path().join("cache");
         write_test_tiff(&source_path, 128, 128);
 
-        let result = generate_image_thumbnail_file(
-            cache_dir.clone(),
-            None,
-            source_path.to_string_lossy().to_string(),
-            100,
-            source_path.metadata().unwrap().len(),
-            THUMBNAIL_MAX_DIMENSION,
-            OfficePreviews::default(),
-        )
-        .unwrap()
-        .expect("thumbnail path");
-
-        assert_ne!(
-            result,
-            source_path.canonicalize().unwrap().to_string_lossy()
-        );
-        assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_cached_png(temp_dir.path(), &source_path);
     }
 
     #[test]
     fn small_dimension_large_sources_generate_cached_png() {
         let temp_dir = tempfile::tempdir().unwrap();
         let source_path = temp_dir.path().join("source.bmp");
-        let cache_dir = temp_dir.path().join("cache");
         write_test_bmp(&source_path, 384, 384);
         assert!(
             source_path.metadata().unwrap().len() > MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES
         );
 
-        let result = generate_image_thumbnail_file(
-            cache_dir.clone(),
-            None,
-            source_path.to_string_lossy().to_string(),
-            100,
-            source_path.metadata().unwrap().len(),
-            THUMBNAIL_MAX_DIMENSION,
-            OfficePreviews::default(),
-        )
-        .unwrap()
-        .expect("thumbnail path");
-
-        assert_ne!(
-            result,
-            source_path.canonicalize().unwrap().to_string_lossy()
-        );
-        assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_cached_png(temp_dir.path(), &source_path);
     }
 
     #[test]
@@ -1752,30 +1723,12 @@ mod tests {
     fn small_gif_sources_generate_cached_png() {
         let temp_dir = tempfile::tempdir().unwrap();
         let source_path = temp_dir.path().join("source.gif");
-        let cache_dir = temp_dir.path().join("cache");
         write_test_animated_gif(&source_path, 128, 128, 4);
         assert!(
             source_path.metadata().unwrap().len() <= MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES
         );
 
-        let result = generate_image_thumbnail_file(
-            cache_dir.clone(),
-            None,
-            source_path.to_string_lossy().to_string(),
-            100,
-            source_path.metadata().unwrap().len(),
-            THUMBNAIL_MAX_DIMENSION,
-            OfficePreviews::default(),
-        )
-        .unwrap()
-        .expect("thumbnail path");
-
-        assert_ne!(
-            result,
-            source_path.canonicalize().unwrap().to_string_lossy()
-        );
-        assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_cached_png(temp_dir.path(), &source_path);
     }
 
     #[test]
