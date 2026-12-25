@@ -22,6 +22,9 @@ the heading format `## [version] - date`.
   the strip show much sooner.
 - Opening several files one after another from a .tar.gz, .tar.xz or similar
   archive reads the archive once per file instead of twice.
+- Linux: large folders on an SMB share that the desktop connected open much
+  sooner. Vela gets the details of the files together with their names instead of
+  asking the server for every file.
 
 ## [1.2.2] - 2026-12-25
 

@@ -1188,6 +1188,23 @@ fn may_be_directory(entry: &fs::DirEntry) -> bool {
         .unwrap_or(true)
 }
 
+/// The entries of a folder. On an SMB share of the desktop with their metadata: asked for during
+/// the listing it comes along with the names, afterwards it takes requests for every file.
+fn list_entries(
+    directory: &Path,
+    directories_only: bool,
+) -> std::io::Result<Vec<(fs::DirEntry, Option<Box<fs::Metadata>>)>> {
+    let with_metadata = crate::smb_share::is_smb_share(directory);
+    Ok(fs::read_dir(directory)?
+        .flatten()
+        .filter(|entry| !directories_only || may_be_directory(entry))
+        .map(|entry| {
+            let metadata = with_metadata.then(|| entry.metadata().ok()).flatten();
+            (entry, metadata.map(Box::new))
+        })
+        .collect())
+}
+
 pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirContents, String> {
     let directory = Path::new(&path);
     let read_entry_options = ReadEntryOptions::from(options);
@@ -1217,19 +1234,17 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
 
     let (self_modified, self_accessed, self_created) = metadata_times_unix_ms(&self_metadata);
 
-    let listed: Vec<fs::DirEntry> = fs::read_dir(directory)
-        .map_err(|error| error.to_string())?
-        .flatten()
-        .filter(|entry| !directories_only || may_be_directory(entry))
-        .collect();
+    let listed = list_entries(directory, directories_only).map_err(|error| error.to_string())?;
     let from_directory = cfg!(windows)
         && listed.len() >= MIN_ENTRIES_FROM_DIRECTORY
         && options
             .and_then(|options| options.from_directory)
             .unwrap_or(false);
-    let read_listed = |listed: &fs::DirEntry| {
-        let entry = if from_directory {
-            read_entry_from_directory(listed, read_entry_options)
+    let read_listed = |(listed, metadata): (fs::DirEntry, Option<Box<fs::Metadata>>)| {
+        let entry = if let Some(metadata) = metadata {
+            entry_from_metadata(&listed.path(), *metadata, read_entry_options)
+        } else if from_directory {
+            read_entry_from_directory(&listed, read_entry_options)
         } else {
             read_entry(&listed.path(), read_entry_options)
         };
@@ -1238,9 +1253,9 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
 
     const PARALLEL_READ_THRESHOLD: usize = 64;
     let mut entries: Vec<DirEntry> = if listed.len() >= PARALLEL_READ_THRESHOLD {
-        listed.par_iter().filter_map(read_listed).collect()
+        listed.into_par_iter().filter_map(read_listed).collect()
     } else {
-        listed.iter().filter_map(read_listed).collect()
+        listed.into_iter().filter_map(read_listed).collect()
     };
 
     // A small folder does not wait for the shared pool, which a slow network drive can keep busy.
@@ -1415,6 +1430,69 @@ mod tests {
         assert!(get_outdated_dir_entries(path, None, None)
             .unwrap()
             .is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_listing_of_an_smb_share_has_the_same_entries() {
+        use std::os::unix::fs::symlink;
+        let temp_dir = tempfile::tempdir().unwrap();
+        let folder = temp_dir.path().join("sftp:host=test");
+        fs::create_dir_all(folder.join("sub/inner")).unwrap();
+        fs::create_dir(folder.join(".hidden-sub")).unwrap();
+        fs::write(folder.join(".hidden"), "1").unwrap();
+        fs::write(
+            folder.join("link.desktop"),
+            "[Desktop Entry]\nType=Link\nURL=file:///tmp\n",
+        )
+        .unwrap();
+        fs::hard_link(folder.join(".hidden"), folder.join("hard link")).unwrap();
+        symlink("Datei 1.TXT", folder.join("link")).unwrap();
+        symlink("sub", folder.join("folder link")).unwrap();
+        symlink("missing", folder.join("broken")).unwrap();
+        // The same folder under a name that counts as a share.
+        let share = temp_dir.path().join(crate::smb_share::TEST_SHARE);
+        symlink(&folder, &share).unwrap();
+
+        let list = |folder: &Path, directories_only| {
+            let options = ReadDirOptions {
+                include_item_counts: Some(true),
+                include_shortcut_targets: true,
+                include_hard_link_counts: true,
+                directories_only: Some(directories_only),
+                ..Default::default()
+            };
+            let path = folder.to_str().unwrap().to_string();
+            let mut entries = read_dir(path.clone(), Some(options)).unwrap().entries;
+            for entry in &mut entries {
+                // Reading a link file changes it.
+                entry.accessed_time = 0;
+            }
+            let json = serde_json::to_string(&entries).unwrap();
+            (entries.len(), json.replace(&path, ""))
+        };
+        // Below and above the number of entries that are read in several threads.
+        for files in [2, 100] {
+            for index in 0..files {
+                fs::write(folder.join(format!("Datei {index}.TXT")), "x".repeat(index)).unwrap();
+            }
+            for directories_only in [false, true] {
+                let expected = list(&folder, directories_only);
+                assert_eq!(list(&share, directories_only), expected);
+                let count = if directories_only { 3 } else { files + 8 };
+                assert_eq!(expected.0, count);
+
+                let with_metadata = |folder: &Path| {
+                    let listed = list_entries(folder, directories_only).unwrap();
+                    listed
+                        .iter()
+                        .filter(|(_, metadata)| metadata.is_some())
+                        .count()
+                };
+                assert_eq!(with_metadata(&folder), 0);
+                assert!(with_metadata(&share) >= count);
+            }
+        }
     }
 
     #[cfg(windows)]
