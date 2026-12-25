@@ -174,7 +174,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                       variant="ghost"
                       size="sm"
                       class="clipboard-toolbar__button"
-                      :class="{ 'clipboard-toolbar__button--disabled': !canPasteToPane1 }"
                       :disabled="!canPasteToPane1"
                       @click="emit('pasteToPane', 0)"
                     >
@@ -196,7 +195,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                       variant="ghost"
                       size="sm"
                       class="clipboard-toolbar__button"
-                      :class="{ 'clipboard-toolbar__button--disabled': !canPasteToPane2 }"
                       :disabled="!canPasteToPane2"
                       @click="emit('pasteToPane', 1)"
                     >
@@ -221,7 +219,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                     variant="ghost"
                     size="sm"
                     class="clipboard-toolbar__button"
-                    :class="{ 'clipboard-toolbar__button--disabled': !canPaste }"
                     :disabled="!canPaste"
                     @click="emit('paste')"
                   >
@@ -454,7 +451,7 @@ watch(() => clipboardStore.itemCount, (count) => {
     transform 0.1s ease;
 }
 
-.clipboard-toolbar__button:not(:disabled, .clipboard-toolbar__button--disabled):hover {
+.clipboard-toolbar__button:not(:disabled):hover {
   background-color: var(--clipboard-toolbar-action-hover-bg);
   color: var(--clipboard-toolbar-action-hover-color);
 }
@@ -480,7 +477,7 @@ watch(() => clipboardStore.itemCount, (count) => {
   }
 }
 
-.clipboard-toolbar__button--disabled {
+.clipboard-toolbar__button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
