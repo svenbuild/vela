@@ -71,9 +71,13 @@ fn drive_type(normalized_path: &str) -> Option<u32> {
 /// The file system of the deepest mount that holds the path.
 #[cfg(target_os = "linux")]
 fn file_system_of(path: &str) -> Option<String> {
+    file_system_in(super::mount::read_linux_mounts().ok()?, path)
+}
+
+#[cfg(target_os = "linux")]
+fn file_system_in(mounts: Vec<super::mount::LinuxMount>, path: &str) -> Option<String> {
     let path = std::path::Path::new(path);
-    super::mount::read_linux_mounts()
-        .ok()?
+    mounts
         .into_iter()
         .filter(|mount| path.starts_with(&mount.path))
         .max_by_key(|mount| mount.path.as_os_str().len())
@@ -100,6 +104,13 @@ pub(crate) fn path_is_on_fylvo_drive(path: &str) -> bool {
 #[cfg(not(target_os = "linux"))]
 pub(crate) fn path_is_on_fylvo_drive(_path: &str) -> bool {
     false
+}
+
+/// Whether opening the path could wait for a network or a FUSE program. Reads only the mount table;
+/// links in the path are not followed.
+#[cfg(target_os = "linux")]
+pub(crate) fn path_may_hang(path: &str) -> bool {
+    file_system_of(path).is_none_or(|file_system| skipped_on_this_pc(&file_system))
 }
 
 /// Mount points that "This PC" does not enter: network file systems, FUSE file systems without
@@ -129,7 +140,21 @@ pub(crate) fn this_pc_skipped_mount_points() -> Vec<std::path::PathBuf> {
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
-    use super::skipped_on_this_pc;
+    use super::{file_system_in, skipped_on_this_pc};
+
+    #[test]
+    fn the_deepest_mount_decides_without_touching_it() {
+        let table = "1 0 8:1 / / rw - ext4 /dev/sda1 rw\n\
+            2 1 0:50 / /mnt/my\\040nas rw - nfs4 nas:/ rw\n\
+            3 2 8:2 / /mnt/my\\040nas/local rw - ext4 /dev/sdb1 rw\n";
+        let file_system = |path| {
+            let mounts = super::super::mount::read_mounts_from(table.as_bytes()).unwrap();
+            file_system_in(mounts, path).unwrap()
+        };
+        assert_eq!(file_system("/mnt/my nas/a.pdf"), "nfs4");
+        assert_eq!(file_system("/mnt/my nas/local/a.pdf"), "ext4");
+        assert_eq!(file_system("/mnt/my nas 2/a.pdf"), "ext4");
+    }
 
     #[test]
     fn this_pc_skips_network_fuse_and_automounts_only() {

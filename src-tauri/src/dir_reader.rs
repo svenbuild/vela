@@ -27,6 +27,8 @@ pub use types::{
 };
 
 pub use commands::*;
+#[cfg(target_os = "linux")]
+pub(crate) use path_volume::path_may_hang;
 pub(crate) use path_volume::{
     path_is_on_fylvo_drive, path_is_on_network_volume, path_is_on_removable_drive,
     this_pc_skipped_mount_points,

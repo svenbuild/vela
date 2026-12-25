@@ -215,6 +215,12 @@ fn open_path_with_xdg_open(file_path: &str) -> OpenWithResult {
 
 pub fn open_paths_with_default_apps(file_paths: &[String]) -> OpenWithResult {
     if let [file_path] = file_paths {
+        if super::fast_open::start_default_app(file_path).is_some() {
+            return OpenWithResult {
+                success: true,
+                error: None,
+            };
+        }
         return open_path_with_xdg_open(file_path);
     }
 

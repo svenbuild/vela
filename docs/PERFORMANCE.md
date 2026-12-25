@@ -180,9 +180,15 @@ median / p95, which is the slowest of the 12:
   (11 ms).
 
 Checked by hand in a few runs, without a script: `cp -r` copies the same 20,000 files in 0.31 s,
-12 photos of 12 megapixels show in 0.2 s, and opening a file waits about 150 ms for the `xdg-open`
-script on Hyprland, where no desktop environment brings its own opener. Most of the time before
-the first window belongs to GTK, WebKit and the graphics driver.
+12 photos of 12 megapixels show in 0.2 s. Most of the time before the first window belongs to GTK,
+WebKit and the graphics driver.
+
+### Opening a file on Hyprland and Sway
+
+Where no desktop environment brings its own opener, `xdg-open` started 43 programs until the app
+ran; now it is 3. From the call to the running stub app, median of 15
+([open-file.sh](../scripts/perf/open-file.sh) `time`): 145 ms before, 62 ms after (a second run: 153
+and 64). Most of the rest is the Perl program `mimetype`, which `xdg-mime` asks for the file type.
 
 ## What changed
 

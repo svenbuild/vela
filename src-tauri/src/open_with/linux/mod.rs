@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 mod desktop;
+mod fast_open;
 mod mime;
 mod open;
 

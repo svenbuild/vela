@@ -12,6 +12,9 @@ the heading format `## [version] - date`.
 - The file list shows sooner after the start.
 - Thumbnails fade in as quickly as everything else and follow the animation
   speed setting.
+- Linux: on Hyprland, Sway and other Wayland desktops without an opener of their
+  own, a file opens in its default app sooner. Vela looks the app up itself and
+  leaves every unusual case to `xdg-open`.
 - Batch renaming, adding to favorites and deleting thousands of items no longer
   stops the window, and folders open faster when many files have tags.
 

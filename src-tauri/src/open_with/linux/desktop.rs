@@ -57,9 +57,13 @@ fn program_exists(program: &str) -> bool {
     if program.contains('/') {
         return Path::new(program).is_file();
     }
-    env::var_os("PATH").is_some_and(|path| {
-        env::split_paths(&path).any(|directory| directory.join(program).is_file())
-    })
+    find_in_path(program).is_some()
+}
+
+pub(super) fn find_in_path(program: &str) -> Option<PathBuf> {
+    env::split_paths(&env::var_os("PATH")?)
+        .map(|directory| directory.join(program))
+        .find(|path| path.is_file())
 }
 
 fn current_desktops() -> Vec<String> {
@@ -463,7 +467,7 @@ const MAX_APPLICATION_DIR_DEPTH: usize = 4;
 
 /// Desktop files below an applications folder with their IDs: a file in a
 /// subfolder gets the folder names in front, `kde4/foo.desktop` is `kde4-foo.desktop`.
-fn collect_desktop_files(
+pub(super) fn collect_desktop_files(
     directory: &Path,
     prefix: &str,
     depth: usize,
