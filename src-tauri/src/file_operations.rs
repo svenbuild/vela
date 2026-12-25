@@ -1023,9 +1023,9 @@ fn is_on_gvfs(path: &Path) -> bool {
 /// Whether one listing of `folder` takes less time than looking up `items` names in it.
 fn is_listing_faster(folder: &Path, items: usize) -> bool {
     // A network folder of the desktop needs several round trips for each name and brings the
-    // details of all items with a listing.
+    // details of all items with a listing, but always reads the whole folder for it.
     if is_on_gvfs(folder) {
-        return items > 4;
+        return items > 10;
     }
     // Windows opens each item for a lookup.
     cfg!(windows) && items > 32
@@ -3801,8 +3801,8 @@ mod tests {
     #[test]
     fn only_network_folders_of_the_desktop_are_listed_to_look_up_a_few_items() {
         let share = crate::dir_reader::linux_gvfs_root().join("smb-share:server=nas,share=a");
-        assert!(is_listing_faster(&share, 5));
-        assert!(!is_listing_faster(&share, 4));
+        assert!(is_listing_faster(&share, 11));
+        assert!(!is_listing_faster(&share, 10));
         assert!(!is_listing_faster(Path::new("/tmp"), 5000));
     }
 
