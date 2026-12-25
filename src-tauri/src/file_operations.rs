@@ -33,7 +33,6 @@ pub struct FileOperationResult {
     pub success: bool,
     pub error: Option<String>,
     pub copied_count: Option<u32>,
-    pub failed_count: Option<u32>,
     pub skipped_count: Option<u32>,
     #[serde(default)]
     pub moved_paths: Vec<MovedPathPair>,
@@ -1982,7 +1981,6 @@ pub(crate) fn copy_items_impl(
                     destination_path
                 )),
                 copied_count: None,
-                failed_count: None,
                 skipped_count: None,
                 moved_paths: Vec::new(),
             },
@@ -1999,7 +1997,6 @@ pub(crate) fn copy_items_impl(
                     destination_path
                 )),
                 copied_count: None,
-                failed_count: None,
                 skipped_count: None,
                 moved_paths: Vec::new(),
             },
@@ -2173,7 +2170,6 @@ pub(crate) fn copy_items_impl(
             success,
             error,
             copied_count: Some(copied_count),
-            failed_count: Some(failed_count),
             skipped_count: Some(skipped_count),
             moved_paths: copied_paths,
         },
@@ -2250,7 +2246,6 @@ pub(crate) fn move_items_impl(
                     destination_path
                 )),
                 copied_count: None,
-                failed_count: None,
                 skipped_count: None,
                 moved_paths: Vec::new(),
             },
@@ -2267,7 +2262,6 @@ pub(crate) fn move_items_impl(
                     destination_path
                 )),
                 copied_count: None,
-                failed_count: None,
                 skipped_count: None,
                 moved_paths: Vec::new(),
             },
@@ -2383,7 +2377,6 @@ pub(crate) fn move_items_impl(
             success,
             error,
             copied_count: Some(moved_count),
-            failed_count: Some(failed_count),
             skipped_count: Some(skipped_count),
             moved_paths,
         },
@@ -2556,7 +2549,6 @@ fn rename_rejected(error: String) -> FileOperationResult {
         success: false,
         error: Some(error),
         copied_count: None,
-        failed_count: None,
         skipped_count: None,
         moved_paths: Vec::new(),
     }
@@ -2567,7 +2559,6 @@ fn operation_failed(error: String) -> FileOperationResult {
         success: false,
         error: Some(error),
         copied_count: None,
-        failed_count: Some(1),
         skipped_count: None,
         moved_paths: Vec::new(),
     }
@@ -2578,7 +2569,6 @@ fn rename_succeeded() -> FileOperationResult {
         success: true,
         error: None,
         copied_count: Some(1),
-        failed_count: Some(0),
         skipped_count: Some(0),
         moved_paths: Vec::new(),
     }
@@ -3218,7 +3208,6 @@ pub(crate) fn delete_items_blocking(paths: Vec<String>, use_trash: bool) -> File
             success: false,
             error: Some("No paths to delete".to_string()),
             copied_count: None,
-            failed_count: None,
             skipped_count: None,
             moved_paths: Vec::new(),
         };
@@ -3265,7 +3254,6 @@ pub(crate) fn delete_items_blocking(paths: Vec<String>, use_trash: bool) -> File
         success: failed_count == 0,
         error,
         copied_count: Some(deleted_count),
-        failed_count: Some(failed_count),
         skipped_count: Some(0),
         moved_paths: Vec::new(),
     }
@@ -3279,7 +3267,6 @@ pub async fn ensure_directory(directory_path: String) -> FileOperationResult {
                 success: true,
                 error: None,
                 copied_count: Some(1),
-                failed_count: Some(0),
                 skipped_count: Some(0),
                 moved_paths: Vec::new(),
             },
@@ -3287,7 +3274,6 @@ pub async fn ensure_directory(directory_path: String) -> FileOperationResult {
                 success: false,
                 error: Some(error.to_string()),
                 copied_count: None,
-                failed_count: Some(1),
                 skipped_count: None,
                 moved_paths: Vec::new(),
             },
@@ -3319,7 +3305,6 @@ pub(crate) fn create_item_blocking(
             success: false,
             error: Some(error),
             copied_count: None,
-            failed_count: None,
             skipped_count: None,
             moved_paths: Vec::new(),
         };
@@ -3333,7 +3318,6 @@ pub(crate) fn create_item_blocking(
             success: false,
             error: Some(format!("Directory does not exist: {}", directory_path)),
             copied_count: None,
-            failed_count: None,
             skipped_count: None,
             moved_paths: Vec::new(),
         };
@@ -3344,7 +3328,6 @@ pub(crate) fn create_item_blocking(
             success: false,
             error: Some(format!("Path is not a directory: {}", directory_path)),
             copied_count: None,
-            failed_count: None,
             skipped_count: None,
             moved_paths: Vec::new(),
         };
@@ -3359,7 +3342,6 @@ pub(crate) fn create_item_blocking(
             success: false,
             error: Some(exists_error()),
             copied_count: None,
-            failed_count: None,
             skipped_count: None,
             moved_paths: Vec::new(),
         };
@@ -3387,7 +3369,6 @@ pub(crate) fn create_item_blocking(
             success: true,
             error: None,
             copied_count: Some(1),
-            failed_count: Some(0),
             skipped_count: Some(0),
             moved_paths: Vec::new(),
         },
@@ -3395,7 +3376,6 @@ pub(crate) fn create_item_blocking(
             success: false,
             error: Some(error),
             copied_count: None,
-            failed_count: Some(1),
             skipped_count: None,
             moved_paths: Vec::new(),
         },
@@ -3684,8 +3664,8 @@ mod tests {
         );
 
         assert!(!result.success);
-        assert_eq!(result.failed_count, Some(1));
-        assert!(result.error.unwrap().contains("7.txt"));
+        let error = result.error.unwrap();
+        assert!(error.contains("7.txt") && !error.contains("items failed"));
         assert_eq!(fs::read_dir(target.join("project")).unwrap().count(), 19);
     }
 
@@ -4855,7 +4835,6 @@ mod tests {
             Some("A file or folder with the name 'other.txt' already exists")
         );
         assert_eq!(result.copied_count, None);
-        assert_eq!(result.failed_count, None);
         assert_eq!(result.skipped_count, None);
         assert!(result.moved_paths.is_empty());
         assert_eq!(read_file(&source), b"source");
@@ -5519,7 +5498,10 @@ mod tests {
             None,
         );
         assert!(!cancelled && !result.success);
-        assert_eq!(result.failed_count, Some(1));
+        assert!(result
+            .error
+            .unwrap()
+            .starts_with("Source path does not exist"));
         assert_eq!(result.skipped_count, Some(1));
         assert_eq!(result.copied_count, Some(0));
     }

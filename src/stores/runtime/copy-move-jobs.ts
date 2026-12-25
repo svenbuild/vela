@@ -49,7 +49,6 @@ interface CopyMoveJobFinishedPayload {
   success: boolean;
   error: string | null;
   copiedCount?: number;
-  failedCount?: number;
   skippedCount?: number;
   verifiedCount?: number | null;
   movedPaths?: FileOperationResult['moved_paths'];
@@ -80,7 +79,6 @@ function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOpera
     cancelled: payload.cancelled,
     error: payload.error ?? undefined,
     copied_count: payload.copiedCount,
-    failed_count: payload.failedCount,
     skipped_count: payload.skippedCount,
     moved_paths: payload.movedPaths,
   };

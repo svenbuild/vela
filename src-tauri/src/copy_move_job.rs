@@ -61,7 +61,6 @@ pub struct CopyMoveJobFinishedPayload {
     pub success: bool,
     pub error: Option<String>,
     pub copied_count: Option<u32>,
-    pub failed_count: Option<u32>,
     pub skipped_count: Option<u32>,
     pub verified_count: Option<u64>,
     pub moved_paths: Vec<MovedPathPair>,
@@ -222,7 +221,6 @@ fn finished_payload(
         success: result.success,
         error: result.error,
         copied_count: result.copied_count,
-        failed_count: result.failed_count,
         skipped_count: result.skipped_count,
         verified_count: progress
             .verification
@@ -248,7 +246,6 @@ fn failed_result(error: String) -> FileOperationResult {
         success: false,
         error: Some(error),
         copied_count: None,
-        failed_count: None,
         skipped_count: None,
         moved_paths: Vec::new(),
     }

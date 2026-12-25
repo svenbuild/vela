@@ -17,7 +17,6 @@ pub struct SystemClipboardImagePasteResult {
     pub(crate) success: bool,
     pub(crate) error: Option<String>,
     pub(crate) copied_count: Option<u32>,
-    pub(crate) failed_count: Option<u32>,
     pub(crate) skipped_count: Option<u32>,
     pub(crate) path: Option<String>,
 }

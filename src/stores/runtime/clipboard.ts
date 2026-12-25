@@ -59,7 +59,6 @@ export interface FileOperationResult {
   cancelled?: boolean;
   error?: string;
   copied_count?: number;
-  failed_count?: number;
   skipped_count?: number;
   moved_paths?: MovedPathPair[];
 }
@@ -409,7 +408,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
         success: false,
         error: i18n.global.t('fileBrowser.noItemsInClipboard'),
         copied_count: 0,
-        failed_count: 1,
         skipped_count: 0,
         path: null,
       };
@@ -433,7 +431,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
         success: false,
         error: String(error),
         copied_count: 0,
-        failed_count: 1,
         skipped_count: 0,
         path: null,
       };

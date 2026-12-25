@@ -350,7 +350,6 @@ describe('clipboard store', () => {
         return {
           success: true,
           copied_count: 1,
-          failed_count: 0,
           skipped_count: 0,
           path: 'C:/Target/clipboard-image.png',
         };
@@ -390,7 +389,6 @@ describe('clipboard store', () => {
         return {
           success: true,
           copied_count: 1,
-          failed_count: 0,
           skipped_count: 0,
           path: 'C:/Target/clipboard-image.png',
         };

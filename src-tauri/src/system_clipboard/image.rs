@@ -87,7 +87,6 @@ pub(crate) fn paste_saved_clipboard_image_sync(
                 "Saved clipboard image does not exist: {source_path}"
             )),
             None,
-            Some(1),
             None,
         ));
     }
@@ -100,7 +99,6 @@ pub(crate) fn paste_saved_clipboard_image_sync(
                 destination_path
             )),
             None,
-            Some(1),
             None,
         ));
     }
@@ -113,7 +111,6 @@ pub(crate) fn paste_saved_clipboard_image_sync(
                 destination_path
             )),
             None,
-            Some(1),
             None,
         ));
     }
@@ -132,7 +129,6 @@ pub(crate) fn paste_saved_clipboard_image_sync(
         true,
         None,
         Some(1),
-        Some(0),
         Some(destination_file.to_string_lossy().into_owned()),
     ))
 }
@@ -229,14 +225,12 @@ fn clipboard_image_paste_result(
     success: bool,
     error: Option<String>,
     copied_count: Option<u32>,
-    failed_count: Option<u32>,
     path: Option<String>,
 ) -> SystemClipboardImagePasteResult {
     SystemClipboardImagePasteResult {
         success,
         error,
         copied_count,
-        failed_count,
         skipped_count: Some(0),
         path,
     }
