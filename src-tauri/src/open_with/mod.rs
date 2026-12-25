@@ -297,10 +297,7 @@ pub fn open_native_open_with_dialog(file_path: String) -> OpenWithResult {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = file_path;
-        OpenWithResult {
-            success: false,
-            error: Some("Native Open With dialog is only supported on Windows".to_string()),
-        }
+        failed_result("Native Open With dialog is only supported on Windows".to_string())
     }
 }
 
@@ -456,10 +453,7 @@ pub fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = file_paths;
-        OpenWithResult {
-            success: false,
-            error: Some("Native properties dialog is only supported on Windows".to_string()),
-        }
+        failed_result("Native properties dialog is only supported on Windows".to_string())
     }
 }
 

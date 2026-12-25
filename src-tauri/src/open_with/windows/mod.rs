@@ -63,10 +63,7 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
     let native_path = path_for_selection(file_path);
     let file = Path::new(&native_path);
     if !file.exists() {
-        return OpenWithResult {
-            success: false,
-            error: Some(format!("File not found: {}", file_path)),
-        };
+        return super::failed_result(format!("File not found: {}", file_path));
     }
 
     let absolute_path = prepare_shell_path(file_path);
@@ -105,14 +102,10 @@ pub fn open_native_open_with_dialog_impl(file_path: &str) -> OpenWithResult {
                 .spawn();
 
             match result {
-                Ok(_) => OpenWithResult {
-                    success: true,
-                    error: None,
-                },
-                Err(spawn_error) => OpenWithResult {
-                    success: false,
-                    error: Some(format!("Failed to open dialog: {}", spawn_error)),
-                },
+                Ok(_) => super::successful_result(),
+                Err(spawn_error) => {
+                    super::failed_result(format!("Failed to open dialog: {}", spawn_error))
+                }
             }
         }
     }

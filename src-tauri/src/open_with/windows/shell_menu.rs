@@ -9,6 +9,7 @@ use crate::open_with::utils::{
     prepare_shell_path, shell_path_candidates,
 };
 use crate::open_with::windows::icon_utils::hbitmap_to_base64_png;
+use crate::open_with::{failed_result, successful_result};
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
@@ -753,31 +754,22 @@ unsafe fn open_single_item_properties(file_path: &str) -> OpenWithResult {
             }
         }
     }
-    crate::open_with::failed_result(last_error)
+    failed_result(last_error)
 }
 
 pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
     if file_paths.is_empty() {
-        return OpenWithResult {
-            success: false,
-            error: Some("No paths provided".to_string()),
-        };
+        return failed_result("No paths provided".to_string());
     }
 
     for path in file_paths {
         if !Path::new(path).exists() {
-            return OpenWithResult {
-                success: false,
-                error: Some(format!("Path not found: {}", path)),
-            };
+            return failed_result(format!("Path not found: {}", path));
         }
     }
 
     if let Err(validation_error) = validate_multi_selection_properties(file_paths) {
-        return OpenWithResult {
-            success: false,
-            error: Some(validation_error),
-        };
+        return failed_result(validation_error);
     }
 
     unsafe {
@@ -790,12 +782,9 @@ pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
             match create_shell_context_menu_for_paths(file_paths) {
                 Ok(shell_context_menu) => {
                     invoke_properties_on_context_menu(&shell_context_menu.menu)
-                        .unwrap_or_else(crate::open_with::failed_result)
+                        .unwrap_or_else(failed_result)
                 }
-                Err(error_message) => OpenWithResult {
-                    success: false,
-                    error: Some(error_message),
-                },
+                Err(error_message) => failed_result(error_message),
             }
         };
 
@@ -828,17 +817,11 @@ fn invoke_shell_verb(file_path: &str, command_verb: &str) -> OpenWithResult {
         shell_execute_info.nShow = SW_SHOWNORMAL.0;
 
         match ShellExecuteExW(&mut shell_execute_info) {
-            Ok(_) => OpenWithResult {
-                success: true,
-                error: None,
-            },
-            Err(execute_error) => OpenWithResult {
-                success: false,
-                error: Some(format!(
-                    "Failed to invoke shell verb '{}': {}",
-                    command_verb, execute_error
-                )),
-            },
+            Ok(_) => successful_result(),
+            Err(execute_error) => failed_result(format!(
+                "Failed to invoke shell verb '{}': {}",
+                command_verb, execute_error
+            )),
         }
     }
 }
@@ -968,10 +951,7 @@ pub fn invoke_shell_command(
 ) -> OpenWithResult {
     let path = Path::new(file_path);
     if !path.exists() {
-        return OpenWithResult {
-            success: false,
-            error: Some(format!("Path not found: {}", file_path)),
-        };
+        return failed_result(format!("Path not found: {}", file_path));
     }
 
     unsafe {
@@ -985,10 +965,7 @@ pub fn invoke_shell_command(
                 let menu = &shell_context_menu.menu;
                 let hmenu = CreatePopupMenu();
                 if hmenu.is_err() {
-                    return OpenWithResult {
-                        success: false,
-                        error: Some("Failed to create popup menu".to_string()),
-                    };
+                    return failed_result("Failed to create popup menu".to_string());
                 }
                 let hmenu = hmenu.unwrap();
 
@@ -997,10 +974,7 @@ pub fn invoke_shell_command(
 
                 if query_result.is_err() {
                     let _ = DestroyMenu(hmenu);
-                    return OpenWithResult {
-                        success: false,
-                        error: Some("Failed to query context menu".to_string()),
-                    };
+                    return failed_result("Failed to query context menu".to_string());
                 }
 
                 let command_id = resolve_command_id(hmenu, command_id, command_name).unwrap_or(0);
@@ -1035,33 +1009,24 @@ pub fn invoke_shell_command(
                                     if fallback_result.success {
                                         fallback_result
                                     } else {
-                                        OpenWithResult {
-                                            success: false,
-                                            error: Some(format!(
+                                        failed_result(format!(
                                                 "Failed to invoke command: {}; verb invoke failed: {}; fallback failed: {}",
                                                 invoke_err,
                                                 verb_invoke_err,
                                                 fallback_result
                                                     .error
                                                     .unwrap_or_else(|| "unknown error".to_string())
-                                            )),
-                                        }
+                                            ))
                                     }
                                 }
                             }
                         } else {
-                            OpenWithResult {
-                                success: false,
-                                error: Some(format!("Failed to invoke command: {}", invoke_err)),
-                            }
+                            failed_result(format!("Failed to invoke command: {}", invoke_err))
                         }
                     }
                 }
             }
-            Err(error) => OpenWithResult {
-                success: false,
-                error: Some(error),
-            },
+            Err(error) => failed_result(error),
         };
 
         if needs_uninit {

@@ -9,6 +9,7 @@ use crate::open_with::utils::{
     explorer_path, group_selections_by_parent_directory, parent_directory_for_selection,
     path_for_selection, prepare_shell_path,
 };
+use crate::open_with::{failed_result, successful_result};
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
@@ -91,10 +92,7 @@ fn launch_with_cmd_start(
 
 pub fn open_paths_default_impl(file_paths: &[String]) -> OpenWithResult {
     if file_paths.is_empty() {
-        return OpenWithResult {
-            success: false,
-            error: Some("No paths provided".to_string()),
-        };
+        return failed_result("No paths provided".to_string());
     }
 
     // Their shell extensions can hang Vela: the Explorer opens them in its own process.
@@ -111,10 +109,7 @@ pub fn open_paths_default_impl(file_paths: &[String]) -> OpenWithResult {
             .raw_arg(format!("\"{}\"", explorer_path(path)))
             .spawn()
         {
-            return OpenWithResult {
-                success: false,
-                error: Some(format!("Failed to open path: {error}")),
-            };
+            return failed_result(format!("Failed to open path: {error}"));
         }
     }
 
@@ -130,10 +125,7 @@ pub fn open_paths_default_impl(file_paths: &[String]) -> OpenWithResult {
         }
     }
 
-    OpenWithResult {
-        success: true,
-        error: None,
-    }
+    successful_result()
 }
 
 fn open_folder_paths_default(file_paths: &[String]) -> OpenWithResult {
@@ -162,7 +154,7 @@ fn open_folder_paths_default(file_paths: &[String]) -> OpenWithResult {
         }
     }
 
-    crate::open_with::successful_result()
+    successful_result()
 }
 
 pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {
@@ -170,10 +162,7 @@ pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {
     let path = Path::new(&native_path);
 
     if !path.exists() {
-        return OpenWithResult {
-            success: false,
-            error: Some(format!("Path not found: {file_path}")),
-        };
+        return failed_result(format!("Path not found: {file_path}"));
     }
 
     let absolute_path = explorer_path(file_path);
@@ -189,14 +178,8 @@ pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {
     }
 
     match launch_with_cmd_start(&absolute_path, working_directory_ref) {
-        Ok(()) => OpenWithResult {
-            success: true,
-            error: None,
-        },
-        Err(spawn_error) => OpenWithResult {
-            success: false,
-            error: Some(format!("Failed to open path: {spawn_error}")),
-        },
+        Ok(()) => successful_result(),
+        Err(spawn_error) => failed_result(format!("Failed to open path: {spawn_error}")),
     }
 }
 

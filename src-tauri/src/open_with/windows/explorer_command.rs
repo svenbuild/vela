@@ -9,6 +9,7 @@
 // handled by `shell_menu.rs`, so this is a dedicated discovery + invocation
 // pipeline.
 
+use crate::open_with::failed_result;
 use crate::open_with::types::{GetShellContextMenuResult, OpenWithResult, ShellContextMenuItem};
 use crate::open_with::utils::shell_path_candidates;
 use crate::open_with::windows::icon_utils::icon_location_to_data_uri;
@@ -97,10 +98,7 @@ pub fn invoke_modern_context_menu_item_impl(
     command_name: Option<&str>,
 ) -> OpenWithResult {
     if file_paths.is_empty() {
-        return OpenWithResult {
-            success: false,
-            error: Some("No paths provided".to_string()),
-        };
+        return failed_result("No paths provided".to_string());
     }
 
     unsafe {
@@ -127,16 +125,10 @@ pub fn invoke_modern_context_menu_item_impl(
                 };
                 match target {
                     Some(target) => invoke_target(&array, target),
-                    None => OpenWithResult {
-                        success: false,
-                        error: Some("Command not found".to_string()),
-                    },
+                    None => failed_result("Command not found".to_string()),
                 }
             }
-            Err(error_message) => OpenWithResult {
-                success: false,
-                error: Some(error_message),
-            },
+            Err(error_message) => failed_result(error_message),
         };
 
         if needs_uninit {
@@ -155,10 +147,7 @@ unsafe fn invoke_target(array: &IShellItemArray, target: &InvokeTarget) -> OpenW
     ) {
         Ok(command) => command,
         Err(create_error) => {
-            return OpenWithResult {
-                success: false,
-                error: Some(format!("Failed to create command: {}", create_error)),
-            };
+            return failed_result(format!("Failed to create command: {}", create_error));
         }
     };
 
@@ -197,9 +186,8 @@ unsafe fn invoke_target(array: &IShellItemArray, target: &InvokeTarget) -> OpenW
         },
     };
 
-    super::shell_attempt(invoke_result).unwrap_or_else(|invoke_error| OpenWithResult {
-        success: false,
-        error: Some(format!("Failed to invoke command: {}", invoke_error)),
+    super::shell_attempt(invoke_result).unwrap_or_else(|invoke_error| {
+        failed_result(format!("Failed to invoke command: {}", invoke_error))
     })
 }
 
