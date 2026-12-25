@@ -40,7 +40,6 @@ struct VirtualFilesDropFailedPayload {
 #[derive(Serialize, Clone)]
 struct UrlDropPayload {
     urls: Vec<String>,
-    position: DragPosition,
 }
 
 fn to_client_position(hwnd: HWND, pt: &POINTL) -> DragPosition {
@@ -262,7 +261,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
             },
         );
         if !urls.is_empty() {
-            self.emit_event("app://url-drag-enter", UrlDropPayload { urls, position });
+            self.emit_event("app://url-drag-enter", UrlDropPayload { urls });
         }
         Ok(())
     }
@@ -387,7 +386,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
             },
         );
         if !urls.is_empty() {
-            self.emit_event("app://url-drop", UrlDropPayload { urls, position });
+            self.emit_event("app://url-drop", UrlDropPayload { urls });
         }
         Ok(())
     }

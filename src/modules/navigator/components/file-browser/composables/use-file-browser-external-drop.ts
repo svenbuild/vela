@@ -191,10 +191,6 @@ export function useFileBrowserExternalDrop(options: {
 
   type UrlDropEventPayload = {
     urls: string[];
-    position: {
-      x: number;
-      y: number;
-    };
   };
 
   onMounted(() => {
