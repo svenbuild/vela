@@ -62,13 +62,7 @@ vi.mock('@/stores/storage/user-paths', () => ({
   }),
 }));
 
-vi.mock('@/localization', () => ({
-  i18n: {
-    global: {
-      t: (key: string) => key,
-    },
-  },
-}));
+vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 
 function createFavorite(path: string): FavoriteItem {
   return {
@@ -105,14 +99,14 @@ function createStatsBootstrap(data: Record<string, unknown>): StartupStorageFile
   };
 }
 
-describe('user stats reorder setters', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    storedValues.clear();
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-  });
+beforeEach(() => {
+  setActivePinia(createPinia());
+  storedValues.clear();
+  lazyStoreSaveMock.mockReset();
+  lazyStoreSetMock.mockReset();
+});
 
+describe('user stats reorder setters', () => {
   it('resolves and persists an older favourite with a dot in the folder name', async () => {
     const invokeMock = vi.mocked(invoke);
     invokeMock.mockImplementation(async command => command === 'probe_favorite_path'
@@ -221,13 +215,6 @@ describe('user stats reorder setters', () => {
 });
 
 describe('user stats tagged item removal', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    storedValues.clear();
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-  });
-
   it('removes a tag from every item and drops emptied rows', async () => {
     const tags = [
       createTag('tag-work', 'Work'),
@@ -301,8 +288,6 @@ describe('user stats tagged item removal', () => {
 
 describe('user stats favorites of many items', () => {
   it('adds the missing ones, then removes all, with one save each', async () => {
-    setActivePinia(createPinia());
-    storedValues.clear();
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({
       ...DEFAULT_USER_STATS,
@@ -327,8 +312,6 @@ describe('user stats favorites of many items', () => {
 
 describe('user stats over a limit', () => {
   it('saves the shortened history when only favorites change', async () => {
-    setActivePinia(createPinia());
-    storedValues.clear();
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({
       ...DEFAULT_USER_STATS,
@@ -353,8 +336,6 @@ describe('user stats over a limit', () => {
 
 describe('user stats after a failed save', () => {
   it('saves a list that failed with the next change of another list', async () => {
-    setActivePinia(createPinia());
-    storedValues.clear();
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -373,8 +354,6 @@ describe('user stats after a failed save', () => {
   });
 
   it('keeps the failure in mind while another save finishes', async () => {
-    setActivePinia(createPinia());
-    storedValues.clear();
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -400,8 +379,6 @@ describe('user stats after a failed save', () => {
 
 describe('user stats restored paths', () => {
   it('brings back deleted items without touching the ones added since', async () => {
-    setActivePinia(createPinia());
-    storedValues.clear();
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({
       ...DEFAULT_USER_STATS,
@@ -421,8 +398,6 @@ describe('user stats restored paths', () => {
   });
 
   it('forgets only deleted paths and items below them', async () => {
-    setActivePinia(createPinia());
-    storedValues.clear();
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({
       ...DEFAULT_USER_STATS,
@@ -443,11 +418,6 @@ describe('user stats restored paths', () => {
 });
 
 describe('user stats moved paths', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    storedValues.clear();
-  });
-
   it('follows moved items and drops an entry the move replaced', async () => {
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({
@@ -473,13 +443,6 @@ describe('user stats moved paths', () => {
 });
 
 describe('user stats path rename', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    storedValues.clear();
-    lazyStoreSaveMock.mockReset();
-    lazyStoreSetMock.mockReset();
-  });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
