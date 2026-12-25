@@ -21,6 +21,22 @@ the heading format `## [version] - date`.
   but without the long waits, and follow the animation speed setting.
 - Batch renaming, adding to favorites and deleting thousands of items no longer
   stops the window, and folders open faster when many files have tags.
+- LAN share: when files cannot be uploaded, the page names them instead of
+  showing only the number of finished files.
+- Russian and Slovenian: comparing folders no longer fails, and 21 files no
+  longer show as 1 file. In several languages the dashboard shows "1 day ago"
+  instead of "1 days ago".
+- ZIP files can be unpacked with the encoding IBM437, which always failed before.
+- After unpacking an archive, folder sizes are measured again. They could stay
+  too small.
+- The bar of a nearly full drive is red again.
+- Adding a background image that cannot be copied or loaded shows an error.
+- Images with a wrong .gif extension get a thumbnail, and empty files can be
+  dropped from a link.
+- Address bar: the row picked right after going up a folder stays picked.
+- Windows: a command of another program in the context menu that fails shows its
+  error, and dropped attachments named like a device (NUL, CON.txt) get a usable
+  name.
 
 ## [1.2.1] - 2026-12-22
 
