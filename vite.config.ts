@@ -6,9 +6,6 @@ import { run } from 'vite-plugin-run';
 import { rejectTestModulesInProductionBuild } from './src/build/reject-test-modules-in-production-build';
 import { rekaPatches } from './src/build/reka-patches';
 
-const host = process.env.TAURI_DEV_HOST;
-
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
@@ -51,19 +48,11 @@ export default defineConfig({
       },
     ],
   },
-  envPrefix: ['VITE_', 'TAURI_ENV_*'],
   clearScreen: false, // Prevent vite from obscuring rust errors
   server: {
     port: 1420,
     strictPort: true,
-    host: host || '127.0.0.1',
-    hmr: host
-      ? {
-          protocol: 'ws',
-          host,
-          port: 1421,
-        }
-      : undefined,
+    host: '127.0.0.1',
     watch: {
       ignored: ['**/src-tauri/target/**', '**/node_modules/**'],
     },
