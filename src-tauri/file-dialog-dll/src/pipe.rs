@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 
 use vela_file_dialog_common::{
     current_pipe_name, decode_message_body, e2e_pipe_name, encode_message, message_length,
-    DialogRequest, DialogResponse,
+    process_image_path, DialogRequest, DialogResponse,
 };
-use windows::core::{HSTRING, PWSTR};
+use windows::core::HSTRING;
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_IO_PENDING, ERROR_PIPE_BUSY, GENERIC_READ,
     GENERIC_WRITE, HANDLE,
@@ -23,10 +23,7 @@ use windows::Win32::Storage::FileSystem::{
     SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT,
 };
 use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
-use windows::Win32::System::Threading::{
-    CreateEventW, OpenProcess, QueryFullProcessImageNameW, ResetEvent, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION,
-};
+use windows::Win32::System::Threading::{CreateEventW, ResetEvent};
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
 use crate::pump::{self, Wake};
@@ -232,33 +229,16 @@ impl Connection {
     }
 }
 
-fn process_image_path(process_id: u32) -> Option<PathBuf> {
-    unsafe {
-        let process =
-            OwnedHandle(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?);
-        let mut buffer = vec![0u16; 32 * 1024];
-        let mut length = buffer.len() as u32;
-        QueryFullProcessImageNameW(
-            process.0,
-            PROCESS_NAME_WIN32,
-            PWSTR(buffer.as_mut_ptr()),
-            &mut length,
-        )
-        .ok()?;
-        Some(PathBuf::from(String::from_utf16_lossy(
-            &buffer[..length as usize],
-        )))
-    }
-}
-
 /// Only the Vela we would start may answer: another program that took the
 /// pipe name first must not learn what the app opens or hand it paths.
 fn verify_server(process_id: u32, launch_target: &Path) -> Result<(), Failure> {
-    let image = process_image_path(process_id).ok_or_else(|| {
-        Failure::Unavailable(format!(
-            "the pipe server (process {process_id}) can't be checked"
-        ))
-    })?;
+    let image = process_image_path(process_id, 32 * 1024)
+        .map(PathBuf::from)
+        .ok_or_else(|| {
+            Failure::Unavailable(format!(
+                "the pipe server (process {process_id}) can't be checked"
+            ))
+        })?;
     if host::same_path(&image, launch_target) {
         return Ok(());
     }

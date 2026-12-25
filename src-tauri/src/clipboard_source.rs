@@ -113,37 +113,6 @@ fn executable_base_name(path: &str) -> Option<String> {
 }
 
 #[cfg(windows)]
-unsafe fn get_windows_process_image_path(process_id: u32) -> Option<String> {
-    use windows::core::PWSTR;
-    use windows::Win32::Foundation::CloseHandle;
-    use windows::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
-        PROCESS_QUERY_LIMITED_INFORMATION,
-    };
-
-    let process_handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
-
-    let process_path = (|| {
-        let mut path_buffer = [0u16; 1024];
-        let mut path_length = path_buffer.len() as u32;
-        QueryFullProcessImageNameW(
-            process_handle,
-            PROCESS_NAME_WIN32,
-            PWSTR(path_buffer.as_mut_ptr()),
-            &mut path_length,
-        )
-        .ok()?;
-
-        normalize_optional_string(String::from_utf16_lossy(
-            &path_buffer[..path_length as usize],
-        ))
-    })();
-
-    let _ = CloseHandle(process_handle);
-    process_path
-}
-
-#[cfg(windows)]
 fn resolve_process_icon_url(process_path: &str) -> Option<String> {
     let trimmed = process_path.trim();
     if trimmed.is_empty() || trimmed.contains("://") {
@@ -195,7 +164,8 @@ fn capture_clipboard_source_context() -> ClipboardSourceContext {
             None
         };
 
-        let process_path = get_windows_process_image_path(process_id);
+        let process_path = vela_file_dialog_common::process_image_path(process_id, 1024)
+            .and_then(normalize_optional_string);
         let process_name = process_path
             .as_ref()
             .and_then(|path| executable_base_name(path));

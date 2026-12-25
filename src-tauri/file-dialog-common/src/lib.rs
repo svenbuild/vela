@@ -44,10 +44,10 @@ pub fn pipe_name(session_id: u32, user_sid: &str) -> String {
 }
 
 #[cfg(windows)]
-pub use current_process::{current_pipe_name, current_user_sid};
+pub use process::{current_pipe_name, current_user_sid, process_image_path};
 
 #[cfg(windows)]
-mod current_process {
+mod process {
     use std::ffi::c_void;
     use std::io;
 
@@ -57,7 +57,8 @@ mod current_process {
     use windows::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
     use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
     use windows::Win32::System::Threading::{
-        GetCurrentProcess, GetCurrentProcessId, OpenProcessToken,
+        GetCurrentProcess, GetCurrentProcessId, OpenProcess, OpenProcessToken,
+        QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     };
 
     /// The pipe of this process's user and session (or the e2e override). The user comes from
@@ -94,6 +95,25 @@ mod current_process {
             let sid = sid_text.to_string();
             LocalFree(Some(HLOCAL(sid_text.0 as *mut c_void)));
             sid.map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+        }
+    }
+
+    /// The program file of a process; `None` as well when it needs `buffer_length` or more
+    /// UTF-16 units.
+    pub fn process_image_path(process_id: u32, buffer_length: usize) -> Option<String> {
+        unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
+            let mut buffer = vec![0u16; buffer_length];
+            let mut length = buffer.len() as u32;
+            let queried = QueryFullProcessImageNameW(
+                process,
+                PROCESS_NAME_WIN32,
+                PWSTR(buffer.as_mut_ptr()),
+                &mut length,
+            );
+            let _ = CloseHandle(process);
+            queried.ok()?;
+            Some(String::from_utf16_lossy(&buffer[..length as usize]))
         }
     }
 }
