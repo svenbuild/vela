@@ -270,7 +270,6 @@ export function useAppUpdater() {
             description: info.installerFileName,
             downloadSize: formatDownloadSize(downloadedBytes, totalBytes),
             progress: getDisplayProgress(),
-            timer: 0,
             actionText: '',
             cleanup: () => {},
           },

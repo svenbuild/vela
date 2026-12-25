@@ -6,13 +6,11 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script lang="ts" setup>
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
-import { CopyIcon, FolderInputIcon, Trash2Icon } from '@lucide/vue';
+import { CopyIcon } from '@lucide/vue';
 import ToastCard from './toast-card.vue';
 import ToastHeader from './toast-header.vue';
 
-export type OperationType = 'copy' | 'move' | 'delete' | '';
-
-export type ToastItem = {
+type ToastItem = {
   data: {
     id: number | string;
     title: string;
@@ -20,10 +18,9 @@ export type ToastItem = {
     description: string;
     downloadSize?: string;
     progress: number;
-    timer: number;
     actionText?: string;
     cleanup: () => void;
-    operationType?: OperationType;
+    operationType?: 'copy';
     itemCount?: number;
   };
 };
@@ -34,21 +31,9 @@ const operationIcon = computed(() => {
   switch (props.data.operationType) {
     case 'copy':
       return CopyIcon;
-    case 'move':
-      return FolderInputIcon;
-    case 'delete':
-      return Trash2Icon;
     default:
       return null;
   }
-});
-
-const operationClass = computed(() => {
-  if (props.data.operationType === 'delete') {
-    return 'vela-ui-toast-progress--delete';
-  }
-
-  return '';
 });
 
 const descriptionText = computed(() => {
@@ -63,7 +48,6 @@ const descriptionText = computed(() => {
 <template>
   <ToastCard
     class="vela-ui-toast-progress"
-    :class="operationClass"
   >
     <ToastHeader
       :title="props.data.title"
@@ -120,9 +104,6 @@ const descriptionText = computed(() => {
 </template>
 
 <style>
-.vela-ui-toast-progress--delete .vela-ui-toast-progress__icon {
-  color: hsl(var(--dangerous));
-}
 
 .vela-ui-toast-progress__toolbar {
   display: flex;
@@ -156,14 +137,11 @@ const descriptionText = computed(() => {
 .vela-ui-toast-progress__bar {
   width: 100%;
   height: 2px;
-  border-radius: var(--rounded-full);
   background-color: hsl(var(--primary) / 10%);
-  font-size: 0.875rem;
 }
 
 .vela-ui-toast-progress__bar-fill {
   height: 2px;
-  border-radius: var(--rounded-full);
   background-color: hsl(var(--primary));
   transition: width 200ms ease-out;
 }

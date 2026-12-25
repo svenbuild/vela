@@ -11,7 +11,7 @@ import {
 } from 'reka-ui';
 import { ChevronRightIcon } from '@lucide/vue';
 
-const props = defineProps<DropdownMenuSubTriggerProps & { inset?: boolean }>();
+const props = defineProps<DropdownMenuSubTriggerProps>();
 
 const forwardedProps = useForwardProps(props);
 </script>
@@ -20,7 +20,6 @@ const forwardedProps = useForwardProps(props);
   <DropdownMenuSubTrigger
     v-bind="forwardedProps"
     class="vela-ui-dropdown-menu-sub-trigger"
-    :class="[{ 'vela-ui-dropdown-menu-sub-trigger--inset': inset }]"
   >
     <slot />
     <ChevronRightIcon class="vela-ui-dropdown-menu-sub-trigger__icon" />
@@ -50,10 +49,6 @@ const forwardedProps = useForwardProps(props);
 .vela-ui-dropdown-menu-sub-trigger[data-state="open"] {
   background-color: hsl(var(--secondary));
   color: hsl(var(--popover-foreground) / 80%);
-}
-
-.vela-ui-dropdown-menu-sub-trigger--inset {
-  padding-inline-start: var(--vela-select-indent);
 }
 
 .vela-ui-dropdown-menu-sub-trigger__icon {

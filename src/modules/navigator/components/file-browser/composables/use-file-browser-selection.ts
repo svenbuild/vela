@@ -688,7 +688,6 @@ export function useFileBrowserSelection(
       title: t('notifications.copyingItems'),
       description: '',
       progress: 0,
-      timer: 0,
       actionText: t('cancel'),
       cleanup: () => {},
       operationType: 'copy' as 'copy' | 'move' | 'delete' | '',

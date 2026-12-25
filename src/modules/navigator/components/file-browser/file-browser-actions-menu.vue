@@ -472,7 +472,6 @@ function handleQuickAction({ action, shortcut }: typeof quickActions.value[numbe
       :allow-create="true"
       :full-width="true"
       show-trigger-label
-      trigger-variant="default"
       align="end"
       :side="inlineEndSide"
       :align-offset="-16"

@@ -6,7 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { DropdownMenuItem, type DropdownMenuItemProps, useForwardProps } from 'reka-ui';
 
-const props = defineProps<DropdownMenuItemProps & { inset?: boolean }>();
+const props = defineProps<DropdownMenuItemProps>();
 
 const forwardedProps = useForwardProps(props);
 </script>
@@ -15,7 +15,6 @@ const forwardedProps = useForwardProps(props);
   <DropdownMenuItem
     v-bind="forwardedProps"
     class="vela-ui-dropdown-menu-item"
-    :class="[{ 'vela-ui-dropdown-menu-item--inset': inset }]"
   >
     <slot />
   </DropdownMenuItem>
@@ -35,10 +34,6 @@ const forwardedProps = useForwardProps(props);
   outline: none;
   transition: none;
   user-select: none;
-}
-
-.vela-ui-dropdown-menu-item--inset {
-  padding-inline-start: var(--vela-select-indent);
 }
 
 .vela-ui-dropdown-menu-item:focus {

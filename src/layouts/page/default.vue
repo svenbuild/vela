@@ -11,8 +11,6 @@ import { getScrollViewportFromElement } from '@/utils/scroll-viewport';
 
 defineProps<{
   title?: string;
-  subtitle?: string;
-  maxWidth?: string;
 }>();
 
 const scrollAreaRef = ref<ComponentPublicInstance | null>(null);
@@ -34,26 +32,15 @@ defineExpose({
   >
     <div
       class="page-layout__container"
-      :style="{ maxWidth: maxWidth ?? '1200px' }"
     >
       <div
-        v-if="$slots.prepend || title"
+        v-if="title"
         class="page-layout__top"
       >
-        <slot name="prepend" />
-        <header
-          v-if="title"
-          class="page-layout__header"
-        >
+        <header class="page-layout__header">
           <h1 class="page-layout__title">
             {{ title }}
           </h1>
-          <p
-            v-if="subtitle"
-            class="page-layout__subtitle"
-          >
-            {{ subtitle }}
-          </p>
         </header>
       </div>
       <slot />
@@ -76,7 +63,7 @@ defineExpose({
 .page-layout__container {
   display: flex;
   width: 100%;
-  max-width: 100%;
+  max-width: 1200px;
   box-sizing: border-box;
   flex-direction: column;
   padding: 20px 40px;

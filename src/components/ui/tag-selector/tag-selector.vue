@@ -24,7 +24,6 @@ import {
   Command,
   CommandInput,
   CommandList,
-  CommandSeparator,
 } from '@/components/ui/command';
 import { SortableList } from '@/components/sortable-list';
 import type { ItemTag } from '@/types/user-stats';
@@ -38,7 +37,6 @@ const props = withDefaults(defineProps<{
   tags: ItemTag[];
   selectedTagIds: string[];
   allowCreate?: boolean;
-  triggerVariant?: 'default' | 'compact' | 'icon';
   showTriggerLabel?: boolean;
   fullWidth?: boolean;
   openOnMount?: boolean;
@@ -48,7 +46,6 @@ const props = withDefaults(defineProps<{
   sideOffset?: PopoverContentProps['sideOffset'];
 }>(), {
   allowCreate: true,
-  triggerVariant: 'default',
   showTriggerLabel: false,
   fullWidth: false,
   openOnMount: false,
@@ -184,29 +181,6 @@ function clearSearch() {
   <Popover v-model:open="isOpen">
     <PopoverTrigger as-child>
       <Button
-        v-if="triggerVariant === 'icon'"
-        variant="ghost"
-        size="icon"
-        class="tag-selector__trigger-icon"
-      >
-        <TagIcon :size="16" />
-      </Button>
-      <Button
-        v-else-if="triggerVariant === 'compact'"
-        variant="outline"
-        size="xs"
-        class="tag-selector__trigger tag-selector__trigger--compact"
-      >
-        <TagIcon :size="14" />
-        <span
-          v-if="selectedTags.length > 0"
-          class="tag-selector__count"
-        >
-          {{ selectedTags.length }}
-        </span>
-      </Button>
-      <Button
-        v-else
         variant="outline"
         size="xs"
         class="tag-selector__trigger"
@@ -366,13 +340,6 @@ function clearSearch() {
           >
             {{ t('tags.noTagsFound') }}
           </p>
-          <CommandSeparator v-if="$slots.footer" />
-          <div
-            v-if="$slots.footer"
-            class="tag-selector__footer"
-          >
-            <slot name="footer" />
-          </div>
         </CommandList>
       </Command>
     </PopoverContent>
@@ -395,12 +362,6 @@ function clearSearch() {
   color: hsl(var(--popover-foreground) / 80%);
 }
 
-.tag-selector__trigger--compact {
-  flex-shrink: 0;
-  padding: 4px 8px;
-  gap: 4px;
-}
-
 .tag-selector__trigger--full-width {
   width: 100%;
   justify-content: flex-start;
@@ -415,24 +376,6 @@ function clearSearch() {
 .tag-selector__label {
   flex-shrink: 0;
   font-weight: 400;
-}
-
-.tag-selector__label:hover {
-  color: hsl(var(--popover-foreground) / 80%);
-}
-
-.tag-selector__count {
-  display: inline-flex;
-  min-width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 4px;
-  border-radius: 4px;
-  background-color: hsl(var(--primary) / 20%);
-  color: hsl(var(--primary));
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .tag-selector__badge {
@@ -558,11 +501,6 @@ function clearSearch() {
   white-space: nowrap;
 }
 
-.tag-selector__sortable :deep(.sortable-list__items) {
-  display: flex;
-  flex-direction: column;
-}
-
 .tag-selector__item {
   position: relative;
 }
@@ -639,7 +577,4 @@ function clearSearch() {
   color: hsl(var(--primary));
 }
 
-.tag-selector__footer {
-  padding: 8px;
-}
 </style>

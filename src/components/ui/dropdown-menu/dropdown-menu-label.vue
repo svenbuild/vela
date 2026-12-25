@@ -6,7 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { DropdownMenuLabel, type DropdownMenuLabelProps, useForwardProps } from 'reka-ui';
 
-const props = defineProps<DropdownMenuLabelProps & { inset?: boolean }>();
+const props = defineProps<DropdownMenuLabelProps>();
 
 const forwardedProps = useForwardProps(props);
 </script>
@@ -15,7 +15,6 @@ const forwardedProps = useForwardProps(props);
   <DropdownMenuLabel
     v-bind="forwardedProps"
     class="vela-ui-dropdown-menu-label"
-    :class="[{ 'vela-ui-dropdown-menu-label--inset': inset }]"
   >
     <slot />
   </DropdownMenuLabel>
@@ -30,7 +29,4 @@ const forwardedProps = useForwardProps(props);
   text-transform: uppercase;
 }
 
-.vela-ui-dropdown-menu-label--inset {
-  padding-inline-start: var(--vela-select-indent);
-}
 </style>

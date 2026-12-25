@@ -104,13 +104,11 @@ withDefaults(defineProps<Props>(), {
 }
 
 .vela-ui-button--outline:hover,
-.vela-ui-button--secondary:hover,
-.vela-ui-button--tertiary:hover {
+.vela-ui-button--secondary:hover {
   background-color: var(--vela-s3);
 }
 
-.vela-ui-button--secondary,
-.vela-ui-button--tertiary {
+.vela-ui-button--secondary {
   background-color: var(--vela-s2);
   color: var(--vela-fg);
 }
@@ -121,15 +119,6 @@ withDefaults(defineProps<Props>(), {
 
 .vela-ui-button--ghost:hover {
   background-color: var(--vela-hover);
-}
-
-.vela-ui-button--link {
-  color: var(--vela-fg);
-  text-underline-offset: 4px;
-}
-
-.vela-ui-button--link:hover {
-  text-decoration: underline;
 }
 
 .vela-ui-button--size-default {
@@ -146,11 +135,6 @@ withDefaults(defineProps<Props>(), {
 .vela-ui-button--size-sm {
   height: var(--vela-control);
   padding: 0 var(--vela-space-5);
-}
-
-.vela-ui-button--size-lg {
-  height: var(--vela-control-lg);
-  padding: 0 var(--vela-space-6);
 }
 
 .vela-ui-button--size-icon {

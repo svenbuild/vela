@@ -149,7 +149,6 @@ onUnmounted(() => {
         :allow-create="allowCreate"
         :full-width="fullWidth"
         :open-on-mount="true"
-        trigger-variant="default"
         :align="align"
         :side="side"
         @toggle-tag="tagId => emit('toggle-tag', tagId)"

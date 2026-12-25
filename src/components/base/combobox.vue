@@ -39,8 +39,6 @@ const props = withDefaults(
     displayKey?: string;
     searchPlaceholder?: string;
     emptyText?: string;
-    selectOnHighlight?: boolean;
-    closeOnSelect?: boolean;
     triggerWidth?: string;
   }>(),
   {
@@ -48,8 +46,6 @@ const props = withDefaults(
     optionGroups: undefined,
     searchPlaceholder: 'Search',
     emptyText: undefined,
-    selectOnHighlight: false,
-    closeOnSelect: true,
     triggerWidth: '200px',
   },
 );
@@ -57,21 +53,11 @@ const props = withDefaults(
 const emit = defineEmits<{
   'update:modelValue': [value: ComboboxOption | null];
   'update:open': [value: boolean];
-  'select': [payload: {
-    ref: HTMLElement;
-    value: AcceptableValue;
-  }];
   'highlight': [payload: {
     ref: HTMLElement;
     value: AcceptableValue;
   } | undefined];
-  'keyboardHighlight': [payload: {
-    ref: HTMLElement;
-    value: AcceptableValue;
-  } | undefined];
 }>();
-
-let lastHighlightInput: 'keyboard' | 'pointer' | null = null;
 
 const displayOptionGroups = computed<ComboboxOptionGroup[]>(() => {
   if (props.optionGroups?.length) {
@@ -118,73 +104,6 @@ function onModelValueUpdate(value: AcceptableValue): void {
   emit('update:modelValue', option);
 }
 
-function onHighlight(payload: {
-  ref: HTMLElement;
-  value: AcceptableValue;
-} | undefined): void {
-  const highlightedByKeyboard = lastHighlightInput === 'keyboard';
-  emit('highlight', payload);
-
-  if (highlightedByKeyboard) {
-    emit('keyboardHighlight', payload);
-    lastHighlightInput = null;
-  }
-
-  if (props.selectOnHighlight && highlightedByKeyboard && payload?.value) {
-    onModelValueUpdate(payload.value);
-  }
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  if (
-    event.key === 'ArrowDown'
-    || event.key === 'ArrowUp'
-    || event.key === 'Home'
-    || event.key === 'End'
-    || event.key === 'PageDown'
-    || event.key === 'PageUp'
-  ) {
-    lastHighlightInput = 'keyboard';
-  }
-}
-
-function onPointerMove(): void {
-  lastHighlightInput = 'pointer';
-}
-
-function onItemMousedown(event: MouseEvent): void {
-  if (!props.closeOnSelect) {
-    event.preventDefault();
-  }
-}
-
-function getItemSelectElement(event: Event): HTMLElement | null {
-  if (event.currentTarget instanceof HTMLElement) {
-    return event.currentTarget;
-  }
-
-  if (event.target instanceof HTMLElement) {
-    return event.target.closest('[role="option"]');
-  }
-
-  return null;
-}
-
-function onItemSelect(event: Event, option: ComboboxOption): void {
-  const itemElement = getItemSelectElement(event);
-
-  if (itemElement) {
-    emit('select', {
-      ref: itemElement,
-      value: option,
-    });
-  }
-
-  if (!props.closeOnSelect) {
-    event.preventDefault();
-    onModelValueUpdate(option);
-  }
-}
 </script>
 
 <template>
@@ -193,8 +112,7 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
     :by="by"
     @update:model-value="onModelValueUpdate"
     @update:open="emit('update:open', $event)"
-    @highlight="onHighlight"
-    @pointermove="onPointerMove"
+    @highlight="emit('highlight', $event)"
   >
     <ComboboxAnchor as-child>
       <ComboboxTrigger as-child>
@@ -202,7 +120,6 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
           variant="outline"
           class="combobox__trigger"
           :style="{ width: triggerWidth }"
-          @keydown.capture="onKeydown"
         >
           <span :style="getOptionStyle(modelValue)">{{ getDisplayValue(modelValue) }}</span>
           <ChevronsUpDownIcon class="combobox__chevron" />
@@ -221,7 +138,6 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
         <ComboboxInput
           class="combobox__input"
           :placeholder="searchPlaceholder"
-          @keydown.capture="onKeydown"
         />
       </div>
 
@@ -244,8 +160,6 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
             :key="getOptionKey(option)"
             :value="option"
             :style="getOptionStyle(option)"
-            @mousedown="onItemMousedown"
-            @select="onItemSelect($event, option)"
           >
             {{ getDisplayValue(option) }}
             <ComboboxItemIndicator>

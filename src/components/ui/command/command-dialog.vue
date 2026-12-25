@@ -18,11 +18,9 @@ type CommandDialogProps = DialogRootProps & {
   commandResetSearchTermOnSelect?: boolean;
   accessibleTitle?: string;
   accessibleDescription?: string;
-  useCommandRoot?: boolean;
 };
 
 const props = withDefaults(defineProps<CommandDialogProps>(), {
-  useCommandRoot: true,
   accessibleTitle: undefined,
   accessibleDescription: undefined,
 });
@@ -35,7 +33,6 @@ const delegatedDialogProps = reactiveOmit(
   'commandResetSearchTermOnSelect',
   'accessibleTitle',
   'accessibleDescription',
-  'useCommandRoot',
 );
 const forwardedWithContentEvents = useForwardPropsEmits(delegatedDialogProps, emits);
 // closeAutoFocus belongs to the content, the rest goes to the dialog root.
@@ -77,18 +74,11 @@ const commandComboboxBindings = computed(() => ({
         {{ resolvedAccessibleDescription }}
       </DialogDescription>
       <Command
-        v-if="useCommandRoot"
         class="vela-ui-command-dialog__command"
         v-bind="commandComboboxBindings"
       >
         <slot />
       </Command>
-      <div
-        v-else
-        class="vela-ui-command-dialog__content"
-      >
-        <slot />
-      </div>
     </DialogContent>
   </Dialog>
 </template>
@@ -112,15 +102,6 @@ const commandComboboxBindings = computed(() => ({
   box-shadow: var(--shadow-lg);
 }
 
-.vela-ui-command-dialog__content {
-  display: flex;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex-direction: column;
-}
-
 .vela-ui-command-dialog:focus-visible {
   outline: none;
 }
@@ -129,37 +110,9 @@ const commandComboboxBindings = computed(() => ({
   display: none;
 }
 
-.vela-ui-command-dialog__command [cmdk-group-heading] {
-  padding-right: 0.5rem;
-  padding-left: 0.5rem;
-  color: hsl(var(--muted-foreground));
-  font-weight: 500;
-}
-
-.vela-ui-command-dialog__command [cmdk-group]:not([hidden]) ~ [cmdk-group] {
-  padding-top: 0;
-}
-
-.vela-ui-command-dialog__command [cmdk-group] {
-  padding-right: 0.5rem;
-  padding-left: 0.5rem;
-}
-
 .vela-ui-command-dialog__command [cmdk-input-wrapper] svg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.vela-ui-command-dialog__command [cmdk-input] {
-  height: 3rem;
-}
-
-.vela-ui-command-dialog__command [cmdk-item] {
-  padding: 0.75rem 0.5rem;
-}
-
-.vela-ui-command-dialog__command [cmdk-item] svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
 </style>

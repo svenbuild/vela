@@ -3,4 +3,3 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 export { default as DotLoader } from './dot-loader.vue';
-export type { DotLoaderVariant } from './dot-loader.vue';
