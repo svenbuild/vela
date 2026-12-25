@@ -11,6 +11,7 @@ use zip::ZipArchive;
 
 use crate::utils::normalize_path;
 
+use super::block_io::BlockReader;
 use super::format::ArchiveFormat;
 
 #[derive(Clone, Serialize)]
@@ -168,8 +169,8 @@ pub fn check_archive_path(archive_path: &str) -> Result<ArchiveCheckResult, Stri
 fn check_zip_archive(path: &Path) -> Result<ArchiveCheckResult, String> {
     let file =
         fs::File::open(path).map_err(|error| format!("Failed to open archive: {}", error))?;
-    let mut archive =
-        ZipArchive::new(file).map_err(|error| format!("Failed to read archive: {}", error))?;
+    let mut archive = ZipArchive::new(BlockReader::new(file))
+        .map_err(|error| format!("Failed to read archive: {}", error))?;
 
     let mut encrypted = false;
     let mut encoding_undetermined = false;

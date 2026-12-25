@@ -10,6 +10,7 @@ use zip::ZipArchive;
 
 use crate::file_operations::ConflictItem;
 
+use super::block_io::BlockReader;
 use super::encoding::decode_zip_entry_path_str;
 use super::extract_output::{
     find_output_conflicts, finish_plan, safe_entry_path, ConflictResolutions, EntryWriter,
@@ -238,10 +239,11 @@ pub struct ExtractOptions<'a> {
     pub sink: Option<&'a ProgressSink>,
 }
 
-pub(super) fn open_archive(zip_path: &Path) -> Result<ZipArchive<fs::File>, String> {
+pub(super) fn open_archive(zip_path: &Path) -> Result<ZipArchive<BlockReader>, String> {
     let file =
         fs::File::open(zip_path).map_err(|error| format!("Failed to open zip file: {}", error))?;
-    ZipArchive::new(file).map_err(|error| format!("Failed to read zip archive: {}", error))
+    ZipArchive::new(BlockReader::new(file))
+        .map_err(|error| format!("Failed to read zip archive: {}", error))
 }
 
 fn plan_zip_entries<R: Read + Seek>(
