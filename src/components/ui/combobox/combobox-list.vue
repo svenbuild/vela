@@ -18,6 +18,7 @@ import {
 } from 'reka-ui';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import ScrollBar from '@/components/ui/scroll-area/scroll-bar.vue';
+import '../slide-keyframes.css';
 
 const props = withDefaults(
   defineProps<ComboboxContentProps & { preventCloseFocusReturn?: boolean }>(),
@@ -141,18 +142,6 @@ watch(
   animation: vela-ui-slide-to-left 150ms ease-in;
 }
 
-@keyframes vela-ui-slide-from-top {
-  from {
-    filter: blur(4px);
-    transform: translateY(-1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateY(0) scaleY(1);
-  }
-}
-
 @keyframes vela-ui-slide-to-top {
   from {
     filter: blur(0);
@@ -162,18 +151,6 @@ watch(
   to {
     filter: blur(4px);
     transform: translateY(-1rem) scaleY(0.98);
-  }
-}
-
-@keyframes vela-ui-slide-from-bottom {
-  from {
-    filter: blur(4px);
-    transform: translateY(1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateY(0) scaleY(1);
   }
 }
 
@@ -189,18 +166,6 @@ watch(
   }
 }
 
-@keyframes vela-ui-slide-from-left {
-  from {
-    filter: blur(4px);
-    transform: translateX(-1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateX(0) scaleY(1);
-  }
-}
-
 @keyframes vela-ui-slide-to-left {
   from {
     filter: blur(0);
@@ -210,18 +175,6 @@ watch(
   to {
     filter: blur(4px);
     transform: translateX(-1rem) scaleY(0.98);
-  }
-}
-
-@keyframes vela-ui-slide-from-right {
-  from {
-    filter: blur(4px);
-    transform: translateX(1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateX(0) scaleY(1);
   }
 }
 

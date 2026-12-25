@@ -16,6 +16,7 @@ import {
 } from 'reka-ui';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { SelectScrollDownButton, SelectScrollUpButton } from '.';
+import '../slide-keyframes.css';
 
 defineOptions({
   inheritAttrs: false,
@@ -94,54 +95,6 @@ function handleCloseAutoFocus(event: Event) {
 
 .vela-ui-select-content[data-state="open"][data-side="right"] {
   animation: vela-ui-slide-from-left var(--vela-dur) var(--vela-ease);
-}
-
-@keyframes vela-ui-slide-from-top {
-  from {
-    filter: blur(4px);
-    transform: translateY(-1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateY(0) scaleY(1);
-  }
-}
-
-@keyframes vela-ui-slide-from-bottom {
-  from {
-    filter: blur(4px);
-    transform: translateY(1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateY(0) scaleY(1);
-  }
-}
-
-@keyframes vela-ui-slide-from-left {
-  from {
-    filter: blur(4px);
-    transform: translateX(-1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateX(0) scaleY(1);
-  }
-}
-
-@keyframes vela-ui-slide-from-right {
-  from {
-    filter: blur(4px);
-    transform: translateX(1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateX(0) scaleY(1);
-  }
 }
 
 .vela-ui-select-content__viewport {

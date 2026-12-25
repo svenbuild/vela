@@ -13,6 +13,7 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import '../slide-keyframes.css';
 
 defineOptions({
   inheritAttrs: false,
@@ -100,46 +101,6 @@ function handleCloseAutoFocus(event: Event) {
   to {
     opacity: 0;
     transform: scaleY(0.98);
-  }
-}
-
-@keyframes vela-ui-slide-from-top {
-  from {
-    transform: translateY(-1rem) scaleY(0.98);
-  }
-
-  to {
-    transform: translateY(0) scaleY(1);
-  }
-}
-
-@keyframes vela-ui-slide-from-bottom {
-  from {
-    transform: translateY(1rem) scaleY(0.98);
-  }
-
-  to {
-    transform: translateY(0) scaleY(1);
-  }
-}
-
-@keyframes vela-ui-slide-from-left {
-  from {
-    transform: translateX(-1rem) scaleY(0.98);
-  }
-
-  to {
-    transform: translateX(0) scaleY(1);
-  }
-}
-
-@keyframes vela-ui-slide-from-right {
-  from {
-    transform: translateX(1rem) scaleY(0.98);
-  }
-
-  to {
-    transform: translateX(0) scaleY(1);
   }
 }
 </style>
