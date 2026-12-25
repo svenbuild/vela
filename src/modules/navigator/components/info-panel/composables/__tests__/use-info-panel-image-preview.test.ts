@@ -30,11 +30,11 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }));
 
-vi.mock('@tauri-apps/plugin-store', () => import('@/test-support/tauri-mocks'));
-vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-mocks'));
-vi.mock('@tauri-apps/api/webview', () => import('@/test-support/tauri-mocks'));
-vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
-vi.mock('@/stores/storage/user-paths', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/plugin-store', async () => (await import('@/test-support/tauri-mocks')).storeModule);
+vi.mock('@tauri-apps/api/event', async () => (await import('@/test-support/tauri-mocks')).eventModule);
+vi.mock('@tauri-apps/api/webview', async () => (await import('@/test-support/tauri-mocks')).webviewModule);
+vi.mock('@tauri-apps/api/path', async () => (await import('@/test-support/tauri-mocks')).pathModule);
+vi.mock('@/stores/storage/user-paths', async () => (await import('@/test-support/tauri-mocks')).userPathsModule);
 
 vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumbnails', () => ({
   useImageThumbnails: () => ({

@@ -5,12 +5,13 @@
 import { vi } from 'vitest';
 
 /**
- * Stand-ins for modules that the stores and the clipboard need but that a test does not look at.
- * A test mocks such a module with this file: `vi.mock('<module>', () => import('@/test-support/tauri-mocks'))`.
+ * Stand-ins for modules that the stores and the clipboard need but that a test does not look at, one object
+ * per module, so an import from the wrong module still fails:
+ * `vi.mock('@tauri-apps/api/event', async () => (await import('@/test-support/tauri-mocks')).eventModule)`.
  */
 
 // @tauri-apps/plugin-store
-export class LazyStore {
+class LazyStore {
   async save(): Promise<void> {}
 
   async set(): Promise<void> {}
@@ -20,28 +21,30 @@ export class LazyStore {
   }
 }
 
-// @tauri-apps/api/event
-export const emit = vi.fn();
-export const listen = vi.fn(async () => vi.fn());
+export const storeModule = { LazyStore };
 
-// @tauri-apps/api/webview
-export function getCurrentWebview() {
-  return { setZoom: vi.fn() };
-}
+export const eventModule = {
+  emit: vi.fn(),
+  listen: vi.fn(async () => vi.fn()),
+};
 
-// @tauri-apps/api/window
-export function getCurrentWindow() {
-  return { onFocusChanged: vi.fn(async () => () => {}) };
-}
+export const webviewModule = {
+  getCurrentWebview: () => ({ setZoom: vi.fn() }),
+};
 
-// @tauri-apps/api/path
-export const appDataDir = vi.fn();
-export const resolveResource = vi.fn(async () => 'icon.png');
+export const windowModule = {
+  getCurrentWindow: () => ({ onFocusChanged: vi.fn(async () => () => {}) }),
+};
 
-// @crabnebula/tauri-plugin-drag
-export const startDrag = vi.fn();
+export const pathModule = {
+  appDataDir: vi.fn(),
+  resolveResource: vi.fn(async () => 'icon.png'),
+};
 
-// @/stores/storage/user-paths
-export function useUserPathsStore() {
-  return { customPaths: { appUserDataSettingsPath: '/tmp/user-data/user-settings.json' } };
-}
+export const dragModule = { startDrag: vi.fn() };
+
+export const userPathsModule = {
+  useUserPathsStore: () => ({
+    customPaths: { appUserDataSettingsPath: '/tmp/user-data/user-settings.json' },
+  }),
+};

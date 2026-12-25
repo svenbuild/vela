@@ -48,9 +48,9 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
-vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
-vi.mock('@tauri-apps/api/window', () => import('@/test-support/tauri-mocks'));
-vi.mock('@crabnebula/tauri-plugin-drag', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/path', async () => (await import('@/test-support/tauri-mocks')).pathModule);
+vi.mock('@tauri-apps/api/window', async () => (await import('@/test-support/tauri-mocks')).windowModule);
+vi.mock('@crabnebula/tauri-plugin-drag', async () => (await import('@/test-support/tauri-mocks')).dragModule);
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({

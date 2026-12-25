@@ -56,10 +56,12 @@ function commandCount(command: string) {
   return invokeMock.mock.calls.filter(([name]) => name === command).length;
 }
 
-const DRIVE_LISTS = {
-  mounted: [{ path: '/' }],
-  unmounted: [],
-};
+function createDriveLists() {
+  return {
+    mounted: [{ path: '/' }],
+    unmounted: [],
+  };
+}
 
 async function createDrivesUser() {
   const { useDrives } = await import('../use-drives');
@@ -88,7 +90,7 @@ describe('useDrives', () => {
     hasDriveEvents = true;
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_drive_lists') {
-        return DRIVE_LISTS;
+        return createDriveLists();
       }
 
       if (command === 'watch_drives') {
@@ -168,7 +170,7 @@ describe('useDrives', () => {
         await new Promise<void>((resolve) => {
           finishScan = resolve;
         });
-        return DRIVE_LISTS;
+        return createDriveLists();
       }
 
       return undefined;
@@ -191,7 +193,7 @@ describe('useDrives', () => {
     let finishWatch: ((available: boolean) => void) | undefined;
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_drive_lists') {
-        return DRIVE_LISTS;
+        return createDriveLists();
       }
 
       if (command === 'watch_drives') {

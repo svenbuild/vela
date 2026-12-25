@@ -23,7 +23,7 @@ import {
 } from '../use-info-panel-preview-gate';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
-vi.mock('@tauri-apps/plugin-store', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/plugin-store', async () => (await import('@/test-support/tauri-mocks')).storeModule);
 
 const invokeMock = vi.hoisted(() => vi.fn());
 
@@ -32,10 +32,10 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
-vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-mocks'));
-vi.mock('@tauri-apps/api/webview', () => import('@/test-support/tauri-mocks'));
-vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
-vi.mock('@/stores/storage/user-paths', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/event', async () => (await import('@/test-support/tauri-mocks')).eventModule);
+vi.mock('@tauri-apps/api/webview', async () => (await import('@/test-support/tauri-mocks')).webviewModule);
+vi.mock('@tauri-apps/api/path', async () => (await import('@/test-support/tauri-mocks')).pathModule);
+vi.mock('@/stores/storage/user-paths', async () => (await import('@/test-support/tauri-mocks')).userPathsModule);
 
 const MEGABYTE = 1024 * 1024;
 
