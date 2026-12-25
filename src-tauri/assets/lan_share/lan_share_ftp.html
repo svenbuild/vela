@@ -817,11 +817,17 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
         if (!response.ok) throw new Error("Upload failed");
         const result = await response.json();
-        uploadProgress.textContent = result.uploaded + " file(s) uploaded";
+        // The files go in order, so the ones after the last answered file never arrived.
+        const failed = result.failed.concat(
+          Array.from(files).slice(result.uploaded + result.failed.length).map((file) => file.name)
+        );
+        uploadProgress.textContent = result.uploaded + " file(s) uploaded"
+          + (failed.length ? ". Not uploaded: " + failed.join(", ") : "");
         uploadInput.value = "";
         uploadFileList.innerHTML = "";
         uploadActions.style.display = "none";
-        setActiveTab("shared");
+        // With a missing file the message stays in view.
+        if (!failed.length) setActiveTab("shared");
         fetchListing(currentPath);
       } catch (error) {
         uploadProgress.textContent = "Upload failed: " + error.message;

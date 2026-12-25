@@ -293,6 +293,7 @@ async fn ftp_upload_handler(
     }
 
     let mut uploaded_count: u32 = 0;
+    let mut failed: Vec<String> = Vec::new();
 
     loop {
         let field = tokio::select! {
@@ -307,23 +308,27 @@ async fn ftp_upload_handler(
             None => continue,
         };
 
-        let Some(safe_name) = safe_upload_name(&raw_name) else {
+        let target = safe_upload_name(&raw_name)
+            .map(|safe_name| target_dir.join(safe_name))
+            .filter(|target| target.parent() == Some(target_dir.as_path()));
+        let Some(target) = target else {
+            failed.push(raw_name);
             continue;
         };
-        let target = target_dir.join(safe_name);
-        if target.parent() != Some(target_dir.as_path()) {
-            continue;
-        }
 
         match save_upload_stream(&target, field, &upload_stop).await {
             Ok(_) => uploaded_count += 1,
             Err(_) if upload_stop.is_cancelled() => return turned_off(),
-            Err(_) => {}
+            Err(error) => {
+                log::warn!("Failed to save an uploaded file: {error}");
+                failed.push(raw_name);
+            }
         }
     }
 
     let response_body = serde_json::json!({
         "uploaded": uploaded_count,
+        "failed": failed,
     });
 
     (StatusCode::OK, axum::Json(response_body)).into_response()
@@ -695,6 +700,44 @@ mod tests {
         state.options.write().unwrap().allow_upload = true;
         assert_eq!(send(&router, upload()).await.status(), StatusCode::OK);
         assert_eq!(folder_names(temp.path()), ["a.txt"]);
+    }
+
+    #[tokio::test]
+    async fn upload_names_the_files_it_could_not_save() {
+        let temp = tempfile::tempdir().unwrap();
+        let state = ShareState {
+            render_html: false,
+            ..web_state(temp.path())
+        };
+        state.options.write().unwrap().allow_upload = true;
+        let router = build_ftp_router(state);
+        let file = |name: &str| {
+            format!("--x\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{name}\"\r\n\r\nhi\r\n")
+        };
+        // Too long for every file system, so writing it fails.
+        let too_long = "n".repeat(300);
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/upload")
+            .header(header::CONTENT_TYPE, "multipart/form-data; boundary=x")
+            .body(axum::body::Body::from(format!(
+                "{}{}{}{}--x--\r\n",
+                file("a.txt"),
+                file("b:c.txt"),
+                file(&too_long),
+                file("d.txt")
+            )))
+            .unwrap();
+
+        let (status, answer) = body(send(&router, request).await).await;
+
+        assert_eq!(status, StatusCode::OK);
+        let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
+        assert_eq!(
+            answer,
+            serde_json::json!({ "uploaded": 2, "failed": ["b:c.txt", too_long] })
+        );
+        assert_eq!(folder_names(temp.path()), ["a.txt", "d.txt"]);
     }
 
     async fn body(response: Response) -> (StatusCode, String) {
