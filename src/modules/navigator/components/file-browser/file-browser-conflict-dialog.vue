@@ -128,14 +128,7 @@ watch(
   () => [props.conflicts, props.operationType] as const,
   () => {
     skipIdenticalFiles.value = false;
-    const next: Record<string, ConflictResolution> = {};
-    const fallback = defaultRowResolution.value;
-
-    for (const conflict of props.conflicts) {
-      next[conflict.destination_path] = fallback;
-    }
-
-    rowResolutions.value = next;
+    rowResolutions.value = {};
   },
   {
     immediate: true,

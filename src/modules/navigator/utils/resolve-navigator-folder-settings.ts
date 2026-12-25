@@ -51,10 +51,6 @@ function resolveSortColumn(
   value: unknown,
   fallback: ListSortColumn | null,
 ): ListSortColumn | null {
-  if (value === undefined) {
-    return fallback;
-  }
-
   if (value === null) {
     return null;
   }

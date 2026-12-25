@@ -83,13 +83,11 @@ let savedConfirmationTimer = 0;
 
 function clearSavedConfirmationTimer() {
   window.clearTimeout(savedConfirmationTimer);
-  savedConfirmationTimer = 0;
 }
 
 function scheduleOverrideNoticeDismiss() {
   clearSavedConfirmationTimer();
   savedConfirmationTimer = window.setTimeout(() => {
-    savedConfirmationTimer = 0;
     defaultSaved.value = false;
   }, SAVED_CONFIRMATION_MS);
 }

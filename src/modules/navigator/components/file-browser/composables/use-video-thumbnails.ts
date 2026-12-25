@@ -201,7 +201,6 @@ export function useVideoThumbnails() {
         cachedThumbnail = await getCachedVideoThumbnailPath(request);
       }
       catch {
-        cachedThumbnail = undefined;
       }
 
       if (cachedThumbnail) {
@@ -241,7 +240,6 @@ export function useVideoThumbnails() {
         thumbnailSrc = await cacheVideoThumbnail(request, thumbnailDataUrl);
       }
       catch {
-        thumbnailSrc = thumbnailDataUrl;
       }
 
       if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {

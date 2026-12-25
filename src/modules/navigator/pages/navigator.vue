@@ -1257,8 +1257,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleDetails);
 
   for (const viewMode of NAVIGATOR_VIEW_MODES) {
-    shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode), {
-    });
+    shortcutsStore.registerHandler(getViewModeShortcutId(viewMode), () => setCurrentFolderViewMode(viewMode));
   }
 }
 

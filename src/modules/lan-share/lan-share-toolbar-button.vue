@@ -127,7 +127,6 @@ const selectedItemCount = computed(() => selectedDirEntries.value.length);
               :icon-size="40"
               :title="t('lanShare.idleEmptyTitle')"
               :description="t('lanShare.idleHint')"
-              :bordered="true"
             >
               <template #footer>
                 <div class="lan-share-toolbar__idle-actions">

@@ -127,7 +127,6 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     session.value = nextSession;
     isAnswered.value = false;
     selectedEntries.value = [];
-    overwriteTarget.value = null;
     controlValues.clear();
 
     if (!nextSession) {
