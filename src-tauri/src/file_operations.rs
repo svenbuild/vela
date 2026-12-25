@@ -4876,7 +4876,9 @@ pub(crate) mod tests {
         write_file(&dest, b"old");
 
         assert!(move_entry(&source, &dest, &mut Vec::new()).is_err());
-        assert!(copy_for_move(&source, &dest, &mut CopiedForMove::default()).is_err());
+        let mut copied = CopiedForMove::default();
+        assert!(copy_for_move(&source, &dest, &mut copied).is_err());
+        assert!(!copied.created);
         assert_eq!(read_file(&dest), b"old");
         assert_eq!(read_file(&source), b"new");
     }
@@ -5344,20 +5346,6 @@ pub(crate) mod tests {
         assert_ne!(path_fingerprint(&folder).as_ref(), Some(&before));
         fs::remove_file(&child).unwrap();
         assert_eq!(path_fingerprint(&folder), Some(before));
-    }
-
-    #[test]
-    fn a_failed_move_copy_keeps_a_file_it_did_not_create() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("a.txt");
-        let dest = temp.path().join("b.txt");
-        write_file(&source, b"mine");
-        write_file(&dest, b"theirs");
-
-        let mut copied = CopiedForMove::default();
-        assert!(copy_for_move(&source, &dest, &mut copied).is_err());
-        assert!(!copied.created);
-        assert_eq!(read_file(&dest), b"theirs");
     }
 
     #[test]
