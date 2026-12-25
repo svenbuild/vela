@@ -7,11 +7,12 @@
 //! leaves the original untouched. Zip entries that stay are copied without compressing
 //! them again; tar and 7z data is written again.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::file_operations::{copy_stamp, CopyStamp, WrittenDrives};
 use crate::smb_share::{self, HashedWriter, Original};
 use crate::utils::{current_metadata, normalize_path, unique_path_where};
 
@@ -88,6 +89,7 @@ pub(super) enum Edit {
     MoveOut {
         paths: Vec<PathBuf>,
         version: PlanKey,
+        extracted: Extracted,
     },
     Rename {
         from: PathBuf,
@@ -100,6 +102,44 @@ pub(super) enum Edit {
     },
 }
 
+/// The files that were unpacked, and their drive.
+#[derive(Default)]
+pub(super) struct Extracted {
+    files: HashMap<PathBuf, CopyStamp>,
+    drives: WrittenDrives,
+}
+
+impl Extracted {
+    /// Waits until the drive has the files, then checks that they are still as they were written.
+    /// The archive may lose them only after that.
+    fn check(&self) -> Result<(), String> {
+        let kept = |path: &Path, reason: &dyn std::fmt::Display| {
+            format!(
+                "{}: {reason}. Nothing was removed from the archive",
+                path.display()
+            )
+        };
+        let Some(first) = self.files.keys().next() else {
+            return Ok(());
+        };
+        let paths: Vec<PathBuf> = self.files.keys().cloned().collect();
+        let unconfirmed = self
+            .drives
+            .sync(&paths)
+            .map_err(|error| kept(first, &error))?;
+        if let Some((path, error)) = unconfirmed.iter().next() {
+            return Err(kept(path, error));
+        }
+        for (path, stamp) in &self.files {
+            let found = copy_stamp(path).map_err(|error| kept(path, &error))?;
+            if found != *stamp {
+                return Err(kept(path, &"it changed after it was unpacked"));
+            }
+        }
+        Ok(())
+    }
+}
+
 fn is_within(path: &Path, folder: &Path) -> bool {
     path_key(path).starts_with(path_key(folder))
 }
@@ -107,6 +147,13 @@ fn is_within(path: &Path, folder: &Path) -> bool {
 impl Edit {
     /// Where an entry goes; `None` when it is removed. `exact` says whether an extraction
     /// reproduces the entry as it is (files and folders, not links or special files).
+    fn check_extracted(&self) -> Result<(), String> {
+        match self {
+            Edit::MoveOut { extracted, .. } => extracted.check(),
+            _ => Ok(()),
+        }
+    }
+
     fn new_path(&self, path: &Path, exact: bool) -> Result<Option<PathBuf>, String> {
         Ok(match self {
             Edit::Delete(removed) | Edit::MoveOut { paths: removed, .. } => {
@@ -330,6 +377,7 @@ pub(super) fn rewrite(
     let added_names = named.into_iter().map(|(_, name)| name).collect();
     if let Some(original) = original {
         let (uploaded, size) = upload(temp.path(), new_temp_file(parent)?, &metadata, sink)?;
+        edit.check_extracted()?;
         let _turn = smb_share::one_at_a_time();
         sink.check_cancelled()?;
         if !original.is_at(&archive).unwrap_or(false) {
@@ -341,6 +389,7 @@ pub(super) fn rewrite(
         return Ok(added_names);
     }
 
+    edit.check_extracted()?;
     if current_metadata(&archive).is_err() || PlanKey::of(&archive) != before {
         return Err(ARCHIVE_CHANGED.to_string());
     }
@@ -434,6 +483,13 @@ pub fn move_out(
     Ok(normalize_path(&destination.to_string_lossy()))
 }
 
+#[cfg(test)]
+thread_local! {
+    /// What another program does with an unpacked file before the archive is changed.
+    static AFTER_UNPACKING: std::cell::RefCell<Option<(&'static str, PathBuf)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
 fn move_folder_out(
     paths: &[String],
     destination: &Path,
@@ -443,11 +499,31 @@ fn move_folder_out(
 ) -> Result<(), String> {
     let (location, selection) = locate_selection(paths)?;
     let version = version_of(&location.file)?;
-    extract_entries(paths, destination, conflict_resolutions, sink)?;
+    let mut extracted = Extracted::default();
+    if remove {
+        // The destination itself may not be there yet.
+        let folder = destination.ancestors().find(|folder| folder.is_dir());
+        extracted
+            .drives
+            .add(folder.unwrap_or(destination))
+            .map_err(|error| format!("{}: {}", destination.display(), error))?;
+        sink.note_written_files();
+    }
+    let unpacked = extract_entries(paths, destination, conflict_resolutions, sink);
+    extracted.files = sink.take_written_files();
+    unpacked?;
+    #[cfg(test)]
+    match AFTER_UNPACKING.take() {
+        // The same size, as after an edit that only the time tells.
+        Some(("edited", path)) => fs::write(path, "x").unwrap(),
+        Some(("removed", path)) => fs::remove_file(path).unwrap(),
+        _ => {}
+    }
     if remove {
         let edit = Edit::MoveOut {
             paths: selection.items,
             version,
+            extracted,
         };
         rewrite(&location, &edit, sink)?;
     }
@@ -943,6 +1019,7 @@ mod tests {
             let edit = Edit::MoveOut {
                 paths: vec![PathBuf::from("docs")],
                 version: version(),
+                extracted: Extracted::default(),
             };
             let error = rewrite(&located(&archive, ""), &edit, &sink()).unwrap_err();
             assert_eq!(error, ARCHIVE_ERROR_MOVE_INEXACT, "{}", archive.display());
@@ -951,6 +1028,7 @@ mod tests {
             let edit = Edit::MoveOut {
                 paths: vec![PathBuf::from("docs/a.txt")],
                 version: version(),
+                extracted: Extracted::default(),
             };
             rewrite(&located(&archive, ""), &edit, &sink()).unwrap();
             assert!(index_of(&archive)
@@ -1048,6 +1126,35 @@ mod tests {
         assert_eq!(contents(&archive).len(), 4);
     }
 
+    /// What can happen between the unpacking and the change of the archive.
+    #[test]
+    fn an_archive_keeps_entries_whose_unpacked_files_changed_or_are_gone() {
+        for change in ["edited", "removed", "none"] {
+            let temp = tempfile::tempdir().unwrap();
+            let archive = temp.path().join("a.zip");
+            super::super::browse::tests::write_zip(&archive, &[("a.txt", b"a"), ("b.txt", b"b")]);
+            let dest = temp.path().join("dest");
+            fs::create_dir(&dest).unwrap();
+            AFTER_UNPACKING.set(Some((change, dest.join("a.txt"))));
+            let path = format!("{}/a.txt", normalize_path(&archive.to_string_lossy()));
+
+            let result = move_out(&[path], &dest, None, true, &sink());
+
+            let names: Vec<_> = contents(&archive)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+            if change == "none" {
+                result.unwrap();
+                assert_eq!(names, ["b.txt"]);
+            } else {
+                let error = result.unwrap_err();
+                assert!(error.contains("Nothing was removed"), "{error}");
+                assert_eq!(names, ["a.txt", "b.txt"], "{change}");
+            }
+        }
+    }
+
     #[test]
     fn moving_out_stops_when_the_archive_changed_after_the_extraction() {
         let temp = tempfile::tempdir().unwrap();
@@ -1060,6 +1167,7 @@ mod tests {
         let edit = Edit::MoveOut {
             paths: vec![PathBuf::from("a.txt")],
             version: extracted_version,
+            extracted: Extracted::default(),
         };
         let error = rewrite(&located(&archive, ""), &edit, &sink()).unwrap_err();
         assert_eq!(error, ARCHIVE_CHANGED);

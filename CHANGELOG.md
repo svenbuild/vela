@@ -25,6 +25,10 @@ the heading format `## [version] - date`.
   right after the move. A large move now ends when the drive is really done.
 - Replacing a file: if the old file is edited while the new one is copied, it is
   kept.
+- Moving files out of an archive: the archive is only changed when the unpacked
+  files are on the drive and nobody changed or removed them meanwhile.
+- SMB shares of the Linux desktop: when saving a new text file fails, a file that
+  somebody else made with this name meanwhile is kept.
 
 ## [1.2.3] - 2026-12-25
 

@@ -1300,7 +1300,7 @@ fn source_stamp(path: &Path) -> std::io::Result<SourceStamp> {
 /// Size and time of a copy. No identity: a name change or a full cache gives an item another one
 /// on FAT and on network drives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct CopyStamp {
+pub(crate) struct CopyStamp {
     size: u64,
     modified: SystemTime,
 }
@@ -1320,7 +1320,7 @@ fn has_real_folders(copied: &CopiedForMove, dest: &Path) -> bool {
 }
 
 /// Fails for a folder, as only what is not a folder is copied or replaced in one piece.
-fn copy_stamp(path: &Path) -> std::io::Result<CopyStamp> {
+pub(crate) fn copy_stamp(path: &Path) -> std::io::Result<CopyStamp> {
     current_metadata(path).and_then(copy_stamp_of)
 }
 
@@ -1371,6 +1371,8 @@ struct CopiedFile {
     /// None for a link that arrived as the folder it points to, and for a copy that is not as it was
     /// written. Such a source is never deleted.
     copy: Option<CopyStamp>,
+    /// Why the drive did not confirm the copy.
+    unconfirmed: Option<String>,
 }
 
 /// What a move to another volume copied: the sources go only once the copy is in place, and only
@@ -1492,12 +1494,12 @@ impl Moves {
         self.waiting_since = None;
         let arrived = std::mem::take(&mut self.arrived);
         let on_drive = if arrived.is_empty() {
-            Ok(())
+            Ok(Unconfirmed::new())
         } else {
-            self.drives.sync(&arrived)
+            self.drives.sync(&written_files(&arrived))
         };
         for Arrived {
-            copied,
+            mut copied,
             source,
             dest,
             item,
@@ -1505,7 +1507,14 @@ impl Moves {
         {
             let mut deleted = Vec::new();
             let finished = match &on_drive {
-                Ok(()) => delete_moved_sources(&copied, &source, &dest, &mut deleted),
+                Ok(unconfirmed) => {
+                    if !unconfirmed.is_empty() {
+                        for file in &mut copied.files {
+                            file.unconfirmed = unconfirmed.get(&below(&dest, &file.path)).cloned();
+                        }
+                    }
+                    delete_moved_sources(&copied, &source, &dest, &mut deleted)
+                }
                 Err(error) => Err(format!(
                     "{} was kept, as the drive did not confirm its copy: {error}",
                     source.display()
@@ -1541,10 +1550,22 @@ impl Moves {
     }
 }
 
+/// Files that a drive did not confirm, and why.
+pub(crate) type Unconfirmed = HashMap<PathBuf, String>;
+
+/// The files that must be on the drive before their sources go.
+fn written_files(arrived: &[Arrived]) -> Vec<PathBuf> {
+    let of_item = |item: &Arrived| -> Vec<PathBuf> {
+        let copies = item.copied.files.iter().filter(|file| file.copy.is_some());
+        copies.map(|file| below(&item.dest, &file.path)).collect()
+    };
+    arrived.iter().flat_map(of_item).collect()
+}
+
 /// The drives that a move writes to.
 #[cfg(target_os = "linux")]
 #[derive(Default)]
-struct WrittenDrives {
+pub(crate) struct WrittenDrives {
     /// Device number, and a folder on it that was opened before the first copy: the system then
     /// also tells about write errors from before the wait. None when the folder cannot be opened.
     drives: Vec<(u64, Option<fs::File>)>,
@@ -1554,7 +1575,7 @@ struct WrittenDrives {
 #[cfg(target_os = "linux")]
 impl WrittenDrives {
     /// Call before the first copy into `folder`.
-    fn add(&mut self, folder: &Path) -> std::io::Result<()> {
+    pub(crate) fn add(&mut self, folder: &Path) -> std::io::Result<()> {
         use std::os::unix::fs::MetadataExt;
 
         if self.last_folder.as_deref() == Some(folder) {
@@ -1570,7 +1591,7 @@ impl WrittenDrives {
 
     /// Waits until everything written so far is on the drives. Network folders of the desktop and
     /// SSHFS have nothing to wait for: they send the content before a file is closed.
-    fn sync(&self, arrived: &[Arrived]) -> std::io::Result<()> {
+    pub(crate) fn sync(&self, written: &[PathBuf]) -> std::io::Result<Unconfirmed> {
         use std::os::fd::AsRawFd;
 
         #[cfg(test)]
@@ -1589,40 +1610,33 @@ impl WrittenDrives {
             match folder {
                 Some(folder) => sync(folder)?,
                 None => {
-                    for item in arrived {
-                        sync(&fs::File::open(&item.dest)?)?;
+                    for path in written {
+                        sync(&fs::File::open(path)?)?;
                     }
                 }
             }
         }
-        Ok(())
+        Ok(Unconfirmed::new())
     }
 }
 
 #[cfg(windows)]
 #[derive(Default)]
-struct WrittenDrives;
+pub(crate) struct WrittenDrives;
 
 #[cfg(windows)]
 impl WrittenDrives {
-    fn add(&mut self, _folder: &Path) -> std::io::Result<()> {
+    pub(crate) fn add(&mut self, _folder: &Path) -> std::io::Result<()> {
         Ok(())
     }
 
     /// Windows flushes a whole drive only for administrators, so each file is flushed. A read-only
     /// file cannot be opened for that and is left to the system.
-    fn sync(&self, arrived: &[Arrived]) -> std::io::Result<()> {
+    pub(crate) fn sync(&self, written: &[PathBuf]) -> std::io::Result<Unconfirmed> {
         #[cfg(test)]
         if let Some(error) = SYNC_ERROR.take() {
             return Err(std::io::Error::from_raw_os_error(error));
         }
-        let files: Vec<PathBuf> = arrived
-            .iter()
-            .flat_map(|item| {
-                let copies = item.copied.files.iter().filter(|file| file.copy.is_some());
-                copies.map(|file| below(&item.dest, &file.path))
-            })
-            .collect();
         let flush = |path: &PathBuf| {
             let metadata = fs::symlink_metadata(path)?;
             if !metadata.is_file() || metadata.permissions().readonly() {
@@ -1630,9 +1644,10 @@ impl WrittenDrives {
             }
             retry_transient(|| fs::OpenOptions::new().write(true).open(path)?.sync_all())
         };
-        disk_threads(COPY_THREADS)
+        let error_of = |path: &PathBuf| Some((path.clone(), flush(path).err()?.to_string()));
+        Ok(disk_threads(COPY_THREADS)
             .map_err(std::io::Error::other)?
-            .install(|| files.par_iter().try_for_each(flush))
+            .install(|| written.par_iter().filter_map(error_of).collect()))
     }
 }
 
@@ -1694,6 +1709,7 @@ fn copy_for_move_below(
             path: relative.to_path_buf(),
             source: stamp.clone(),
             copy,
+            unconfirmed: None,
         });
         let now = source_stamp(&source)
             .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
@@ -1788,6 +1804,11 @@ fn delete_moved_source(file: &CopiedFile, source: &Path, copy: &Path) -> Result<
     let Some(made) = file.copy else {
         return Err("the link was copied with its content, so it was kept".to_string());
     };
+    if let Some(error) = &file.unconfirmed {
+        return Err(format!(
+            "the drive did not confirm its copy, so it was kept: {error}"
+        ));
+    }
     let found = stamp_of_copy(copy, &file.source)
         .map_err(|error| format!("its copy cannot be checked, so it was kept: {error}"))?;
     if found != made {
@@ -5868,6 +5889,7 @@ pub(crate) mod tests {
                 path: PathBuf::from("link"),
                 source: source_stamp(&source.join("link")).unwrap(),
                 copy: None,
+                unconfirmed: None,
             }],
             folders: vec![PathBuf::new()],
         };

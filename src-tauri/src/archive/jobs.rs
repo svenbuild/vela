@@ -12,7 +12,9 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::delete_job::throttle_progress;
-use crate::file_operations::{path_resolution_from_entries, ConflictItem, PathResolution};
+use crate::file_operations::{
+    path_resolution_from_entries, ConflictItem, CopyStamp, PathResolution,
+};
 use crate::utils::normalize_path;
 
 use super::compress::create_archive_from_sources_with_sink;
@@ -163,6 +165,8 @@ pub struct ProgressSink {
     cancel: Arc<AtomicBool>,
     tx: UnboundedSender<(u32, String)>,
     notices: Mutex<Vec<String>>,
+    /// The unpacked files as they were written, noted only for a move out of an archive.
+    written: Mutex<Option<HashMap<PathBuf, CopyStamp>>>,
 }
 
 impl ProgressSink {
@@ -179,7 +183,40 @@ impl ProgressSink {
             cancel,
             tx,
             notices: Mutex::new(Vec::new()),
+            written: Mutex::new(None),
         }
+    }
+
+    pub fn note_written_files(&self) {
+        *self
+            .written
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = Some(HashMap::new());
+    }
+
+    /// Call for each unpacked file; `stamp` runs only when the files are noted. An archive can hold
+    /// a path twice, then the later file counts.
+    pub fn file_written(
+        &self,
+        stamp: impl FnOnce() -> Result<(PathBuf, CopyStamp), String>,
+    ) -> Result<(), String> {
+        let mut written = self
+            .written
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if let Some(files) = written.as_mut() {
+            let (path, stamp) = stamp()?;
+            files.insert(path, stamp);
+        }
+        Ok(())
+    }
+
+    pub fn take_written_files(&self) -> HashMap<PathBuf, CopyStamp> {
+        let mut written = self
+            .written
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        written.take().unwrap_or_default()
     }
 
     /// Something the user must know when the job ends, however it ends.
