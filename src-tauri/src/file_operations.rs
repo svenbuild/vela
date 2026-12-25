@@ -947,12 +947,13 @@ fn type_mismatch_conflict(
 struct ListedItem {
     kind: EntryKind,
     is_link: bool,
-    /// Only where a listing is up to date, for a plain file.
+    /// Size and time of a plain file in a network folder of the desktop, where reading them once
+    /// more takes several round trips.
     details: Option<FileDetails>,
 }
 
 impl ListedItem {
-    fn new(metadata: std::io::Result<fs::Metadata>) -> Self {
+    fn new(metadata: std::io::Result<fs::Metadata>, keep_details: bool) -> Self {
         match metadata {
             Err(_) => Self {
                 kind: EntryKind::Missing,
@@ -966,15 +967,13 @@ impl ListedItem {
                     EntryKind::Leaf
                 },
                 is_link: crate::folder_compare_copy::is_link(&metadata),
-                // On Windows a listing can lag behind while a file is written.
-                details: (!cfg!(windows) && metadata.is_file())
-                    .then(|| FileDetails::new(&metadata)),
+                details: (keep_details && metadata.is_file()).then(|| FileDetails::new(&metadata)),
             },
         }
     }
 
     fn read(path: &Path) -> Self {
-        Self::new(fs::symlink_metadata(path))
+        Self::new(fs::symlink_metadata(path), is_on_gvfs(path))
     }
 }
 
@@ -1010,15 +1009,24 @@ fn collect_conflicts(
     }
 }
 
+/// Whether the path is in a network folder that the desktop mounts.
+fn is_on_gvfs(path: &Path) -> bool {
+    #[cfg(target_os = "linux")]
+    return crate::dir_reader::is_linux_gvfs_path(&path.to_string_lossy());
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = path;
+        false
+    }
+}
+
 /// Whether one listing of `folder` takes less time than looking up `items` names in it.
 fn is_listing_faster(folder: &Path, items: usize) -> bool {
     // A network folder of the desktop needs several round trips for each name and brings the
     // details of all items with a listing.
-    #[cfg(target_os = "linux")]
-    if crate::dir_reader::is_linux_gvfs_path(&folder.to_string_lossy()) {
+    if is_on_gvfs(folder) {
         return items > 4;
     }
-    let _ = folder;
     // Windows opens each item for a lookup.
     cfg!(windows) && items > 32
 }
@@ -1033,6 +1041,7 @@ fn collect_merge_conflicts(
         return;
     };
     let entries: Vec<fs::DirEntry> = entries.flatten().collect();
+    let (source_on_gvfs, dest_on_gvfs) = (is_on_gvfs(source), is_on_gvfs(dest));
     // For a few items the listing of a large destination would take longer, so it also ends early.
     let mut dest_items: HashMap<OsString, ListedItem> = HashMap::new();
     if is_listing_faster(dest, entries.len()) {
@@ -1040,7 +1049,9 @@ fn collect_merge_conflicts(
             dest_items = listed
                 .flatten()
                 .take(entries.len() * 8)
-                .map(|entry| (entry.file_name(), ListedItem::new(listed_metadata(&entry))))
+                // An item that cannot be read here may still be found by its path.
+                .filter_map(|entry| Some((entry.file_name(), listed_metadata(&entry).ok()?)))
+                .map(|(name, metadata)| (name, ListedItem::new(Ok(metadata), dest_on_gvfs)))
                 .collect();
         }
     }
@@ -1059,7 +1070,10 @@ fn collect_merge_conflicts(
             .unwrap_or_else(|| ListedItem::read(&child_dest));
         let relative_path = join_relative(relative_prefix, &child_name.to_string_lossy());
         collect_conflicts(
-            (entry.path(), ListedItem::new(listed_metadata(&entry))),
+            (
+                entry.path(),
+                ListedItem::new(listed_metadata(&entry), source_on_gvfs),
+            ),
             (child_dest, listed_dest),
             relative_path,
             in_separate_folders,
