@@ -833,21 +833,13 @@ mod tests {
         writer.add_symlink("docs/link", "a.txt", options).unwrap();
         writer.finish().unwrap();
         let tar_path = temp.path().join("links.tar");
-        let mut builder = tar::Builder::new(fs::File::create(&tar_path).unwrap());
-        let mut file = tar::Header::new_gnu();
-        file.set_mode(0o644);
-        file.set_size(1);
-        builder
-            .append_data(&mut file, "docs/a.txt", &b"a"[..])
-            .unwrap();
-        let mut fifo = tar::Header::new_gnu();
-        fifo.set_entry_type(tar::EntryType::Fifo);
-        fifo.set_mode(0o644);
-        fifo.set_size(0);
-        builder
-            .append_data(&mut fifo, "docs/pipe", std::io::empty())
-            .unwrap();
-        builder.into_inner().unwrap();
+        super::super::format_tests::write_raw_tar(
+            &tar_path,
+            &[
+                ("docs/a.txt", tar::EntryType::Regular, None, b"a"),
+                ("docs/pipe", tar::EntryType::Fifo, None, b""),
+            ],
+        );
 
         let fifo_zip = temp.path().join("fifo.zip");
         let mut writer = zip::ZipWriter::new(fs::File::create(&fifo_zip).unwrap());

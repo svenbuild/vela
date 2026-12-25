@@ -227,9 +227,9 @@ fn append_raw_tar_entry(
 }
 
 /// Name, type, link target and contents of a tar entry.
-type RawTarEntry<'a> = (&'a str, tar::EntryType, Option<&'a str>, &'a [u8]);
+pub(super) type RawTarEntry<'a> = (&'a str, tar::EntryType, Option<&'a str>, &'a [u8]);
 
-fn write_raw_tar(path: &Path, entries: &[RawTarEntry<'_>]) {
+pub(super) fn write_raw_tar(path: &Path, entries: &[RawTarEntry<'_>]) {
     let mut builder = tar::Builder::new(fs::File::create(path).unwrap());
     for (name, entry_type, link_name, contents) in entries {
         append_raw_tar_entry(&mut builder, name, *entry_type, *link_name, contents);

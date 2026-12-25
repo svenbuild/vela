@@ -914,19 +914,13 @@ pub(crate) mod tests {
     fn hard_links_are_copied_out_without_their_target() {
         let temp = tempfile::tempdir().unwrap();
         let archive = temp.path().join("links.tar");
-        let mut builder = tar::Builder::new(fs::File::create(&archive).unwrap());
-        let mut file = tar::Header::new_gnu();
-        file.set_mode(0o644);
-        file.set_size(4);
-        builder
-            .append_data(&mut file, "a/file", &b"data"[..])
-            .unwrap();
-        let mut link = tar::Header::new_gnu();
-        link.set_entry_type(tar::EntryType::Link);
-        link.set_mode(0o644);
-        link.set_size(0);
-        builder.append_link(&mut link, "b/file", "a/file").unwrap();
-        builder.into_inner().unwrap();
+        super::super::format_tests::write_raw_tar(
+            &archive,
+            &[
+                ("a/file", tar::EntryType::Regular, None, b"data"),
+                ("b/file", tar::EntryType::Link, Some("a/file"), b""),
+            ],
+        );
         let dest = temp.path().join("dest");
         fs::create_dir(&dest).unwrap();
 
