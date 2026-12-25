@@ -39,7 +39,6 @@ function request(overrides: Partial<FileDialogRequest> = {}): FileDialogRequest 
     okLabel: '',
     fileNameLabel: '',
     folder: null,
-    defaultFolder: null,
     fileName: '',
     filters: [],
     filterIndex: 1,

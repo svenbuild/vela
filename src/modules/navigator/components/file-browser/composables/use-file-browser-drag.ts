@@ -54,7 +54,6 @@ export function useFileBrowserDrag(options: {
   const operationType = computed(() => dragSession.dragState.value.operationType);
   const cursorX = computed(() => dragSession.dragState.value.cursorX);
   const cursorY = computed(() => dragSession.dragState.value.cursorY);
-  const dropTargetPath = computed(() => dragSession.dragState.value.dropTargetPath);
   const dragState = computed(() => dragSession.dragState.value);
   const isCrossPaneTarget = computed(() => crossPaneDropTargetPaneId.value === paneId);
 
@@ -149,10 +148,8 @@ export function useFileBrowserDrag(options: {
     operationType,
     cursorX,
     cursorY,
-    dropTargetPath,
     dragState,
     isCrossPaneTarget,
     handleDragMouseDown,
-    cancelDrag: dragSession.cancelDrag,
   };
 }

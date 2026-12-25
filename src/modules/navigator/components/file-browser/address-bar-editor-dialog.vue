@@ -352,7 +352,6 @@ const suggestionVirtualList = useVerticalVirtualList({
 const visibleSuggestionVirtualRows = suggestionVirtualList.visibleItems;
 const suggestionVirtualSpacerStyle = suggestionVirtualList.spacerStyle;
 const suggestionVirtualWindowStyle = suggestionVirtualList.windowStyle;
-const suggestionVirtualViewportHeight = suggestionVirtualList.viewportHeight;
 
 const flatNavigableRowCount = computed(() => {
   let count = 0;
@@ -1391,8 +1390,6 @@ defineExpose({
           class="address-bar-editor__scroll-inner"
           :style="suggestionVirtualSpacerStyle"
           :data-virtual-total-rows="suggestionVirtualRows.length"
-          :data-virtual-visible-rows="visibleSuggestionVirtualRows.length"
-          :data-virtual-viewport-height="suggestionVirtualViewportHeight"
         >
           <div
             class="address-bar-editor__virtual-window"

@@ -7,7 +7,6 @@ import {
 } from 'vue';
 import type { ConflictItem, ConflictResolutionPayload } from '@/stores/runtime/clipboard';
 import type { DirEntry } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
 import type { ContextMenuAction, ContextMenuState } from '@/modules/navigator/components/file-browser/types';
 import type { LinkCreationKind } from '@/utils/link-operations';
 import type {
@@ -19,7 +18,6 @@ import type { FileBrowserGridMetrics, FileBrowserScrollAxis } from '../utils/fil
 export interface FileBrowserContext {
   /** The shown tab. What belongs to one tab only is keyed by it. */
   tabId: string | undefined;
-  grouping: ComputedRef<NavigatorGrouping>;
   entries: ComputedRef<DirEntry[]>;
   directoryEntryCount: ComputedRef<number>;
   currentPath: ComputedRef<string>;
@@ -42,13 +40,10 @@ export interface FileBrowserContext {
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
   visibleVirtualRows: ComputedRef<FileBrowserVirtualRow[]>;
   activeGridSectionRow: ComputedRef<FileBrowserGridSectionVirtualRow | null>;
-  virtualTotalSize: ComputedRef<number>;
-  virtualOffsetY: ComputedRef<number>;
   virtualSpacerStyle: ComputedRef<Record<string, string>>;
   virtualWindowStyle: ComputedRef<Record<string, string>>;
   virtualGridMetrics: ComputedRef<FileBrowserGridMetrics>;
   virtualScrollAxis: ComputedRef<FileBrowserScrollAxis>;
-  handleVirtualWheel: (event: WheelEvent) => void;
 
   onEntryMouseDown: (entry: DirEntry, event: MouseEvent) => void;
   onEntryMouseUp: (entry: DirEntry, event: MouseEvent) => void;

@@ -116,8 +116,6 @@ function getSelectionStats(entries: DirEntry[]) {
     selectionType,
     entryTypes: Array.from(entryTypes),
     hasDirectories: entryTypes.has('directory'),
-    hasFiles: entryTypes.has('file'),
-    isMixed: entryTypes.size > 1,
   };
 }
 

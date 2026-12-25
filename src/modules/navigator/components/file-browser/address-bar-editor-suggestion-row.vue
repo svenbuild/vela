@@ -38,8 +38,6 @@ function handleRemoveRecentClick(event: MouseEvent) {
   <div
     class="address-bar-editor-suggestion-row"
     :class="{
-      'address-bar-editor-suggestion-row--dir': suggestion.entry.is_dir,
-      'address-bar-editor-suggestion-row--file': suggestion.entry.is_file,
       'address-bar-editor-suggestion-row--hidden': suggestion.entry.is_hidden,
       'address-bar-editor-suggestion-row--recent-removable':
         recentEntryRemoveLabel && suggestion.historyOpenedAt != null,

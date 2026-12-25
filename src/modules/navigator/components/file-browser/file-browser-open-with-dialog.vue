@@ -50,7 +50,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
-  opened: [];
 }>();
 
 const isOpen = defineModel<boolean>('open', { required: true });
@@ -243,7 +242,6 @@ async function runCommand(command: CustomCommand) {
     }
 
     recordFilesOpened(props.entries.map(entry => entry.path));
-    emit('opened');
     isOpen.value = false;
   }
   catch (invokeError) {

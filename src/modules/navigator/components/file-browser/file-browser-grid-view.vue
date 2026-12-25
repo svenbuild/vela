@@ -94,7 +94,6 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
       class="file-browser-grid-view__spacer"
       :style="ctx.virtualSpacerStyle.value"
       :data-virtual-total-rows="ctx.virtualRows.value.length"
-      :data-virtual-visible-rows="visibleRows.length"
     >
       <template
         v-for="row in visibleRows"
@@ -122,9 +121,6 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
       class="file-browser-grid-view__spacer"
       :style="ctx.virtualSpacerStyle.value"
       :data-virtual-total-rows="ctx.virtualRows.value.length"
-      :data-virtual-visible-rows="visibleRows.length"
-      :data-virtual-total-size="ctx.virtualTotalSize.value"
-      :data-virtual-grid-columns="ctx.virtualGridMetrics.value.columnCount"
     >
       <div
         v-if="ctx.activeGridSectionRow.value"

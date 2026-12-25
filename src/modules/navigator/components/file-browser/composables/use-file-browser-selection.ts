@@ -378,7 +378,6 @@ export function useFileBrowserSelection(
   }
 
   const {
-    mouseDownState,
     handleEntryMouseDown,
     handleEntryMouseUp,
     resetMouseState,
@@ -1303,7 +1302,6 @@ export function useFileBrowserSelection(
     selectedEntries,
     lastSelectedEntry,
     focusedEntry,
-    mouseDownState,
     contextMenu,
     renameState,
     clearSelection,

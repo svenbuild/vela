@@ -54,7 +54,6 @@ export interface FileDialogRequest {
   okLabel: string;
   fileNameLabel: string;
   folder: string | null;
-  defaultFolder: string | null;
   fileName: string;
   filters: FileTypeFilter[];
   filterIndex: number;
