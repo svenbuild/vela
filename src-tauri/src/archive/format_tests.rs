@@ -42,6 +42,10 @@ fn options<'a>(
     }
 }
 
+fn compress(source: &Path, archive: &Path, format: ArchiveFormat) {
+    create_archive_from_sources_with_sink(&[source.to_path_buf()], archive, format, None).unwrap();
+}
+
 fn extract(archive: &Path, dest_dir: &Path) -> Result<(), String> {
     extract_archive_to_directory_with_options(
         archive,
@@ -108,13 +112,7 @@ fn every_format_round_trips_and_is_detected_without_its_name() {
 
     for format in CREATED_FORMATS {
         let archive = temp.path().join(format!("out{}", format.suffix()));
-        create_archive_from_sources_with_sink(
-            std::slice::from_ref(&source),
-            &archive,
-            format,
-            None,
-        )
-        .unwrap();
+        compress(&source, &archive, format);
 
         let renamed = temp.path().join(format!("renamed-{:?}.bin", format));
         fs::rename(&archive, &renamed).unwrap();
@@ -163,13 +161,7 @@ fn named_folder_extraction_strips_the_shared_root_for_every_format() {
 
     for format in CREATED_FORMATS {
         let archive = temp.path().join(format!("out{}", format.suffix()));
-        create_archive_from_sources_with_sink(
-            std::slice::from_ref(&source),
-            &archive,
-            format,
-            None,
-        )
-        .unwrap();
+        compress(&source, &archive, format);
         let dest = temp.path().join(format!("strip-{:?}", format));
         extract_archive_to_directory_with_options(
             &archive,
@@ -376,13 +368,7 @@ fn cancelled_jobs_leave_nothing_behind() {
 
     for format in CREATED_FORMATS {
         let archive = temp.path().join(format!("out{}", format.suffix()));
-        create_archive_from_sources_with_sink(
-            std::slice::from_ref(&source),
-            &archive,
-            format,
-            None,
-        )
-        .unwrap();
+        compress(&source, &archive, format);
 
         cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         let dest = temp.path().join(format!("cancelled-{:?}", format));
@@ -539,13 +525,7 @@ fn plans_stop_on_cancel_and_on_limits() {
     let temp = tempfile::tempdir().unwrap();
     let source = make_source_tree(temp.path());
     let archive = temp.path().join("big.tar.xz");
-    create_archive_from_sources_with_sink(
-        std::slice::from_ref(&source),
-        &archive,
-        ArchiveFormat::TarXz,
-        None,
-    )
-    .unwrap();
+    compress(&source, &archive, ArchiveFormat::TarXz);
     let result = list_extract_conflicts(
         &archive,
         &archive,
@@ -798,13 +778,7 @@ fn progress_never_goes_backward() {
     let temp = tempfile::tempdir().unwrap();
     let source = make_source_tree(temp.path());
     let archive = temp.path().join("out.7z");
-    create_archive_from_sources_with_sink(
-        std::slice::from_ref(&source),
-        &archive,
-        ArchiveFormat::SevenZip,
-        None,
-    )
-    .unwrap();
+    compress(&source, &archive, ArchiveFormat::SevenZip);
 
     let (sink, mut progress) = ProgressSink::for_test_with_progress();
     extract_archive_to_directory_with_options(
