@@ -163,6 +163,5 @@ export function useFileBrowserTypeahead(options: {
   return {
     typeaheadQuery,
     typeaheadMiss,
-    clearTypeahead,
   };
 }

@@ -64,8 +64,7 @@ export function useFileBrowserFilter(options: {
   lastSearch: Ref<string | null>;
   currentPath?: Ref<string>;
   componentRef?: Ref<HTMLElement | null>;
-  isDefaultPane?: boolean;
-  isActivePane?: () => boolean;
+  isActivePane: () => boolean;
   /** The "Filter the list" typeahead setting: typing opens and edits this filter. */
   isTypeToFilter: () => boolean;
   typingPauseMs: () => number;
@@ -139,7 +138,7 @@ export function useFileBrowserFilter(options: {
   }
 
   function isKeyForThisPane(): boolean {
-    return isKeyForFileList(options.componentRef?.value, options.isActivePane?.() ?? (options.isDefaultPane ?? true));
+    return isKeyForFileList(options.componentRef?.value, options.isActivePane());
   }
 
   function shouldApplyKeyToFilterQuery(event: KeyboardEvent): boolean {

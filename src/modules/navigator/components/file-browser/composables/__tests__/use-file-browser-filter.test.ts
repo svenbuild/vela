@@ -43,7 +43,7 @@ function createFilterHarness(
         dismissalLayerStore,
         lastSearch,
         currentPath,
-        isDefaultPane: true,
+        isActivePane: () => true,
         isTypeToFilter: () => isTypeToFilter,
         typingPauseMs: () => 1000,
       });

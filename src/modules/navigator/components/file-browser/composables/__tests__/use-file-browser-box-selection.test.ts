@@ -93,7 +93,6 @@ function createBoxSelectionHarness(): {
         entriesContainerRef,
         viewportWidth: ref(400),
         virtualContentOffset: ref(0),
-        scrollTop: ref(0),
         virtualRows: computed<FileBrowserVirtualRow[]>(() => []),
         increaseFileViewGaps: computed(() => false),
         getSelectedEntries: () => [],

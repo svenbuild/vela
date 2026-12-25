@@ -23,14 +23,11 @@ export function useFileBrowserKeyboardNavigation(options: {
   clearPendingFocusRequest: () => void;
   cancelPendingScrollRestore: () => void;
   scrollToPath: ScrollToFileBrowserPath;
-  getEntryElement?: (path: string) => HTMLElement | null;
   getGridNavigationEntry?: (path: string, direction: FileBrowserGridDirection) => DirEntry | null;
-  goBack: () => void;
   /** Details and List: Left goes up a folder and Right opens the item, instead of moving in the row. */
   arrowsChangeFolder?: () => boolean;
   goUp?: () => void;
   openEntries: (entries: DirEntry[]) => void;
-  entriesContainerRef: Ref<HTMLElement | null>;
 }) {
   function getFocusedEntry(): DirEntry | null {
     if (options.focusedEntry.value) {

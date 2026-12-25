@@ -5,7 +5,7 @@
 import {
   ref, computed, nextTick, toRef, onUnmounted, watch,
 } from 'vue';
-import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
+import type { Ref, ComponentPublicInstance } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useNavigatorStore } from '@/stores/runtime/navigator';
@@ -16,15 +16,14 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { getNavigableParentPath } from '@/utils/virtual-locations';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
 import { useTextDirection } from '@/composables/use-text-direction';
-import type { DirEntry, DirContents } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import { useFileBrowserNavigation } from './use-file-browser-navigation';
 import { useFileBrowserSelection } from './use-file-browser-selection';
 import { useFileBrowserEntries } from './use-file-browser-entries';
 import { useFileBrowserFilter, watchFilterFirstMatch } from './use-file-browser-filter';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
-import { getFolderSearchResultFolder, useFolderSearch, type FolderSearch } from './use-folder-search';
+import { getFolderSearchResultFolder, useFolderSearch } from './use-folder-search';
 import { useFileBrowserTypeahead } from './use-file-browser-typeahead';
 import { useFileBrowserFocus } from './use-file-browser-focus';
 import { useFileBrowserDialogs } from './use-file-browser-dialogs';
@@ -48,24 +47,10 @@ import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
 import { isKeyForFileList } from '../utils/file-browser-key-target';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
-import {
-  getNavigatorSortSettingsForLayout,
-  type NavigatorSortSource,
-} from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
-import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { getNavigatorSortSettingsForLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
 import { getViewModeLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-view-modes';
 import type { NavigatorViewMode } from '@/types/user-settings';
-
-function createNavigatorSortSettingsComputed(
-  getSource: () => NavigatorSortSource,
-  layout: () => 'list' | 'grid' | undefined,
-) {
-  return computed(() => getNavigatorSortSettingsForLayout(getSource(), layout()));
-}
-
-function shouldApplyNavigatorSort(layout: 'list' | 'grid' | undefined) {
-  return layout === 'list' || layout === 'grid';
-}
 
 function getLayoutGetter(options: UseFileBrowserOptions) {
   return () => getViewModeLayout(options.viewMode());
@@ -80,53 +65,10 @@ export interface UseFileBrowserOptions {
   onCurrentDirEntryChange: (entry: DirEntry | null) => void;
   onOpenEntry: (entry: DirEntry) => void;
   componentRef: Ref<HTMLElement | null>;
-  isDefaultPane?: boolean;
-  isActivePane?: () => boolean;
-  entryDescription?: (entry: DirEntry) => string | undefined;
+  isActivePane: () => boolean;
   scrollStateKey?: () => string | undefined;
   entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
   interceptFileOpen?: boolean;
-}
-
-interface DataSource {
-  entries: ComputedRef<DirEntry[]>;
-  grouping: ComputedRef<NavigatorGrouping>;
-  currentPath: ComputedRef<string>;
-  isDirectoryEmpty: ComputedRef<boolean>;
-  dirContents: Ref<DirContents | null>;
-  shownReadCount: Ref<number>;
-  isLoading: Ref<boolean>;
-  isRefreshing: Ref<boolean>;
-  error: Ref<string | null>;
-  pathInput: Ref<string>;
-  canGoBack: Ref<boolean> | ComputedRef<boolean>;
-  canGoForward: Ref<boolean>;
-  parentPath: ComputedRef<string | null> | Ref<string | null>;
-  navigateToPath: (path: string) => Promise<void>;
-  navigateToEntry: (entry: DirEntry) => Promise<void>;
-  navigateToParent: () => Promise<void>;
-  navigateToHome: () => Promise<void>;
-  goBack: () => void;
-  goForward: () => void;
-  refresh: () => void;
-  handlePathSubmit: () => Promise<void>;
-  openFile: (path: string) => Promise<void>;
-  openFiles: (paths: string[]) => Promise<void>;
-  silentRefresh: (directorySignalBefore?: readonly string[] | null) => void;
-  filterQuery: Ref<string>;
-  includeSubfolders: Ref<boolean>;
-  searchThisPc: Ref<boolean>;
-  /** The search behind "Include subfolders" and "This PC"; none in external mode. */
-  folderSearch: FolderSearch | null;
-  isFilterOpen: Ref<boolean>;
-  shouldFocusFilterInput: Ref<boolean>;
-  toggleFilter: () => void;
-  openFilter: () => void;
-  focusFilter: () => void;
-  focusSubfolderSearch: () => void;
-  focusThisPcSearch: () => void;
-  clearFilterInputFocusRequest: () => void;
-  closeFilter: () => void;
 }
 
 function setupNavigationDataSource(
@@ -134,7 +76,7 @@ function setupNavigationDataSource(
   onNavigationCleanup: (targetPath: string) => void,
   onEntriesUpdated: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
   isListHeld: () => boolean,
-): DataSource {
+) {
   const userSettingsStore = useUserSettingsStore();
   const dismissalLayerStore = useDismissalLayerStore();
   const workspacesStore = useWorkspacesStore();
@@ -152,7 +94,6 @@ function setupNavigationDataSource(
     lastSearch: toRef(useNavigatorStore(), 'lastSearch'),
     currentPath: navigation.currentPath,
     componentRef: options.componentRef,
-    isDefaultPane: options.isDefaultPane ?? true,
     isActivePane: options.isActivePane,
     isTypeToFilter: () => userSettingsStore.userSettings.navigator.typeaheadMode === 'filter',
     typingPauseMs: () => userSettingsStore.userSettings.navigator.typeaheadResetDelayMs,
@@ -169,22 +110,16 @@ function setupNavigationDataSource(
   });
   const listedContents = computed(() => folderSearch.results.value ?? navigation.dirContents.value);
 
-  const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
-    userSettingsStore.userSettings.navigator,
-    navigation.currentPath.value,
-  ));
+  const { applied: appliedFolderSettings } = useNavigatorFolderSettings(() => navigation.currentPath.value);
   const grouping = computed(() => appliedFolderSettings.value.grouping);
   // The subfolder search always shows hidden entries.
   const showHiddenFiles = computed(() => folderSearch.isActive.value || appliedFolderSettings.value.showHiddenFiles);
   const layout = getLayoutGetter(options);
-  const sortSettings = createNavigatorSortSettingsComputed(
-    () => appliedFolderSettings.value,
-    layout,
-  );
+  const sortSettings = computed(() => getNavigatorSortSettingsForLayout(appliedFolderSettings.value, layout()));
   const sortColumn = computed(() => sortSettings.value.column);
   const sortDirection = computed(() => sortSettings.value.direction);
   const folderOrder = computed(() => appliedFolderSettings.value.folderOrder);
-  const applySort = computed(() => shouldApplyNavigatorSort(layout()));
+  const applySort = computed(() => Boolean(layout()));
   const {
     entries: filteredEntries,
     isDirectoryEmpty: filteredIsDirectoryEmpty,
@@ -217,6 +152,7 @@ function setupNavigationDataSource(
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => !folderSearch.isActive.value && filteredIsDirectoryEmpty.value),
     dirContents: navigation.dirContents,
+    listedContents,
     shownReadCount: navigation.shownReadCount,
     isLoading: navigation.isLoading,
     isRefreshing: navigation.isRefreshing,
@@ -240,7 +176,6 @@ function setupNavigationDataSource(
     },
     goForward: navigation.goForward,
     refresh: () => folderSearch.isActive.value ? folderSearch.restart() : navigation.refresh(),
-    handlePathSubmit: navigation.handlePathSubmit,
     openFile: navigation.openFile,
     openFiles: navigation.openFiles,
     silentRefresh: navigation.silentRefresh,
@@ -284,7 +219,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   }, entriesByPath => selection.updateSelectedEntries(entriesByPath), () => selection.renameState.value.isActive
     || activeDrag.value.isActive
     || externalDrop.isExternalDragActive.value);
-  const visualEntries = computed(() => dataSource.entries.value);
+  const visualEntries = dataSource.entries;
   const grouping = dataSource.grouping;
 
   let openPropertiesForSelection: (entries: DirEntry[]) => void = () => {};
@@ -330,7 +265,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
   // The selection keeps only what the pane lists: the folder, or the subfolder search results
   // while a search runs. Starting or ending a search drops what the other list showed.
-  watch(() => dataSource.folderSearch?.results.value ?? dataSource.dirContents.value, (contents) => {
+  watch(dataSource.listedContents, (contents) => {
     if (contents) {
       selection.keepListedSelection(contents.entries);
     }
@@ -340,10 +275,9 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
   // Subfolder results show the folder they are in under the name.
   function entryDescription(entry: DirEntry): string | undefined {
-    return options.entryDescription?.(entry)
-      ?? (dataSource.folderSearch?.isActive.value
-        ? getFolderSearchResultFolder(dataSource.searchThisPc.value ? null : dataSource.currentPath.value, entry.path)
-        : undefined);
+    return dataSource.folderSearch.isActive.value
+      ? getFolderSearchResultFolder(dataSource.searchThisPc.value ? null : dataSource.currentPath.value, entry.path)
+      : undefined;
   }
 
   const virtualLayout = useFileBrowserVirtualLayout({
@@ -383,7 +317,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   const linkMetadata = useFileBrowserLinkMetadata({
     currentPath: dataSource.currentPath,
     // Sorting by count also covers subfolder search results.
-    directoryEntries: computed(() => (dataSource.folderSearch?.results.value ?? dataSource.dirContents.value)?.entries ?? []),
+    directoryEntries: computed(() => dataSource.listedContents.value?.entries ?? []),
     visibleRows: virtualLayout.visibleRows,
     layout,
   });
@@ -402,7 +336,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     // A size: filter hides folders whose size is not known yet, so the listed folders are sized
     // and can still match.
     displayEntries: computed(() => parseQuickSearchQuery(dataSource.filterQuery.value).property === 'size'
-      ? (dataSource.folderSearch?.results.value ?? dataSource.dirContents.value)?.entries ?? []
+      ? dataSource.listedContents.value?.entries ?? []
       : visualEntries.value),
     visibleRows: virtualLayout.visibleRows,
   });
@@ -459,7 +393,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     entriesContainerRef,
     viewportWidth: virtualLayout.viewportWidth,
     virtualContentOffset: virtualLayout.virtualContentOffset,
-    scrollTop: virtualLayout.scrollTop,
     virtualRows: virtualLayout.rows,
     scrollAxis: virtualLayout.scrollAxis,
     isRtl: virtualLayout.isRtl,
@@ -517,13 +450,10 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     clearPendingFocusRequest: selection.clearPendingFocusRequest,
     cancelPendingScrollRestore,
     scrollToPath: virtualLayout.scrollToPath,
-    getEntryElement: virtualLayout.getEntryElement,
     getGridNavigationEntry: virtualLayout.getGridNavigationEntry,
-    goBack: dataSource.goBack,
     arrowsChangeFolder: () => (layout() === 'list' || columnsFlowDown()),
     goUp: () => void dataSource.navigateToParent(),
     openEntries,
-    entriesContainerRef,
   });
 
   const scrollRestorationStore = useScrollRestorationStore();
@@ -615,17 +545,12 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   }
 
   const typeahead = useFileBrowserTypeahead({
-    // Search results have no folder filter, so they always jump.
     isEnabled: () => userSettingsStore.userSettings.navigator.typeaheadMode === 'jump',
     resetDelayMs: () => userSettingsStore.userSettings.navigator.typeaheadResetDelayMs,
     orderedEntries: () => selection.orderedEntries.value,
     currentEntry: keyboardNav.getFocusedEntry,
     selectEntry: entry => void selectAndRevealEntry(entry),
-    // Search results have no active pane either: only focus inside the list counts there.
-    isKeyForThisList: () => isKeyForFileList(
-      options.componentRef.value,
-      options.isActivePane?.() ?? (options.isDefaultPane ?? true),
-    ),
+    isKeyForThisList: () => isKeyForFileList(options.componentRef.value, options.isActivePane()),
     rootElement: () => options.componentRef.value,
     currentPath: dataSource.currentPath,
     dismissalLayerStore: useDismissalLayerStore(),
@@ -669,7 +594,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   let isFirstResultPending = false;
 
   // A new search starts with an empty result list.
-  watch(() => dataSource.folderSearch?.results.value, (results) => {
+  watch(dataSource.folderSearch.results, (results) => {
     if (results?.entries.length === 0) {
       isFirstResultPending = true;
     }
@@ -682,7 +607,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       isCancelled = true;
     });
 
-    if (!isFirstResultPending || !dataSource.folderSearch?.isActive.value || entries.length === 0
+    if (!isFirstResultPending || !dataSource.folderSearch.isActive.value || entries.length === 0
       || selection.pendingFocusRequest.value != null) {
       return;
     }
@@ -691,15 +616,13 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     applyFilteredFirstEntrySelection(entries, () => isCancelled);
   });
 
-  onUnmounted(() => {
+  function clearThumbnails() {
     imageThumbnails.clearThumbnails();
     videoThumbnails.clearThumbnails();
-  });
+  }
 
-  watch(dataSource.currentPath, () => {
-    imageThumbnails.clearThumbnails();
-    videoThumbnails.clearThumbnails();
-  });
+  onUnmounted(clearThumbnails);
+  watch(dataSource.currentPath, clearThumbnails);
 
   // Once per folder, not on every refresh.
   let warmedUpPath: string | undefined;
@@ -731,7 +654,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     goBack: dataSource.goBack,
     goForward: dataSource.goForward,
     refresh: dataSource.refresh,
-    handlePathSubmit: dataSource.handlePathSubmit,
     openFile: dataSource.openFile,
 
     filterQuery: dataSource.filterQuery,
@@ -758,7 +680,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     isEntrySelected: selection.isEntrySelected,
     clearSelection: selection.clearSelection,
     selectAll: selection.selectAll,
-    selectEntryByPath: selection.selectEntryByPath,
     requestFocusEntryAfterRefresh: selection.requestFocusEntryAfterRefresh,
     armFocusRevealStaleRestoreGuard: selection.armFocusRevealStaleRestoreGuard,
     removeFromSelection: selection.removeFromSelection,
@@ -794,15 +715,12 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     cancelImageThumbnail: imageThumbnails.cancelImageThumbnail,
     getVideoThumbnail: videoThumbnails.getVideoThumbnail,
     cancelVideoThumbnail: videoThumbnails.cancelVideoThumbnail,
-    entriesContainerRef,
     setEntriesContainerRef,
     setScrollViewportRef: virtualLayout.setScrollViewportRef,
     handleVirtualScroll,
     virtualRows: virtualLayout.rows,
     visibleVirtualRows: virtualLayout.visibleRows,
     activeGridSectionRow: virtualLayout.activeGridSectionRow,
-    virtualTotalSize: virtualLayout.totalSize,
-    virtualOffsetY: virtualLayout.offsetY,
     virtualSpacerStyle: virtualLayout.spacerStyle,
     virtualWindowStyle: virtualLayout.windowStyle,
     virtualGridMetrics: virtualLayout.gridMetrics,
@@ -814,11 +732,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     closeOpenWithDialog: dialogs.closeOpenWithDialog,
     openNewItemDialog: dialogs.openNewItemDialog,
 
-    isDragging: drag.isDragging,
-    dragItems: drag.dragItems,
-    dragOperationType: drag.operationType,
-    dragCursorX: drag.cursorX,
-    dragCursorY: drag.cursorY,
     isCrossPaneTarget: drag.isCrossPaneTarget,
 
     isExternalDragActive: externalDrop.isExternalDragActive,

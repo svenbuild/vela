@@ -33,7 +33,6 @@ const emit = defineEmits<{
   (event: 'goHome'): void;
   (event: 'refresh'): void;
   (event: 'stopSearch'): void;
-  (event: 'submitPath'): void;
   (event: 'navigateTo', path: string): void;
   (event: 'openFile', path: string): void;
   (event: 'openAddressEditor'): void;

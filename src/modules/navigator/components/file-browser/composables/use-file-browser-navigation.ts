@@ -131,10 +131,6 @@ export function useFileBrowserNavigation(
     return getNavigableParentPath(path, platformStore.currentPlatform);
   }
 
-  async function loadDirectoryContents(path: string, options?: ReadDirOptions): Promise<DirContents> {
-    return resolveDirectoryContents(path, options ?? createReadDirOptions());
-  }
-
   async function directoryPathExists(path: string): Promise<boolean> {
     if (isVirtualDirectoryPath(getNavigationPath(path))) {
       return true;
@@ -492,7 +488,7 @@ export function useFileBrowserNavigation(
       return null;
     }
 
-    if (!Array.isArray(currentTab.dirEntries) || currentTab.dirEntries.length === 0) {
+    if (currentTab.dirEntries.length === 0) {
       return null;
     }
 
@@ -507,7 +503,6 @@ export function useFileBrowserNavigation(
       addToHistory: boolean;
       historyIndex?: number;
       invalidateLinkMetadata: boolean;
-      updateTabName: boolean;
       readOrder: number;
     },
   ): void {
@@ -531,11 +526,9 @@ export function useFileBrowserNavigation(
       currentTab.path = result.path;
       currentTab.dirEntries = result.entries;
 
-      if (options.updateTabName) {
-        currentTab.name = isVirtualLocationPath(result.path)
-          ? result.path
-          : (getPathDisplayName(result.path) || result.path);
-      }
+      currentTab.name = isVirtualLocationPath(result.path)
+        ? result.path
+        : (getPathDisplayName(result.path) || result.path);
     }
 
     if (options.addToHistory) {
@@ -604,7 +597,10 @@ export function useFileBrowserNavigation(
       path: shown.path,
       options,
       readAtMs,
-    }).catch(() => []);
+    }).catch((error) => {
+      console.error('Failed to look for outdated entries:', error);
+      return [];
+    });
 
     if (isDisposed || generation !== readGeneration || dirContents.value !== shown || outdated.length === 0) {
       return;
@@ -685,7 +681,7 @@ export function useFileBrowserNavigation(
       const readOrder = ++changeOrder;
       const result = virtualDirectory
         ? virtualDirectory
-        : await loadDirectoryContents(refreshPath, readOptions).catch(async (readError: unknown) => {
+        : await resolveDirectoryContents(refreshPath, readOptions).catch(async (readError: unknown) => {
             if (!isAutomatic) {
               throw readError;
             }
@@ -697,7 +693,7 @@ export function useFileBrowserNavigation(
               throw readError;
             }
 
-            return loadDirectoryContents(refreshPath, readOptions);
+            return resolveDirectoryContents(refreshPath, readOptions);
           });
 
       const currentTab = tab();
@@ -879,7 +875,7 @@ export function useFileBrowserNavigation(
       };
       const readOrder = ++changeOrder;
       const readAtMs = Date.now();
-      const result = await loadDirectoryContents(normalizedPath, readOptions);
+      const result = await resolveDirectoryContents(normalizedPath, readOptions);
 
       if (isDisposed || requestGeneration !== readGeneration) {
         return;
@@ -889,7 +885,6 @@ export function useFileBrowserNavigation(
         addToHistory,
         historyIndex,
         invalidateLinkMetadata,
-        updateTabName: true,
         readOrder,
       });
 
@@ -950,9 +945,7 @@ export function useFileBrowserNavigation(
 
   async function navigateToEntry(entry: DirEntry) {
     if (entry.is_dir) {
-      cancelPendingDirectoryRecord();
-      await readDir(entry.path);
-      schedulePendingDirectoryRecordIfCurrent(entry.path);
+      await navigateToPath(entry.path);
     }
   }
 
@@ -967,28 +960,22 @@ export function useFileBrowserNavigation(
     schedulePendingDirectoryRecordIfCurrent(targetPath);
   }
 
-  async function navigateToResolvedPath(targetPath: string) {
-    cancelPendingDirectoryRecord();
-    await readDir(targetPath);
-    schedulePendingDirectoryRecordIfCurrent(targetPath);
-  }
-
   async function navigateToDefaultDirectory(isStale = () => false) {
     const defaultPath = await resolveDefaultDirectory({
       ...createDefaultDirectoryResolveInput(
-        userSettingsStore.userSettings.navigator?.defaultDirectory,
+        userSettingsStore.userSettings.navigator.defaultDirectory,
         userPathsStore.userPaths.homeDir || normalizePath(await homeDir()),
       ),
       pathExists: candidatePath => invoke<boolean>('path_exists', { path: candidatePath }),
     });
 
     if (!isStale()) {
-      await navigateToResolvedPath(defaultPath);
+      await navigateToPath(defaultPath);
     }
   }
 
   async function navigateToHome() {
-    await navigateToResolvedPath(
+    await navigateToPath(
       userPathsStore.userPaths.homeDir || normalizePath(await homeDir()),
     );
   }
@@ -1019,15 +1006,6 @@ export function useFileBrowserNavigation(
 
     if (currentPath.value) {
       await readDir(currentPath.value, false, true, true);
-    }
-  }
-
-  async function handlePathSubmit() {
-    if (pathInput.value && pathInput.value !== currentPath.value) {
-      cancelPendingDirectoryRecord();
-      const submittedPath = pathInput.value;
-      await readDir(submittedPath);
-      schedulePendingDirectoryRecordIfCurrent(submittedPath);
     }
   }
 
@@ -1197,13 +1175,10 @@ export function useFileBrowserNavigation(
     isLoading,
     isRefreshing,
     error,
-    history,
-    historyIndex,
     pathInput,
     canGoBack,
     canGoForward,
     parentPath,
-    currentDirEntry,
     readDir,
     silentRefresh,
     navigateToPath,
@@ -1213,7 +1188,6 @@ export function useFileBrowserNavigation(
     goBack,
     goForward,
     refresh,
-    handlePathSubmit,
     openFile,
     openFiles,
     init,

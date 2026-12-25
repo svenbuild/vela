@@ -101,7 +101,6 @@ export function useFileBrowserBoxSelection(options: {
   entriesContainerRef: Ref<HTMLElement | null>;
   viewportWidth: Ref<number>;
   virtualContentOffset: Ref<number>;
-  scrollTop: Ref<number>;
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
   scrollAxis: Ref<FileBrowserScrollAxis>;
   isRtl: Ref<boolean>;

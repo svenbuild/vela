@@ -99,13 +99,10 @@ function createKeyboardNavigationHarness(options: {
     clearPendingFocusRequest: options.clearPendingFocusRequest ?? vi.fn(),
     cancelPendingScrollRestore: options.cancelPendingScrollRestore ?? vi.fn(),
     scrollToPath,
-    getEntryElement: options.getEntryElement,
     getGridNavigationEntry: options.getGridNavigationEntry,
-    goBack: vi.fn(),
     arrowsChangeFolder: () => options.arrowsChangeFolder ?? false,
     goUp,
     openEntries,
-    entriesContainerRef: ref(null),
   });
 
   return {
