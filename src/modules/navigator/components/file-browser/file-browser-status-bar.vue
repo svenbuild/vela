@@ -45,8 +45,6 @@ const props = withDefaults(defineProps<{
   filteredCount: number;
   selectedCount?: number;
   selectedEntries?: DirEntry[];
-  isSplitView?: boolean;
-  isActivePane?: boolean;
   typeaheadQuery?: string;
   typeaheadMiss?: boolean;
   /** Set while the filter shows subfolder results. */
@@ -57,8 +55,6 @@ const props = withDefaults(defineProps<{
 }>(), {
   selectedCount: undefined,
   selectedEntries: undefined,
-  isSplitView: false,
-  isActivePane: false,
   typeaheadQuery: '',
   typeaheadMiss: false,
   folderSearch: undefined,

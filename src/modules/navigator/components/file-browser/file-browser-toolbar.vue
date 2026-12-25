@@ -18,10 +18,8 @@ withDefaults(defineProps<{
   isLoading: boolean;
   isSearching?: boolean;
   isFilterOpen: boolean;
-  isSplitView?: boolean;
   folderActionsPath?: string;
 }>(), {
-  isSplitView: false,
   isSearching: false,
   folderActionsPath: undefined,
 });
@@ -51,10 +49,7 @@ function handleAddressBarNavigate(path: string) {
 
 <template>
   <div class="file-browser-toolbar">
-    <div
-      class="file-browser-toolbar__layout"
-      :class="{ 'file-browser-toolbar__layout--split-view': isSplitView }"
-    >
+    <div class="file-browser-toolbar__layout">
       <FileBrowserToolbarNavButtons
         :can-go-back="canGoBack"
         :can-go-forward="canGoForward"

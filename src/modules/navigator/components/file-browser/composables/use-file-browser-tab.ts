@@ -27,7 +27,6 @@ export interface FileBrowserTabProps {
   tab?: Tab;
   viewMode?: NavigatorViewMode;
   isActivePane?: boolean;
-  entryDescription?: (entry: DirEntry) => string | undefined;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
 }
@@ -50,7 +49,6 @@ export function useFileBrowserTab(props: FileBrowserTabProps, handlers: {
     viewMode: () => props.viewMode,
     componentRef: rootElement,
     isActivePane: () => props.isActivePane ?? true,
-    entryDescription: props.entryDescription,
     scrollStateKey: () => props.tab ? getScrollRestorationKey('navigator', props.tab.id) : undefined,
     entryFilter: () => props.entryFilter,
     interceptFileOpen: props.interceptFileOpen,

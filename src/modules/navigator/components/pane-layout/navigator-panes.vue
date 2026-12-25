@@ -35,8 +35,6 @@ const workspacesStore = useWorkspacesStore();
 const userSettingsStore = useUserSettingsStore();
 const { tabDragState } = useTabDrag();
 
-const isSplitView = computed(() => workspacesStore.paneCount > 1);
-
 function getPane(paneId: string) {
   return workspacesStore.panes.find(pane => pane.id === paneId);
 }
@@ -97,7 +95,6 @@ function getPaneDropZone(paneId: string) {
               :is-bottom-left-pane="paneId === bottomLeftPaneId"
               :view-mode="getViewModeForPath(getActiveTab(getPane(paneId))!.path)"
               :is-active-pane="paneId === workspacesStore.focusedPane?.id"
-              :is-split-view="isSplitView"
               class="navigator-panes__file-browser"
               @tab-ref="tab => emit('paneRef', tab, paneId)"
               @update:selected-entries="(entries) => emit('update:selectedEntries', entries, paneId)"

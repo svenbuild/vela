@@ -36,11 +36,8 @@ import ArchiveOptionsDialog from './archive-options-dialog.vue';
 const props = withDefaults(defineProps<{
   tab?: Tab;
   viewMode?: NavigatorViewMode;
-  hideToolbar?: boolean;
   hideStatusBar?: boolean;
-  entryDescription?: (entry: DirEntry) => string | undefined;
   isActivePane?: boolean;
-  isSplitView?: boolean;
   isBottomLeftPane?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
   interceptFileOpen?: boolean;
@@ -48,9 +45,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   tab: undefined,
   viewMode: undefined,
-  entryDescription: undefined,
   isActivePane: undefined,
-  isSplitView: false,
   isBottomLeftPane: true,
   entryFilter: undefined,
   interceptFileOpen: false,
@@ -176,7 +171,6 @@ function focusSelectedEntry() {
       :tab="props.tab"
       :view-mode="props.viewMode"
       :is-active-pane="props.isActivePane"
-      :entry-description="props.entryDescription"
       :entry-filter="props.entryFilter"
       :intercept-file-open="props.interceptFileOpen"
       @created="showTab"
@@ -187,7 +181,7 @@ function focusSelectedEntry() {
     />
 
     <FileBrowserToolbar
-      v-if="fb && !hideToolbar"
+      v-if="fb"
       :key="frameKey"
       v-model:path-input="fb.pathInput.value"
       :is-filter-open="fb.isFilterOpen.value"
@@ -196,7 +190,6 @@ function focusSelectedEntry() {
       :can-go-up="!!fb.parentPath.value"
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
       :is-searching="fb.folderSearch?.isRunning.value"
-      :is-split-view="props.isSplitView"
       :folder-actions-path="props.showFolderActions ? fb.currentPath.value : undefined"
       @go-back="fb.goBack"
       @go-forward="fb.goForward"
@@ -265,8 +258,6 @@ function focusSelectedEntry() {
           :filtered-count="fb.entries.value.length"
           :selected-count="fb.selectedEntries.value.length"
           :selected-entries="fb.selectedEntries.value"
-          :is-split-view="props.isSplitView"
-          :is-active-pane="props.isActivePane ?? true"
           :typeahead-query="fb.typeaheadQuery.value"
           :typeahead-miss="fb.typeaheadMiss.value"
           :folder-search="fb.folderSearch?.isActive.value
