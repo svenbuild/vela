@@ -6,24 +6,17 @@ import { defineStore } from 'pinia';
 import { onScopeDispose, ref } from 'vue';
 
 const IDLE_THRESHOLD_MS = 60 * 1000;
-const IDLE_CHECK_INTERVAL_MS = 10 * 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
 
 export const useAppStateStore = defineStore('appState', () => {
-  let lastActivityTime = Date.now();
+  let lastActivityTime = 0;
   const isUserIdle = ref(false);
   let idleTimeout: ReturnType<typeof setTimeout> | undefined;
-  let idleCheckInterval: ReturnType<typeof setInterval> | undefined;
-  let isTrackingActivity = false;
 
   function recordActivity() {
     lastActivityTime = Date.now();
     isUserIdle.value = false;
     idleTimeout ??= setTimeout(updateIdleState, IDLE_THRESHOLD_MS);
-  }
-
-  function getIsUserIdle() {
-    return Date.now() - lastActivityTime >= IDLE_THRESHOLD_MS;
   }
 
   function updateIdleState() {
@@ -38,37 +31,23 @@ export const useAppStateStore = defineStore('appState', () => {
     }
   }
 
-  function startUserIdleDetection(onIntervalTick?: () => void) {
-    if (!isTrackingActivity) {
-      isTrackingActivity = true;
-
-      for (const event of ACTIVITY_EVENTS) {
-        window.addEventListener(event, recordActivity, { passive: true });
-      }
-
-      recordActivity();
-    }
-
-    clearInterval(idleCheckInterval);
-    idleCheckInterval = onIntervalTick
-      ? setInterval(onIntervalTick, IDLE_CHECK_INTERVAL_MS)
-      : undefined;
+  for (const event of ACTIVITY_EVENTS) {
+    // In the capture phase, as open name fields stop their keys and scrolling does not bubble.
+    window.addEventListener(event, recordActivity, {
+      capture: true,
+      passive: true,
+    });
   }
+
+  recordActivity();
 
   onScopeDispose(() => {
     clearTimeout(idleTimeout);
-    clearInterval(idleCheckInterval);
 
-    if (isTrackingActivity) {
-      for (const event of ACTIVITY_EVENTS) {
-        window.removeEventListener(event, recordActivity);
-      }
+    for (const event of ACTIVITY_EVENTS) {
+      window.removeEventListener(event, recordActivity, { capture: true });
     }
   });
 
-  return {
-    isUserIdle,
-    getIsUserIdle,
-    startUserIdleDetection,
-  };
+  return { isUserIdle };
 });
