@@ -1,0 +1,39 @@
+#!/bin/sh
+# Fast stand-in for "dpkg-query -S <file>". linuxdeploy asks about 900 times which package a
+# library belongs to, and the real tool reads the file lists of all packages each time.
+# Put this folder first in PATH while an AppImage is built. The index is made on the first call.
+# Anything unexpected goes to the real tool.
+set -eu
+
+if [ $# != 2 ] || [ "$1" != -S ]; then
+  exec /usr/bin/dpkg-query "$@"
+fi
+
+export LC_ALL=C
+tab='	'
+newline='
+'
+index="${TMPDIR:-/tmp}/dpkg-file-index"
+make_index() {
+  # One line per file: path, tab, package.
+  awk 'FNR == 1 { package = FILENAME; sub(/.*\//, "", package); sub(/\.list$/, "", package) }
+       { print $0 "\t" package }' /var/lib/dpkg/info/*.list > "$index.$$" &&
+    sort -o "$index.$$" "$index.$$" &&
+    mv "$index.$$" "$index"
+}
+if [ ! -s "$index" ] || [ ! -r "$index" ] || [ "$index" -ot /var/lib/dpkg/status ]; then
+  make_index || exec /usr/bin/dpkg-query "$@"
+fi
+
+status=0
+found="$(look "$2$tab" "$index")" || status=$?
+case $status in
+  0) ;;
+  1)
+    echo "dpkg-query: no path found matching pattern $2" >&2
+    exit 1
+    ;;
+  *) exec /usr/bin/dpkg-query "$@" ;;
+esac
+found="${found%%"$newline"*}"
+echo "${found#*"$tab"}: $2"
