@@ -11,43 +11,19 @@ import normalizePath from '@/utils/normalize-path';
 
 export const useUserPathsStore = defineStore('userPaths', () => {
   const userPaths = ref<UserPaths>({
-    appCacheDir: '',
-    appConfigDir: '',
     appDataDir: '',
-    appLocalDataDir: '',
-    appLogDir: '',
-    audioDir: '',
-    cacheDir: '',
-    configDir: '',
-    dataDir: '',
-    desktopDir: '',
-    documentDir: '',
-    downloadDir: '',
-    executableDir: '',
-    fontDir: '',
     homeDir: '',
-    localDataDir: '',
     pictureDir: '',
-    publicDir: '',
-    resourceDir: '',
-    runtimeDir: '',
-    templateDir: '',
-    videoDir: '',
   });
 
   const customPaths = ref<CustomPaths>({
     appUserDataDir: '',
-    appUserDataSettingsName: '',
     appUserDataSettingsPath: '',
-    appUserDataWorkspacesName: '',
     appUserDataWorkspacesPath: '',
-    appUserDataStatsName: '',
     appUserDataStatsPath: '',
     appUserDataLifetimeStatsPath: '',
     appStorageCustomBackgroundsPath: '',
   });
-
-  const platformSpecificPaths = new Set(['runtimeDir', 'fontDir', 'executableDir', 'templateDir']);
 
   async function init() {
     try {
@@ -57,10 +33,7 @@ export const useUserPathsStore = defineStore('userPaths', () => {
           userPaths.value[key as keyof UserPaths] = normalizePath(resolvedPath);
         }
         catch {
-          if (!platformSpecificPaths.has(key)) {
-            console.warn(`Failed to resolve path for ${key}`);
-          }
-
+          console.warn(`Failed to resolve path for ${key}`);
           userPaths.value[key as keyof UserPaths] = '';
         }
       });
@@ -75,12 +48,9 @@ export const useUserPathsStore = defineStore('userPaths', () => {
   function setCustomPaths() {
     const fileNames = userStorageFiles.fileNames;
     customPaths.value.appUserDataDir = `${userPaths.value.appDataDir}/${userStorageFiles.userDataDirName}`;
-    customPaths.value.appUserDataSettingsName = fileNames.userSettings;
-    customPaths.value.appUserDataSettingsPath = `${customPaths.value.appUserDataDir}/${customPaths.value.appUserDataSettingsName}`;
-    customPaths.value.appUserDataWorkspacesName = fileNames.workspaces;
-    customPaths.value.appUserDataWorkspacesPath = `${customPaths.value.appUserDataDir}/${customPaths.value.appUserDataWorkspacesName}`;
-    customPaths.value.appUserDataStatsName = fileNames.userStats;
-    customPaths.value.appUserDataStatsPath = `${customPaths.value.appUserDataDir}/${customPaths.value.appUserDataStatsName}`;
+    customPaths.value.appUserDataSettingsPath = `${customPaths.value.appUserDataDir}/${fileNames.userSettings}`;
+    customPaths.value.appUserDataWorkspacesPath = `${customPaths.value.appUserDataDir}/${fileNames.workspaces}`;
+    customPaths.value.appUserDataStatsPath = `${customPaths.value.appUserDataDir}/${fileNames.userStats}`;
     customPaths.value.appUserDataLifetimeStatsPath = `${customPaths.value.appUserDataDir}/${fileNames.lifetimeStats}`;
     customPaths.value.appStorageCustomBackgroundsPath = `${customPaths.value.appUserDataDir}/media/custom-backgrounds`;
   }
