@@ -20,7 +20,7 @@
 
   /* Drive meters: white dots, red when nearly full */
   --drive-progress-bg-green: var(--vela-s3);
-  --drive-progress-bg-red: var(--vela-s3);
+  --drive-progress-bg-red: var(--vela-red);
   --drive-progress-glow-green: none;
   --drive-progress-glow-red: none;
 
