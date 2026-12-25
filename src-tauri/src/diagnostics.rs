@@ -269,7 +269,7 @@ fn install_panic_hook() {
             thread.name().unwrap_or("?")
         );
         #[cfg(windows)]
-        write_minidump("panic", &PANIC_DUMPS, None);
+        write_minidump("panic", &PANIC_DUMPS);
         log::logger().flush();
         previous(info);
     }));
@@ -467,7 +467,7 @@ fn watchdog<R: Runtime>(app: AppHandle<R>) {
                 if blocked >= HANG_DUMP_AFTER && !hang_dumped && since_start() > 30.0 {
                     hang_dumped = true;
                     #[cfg(windows)]
-                    write_minidump("hang", &HANG_DUMPS, None);
+                    write_minidump("hang", &HANG_DUMPS);
                 }
             }
         }
@@ -483,7 +483,7 @@ fn watchdog<R: Runtime>(app: AppHandle<R>) {
             if stuck && !stuck_call_dumped {
                 log::warn!("CALL STUCK for 30 s; waiting: {}", frontend_pending());
                 #[cfg(windows)]
-                write_minidump("stuck-call", &STUCK_CALL_DUMPS, None);
+                write_minidump("stuck-call", &STUCK_CALL_DUMPS);
             }
             stuck_call_dumped = stuck;
         }
@@ -868,13 +868,7 @@ pub const WRITE_DUMP_FLAG: &str = "--write-minidump";
 /// Writes the dump from a second Vela process: a shell extension that hangs while
 /// it holds the Windows loader lock also stops a dump written from inside Vela.
 #[cfg(windows)]
-fn write_minidump(
-    reason: &str,
-    written: &AtomicUsize,
-    exception: Option<*const windows::Win32::System::Diagnostics::Debug::EXCEPTION_POINTERS>,
-) {
-    use windows::Win32::System::Threading::GetCurrentThreadId;
-
+fn write_minidump(reason: &str, written: &AtomicUsize) {
     if written.fetch_add(1, Ordering::SeqCst) >= MAX_DUMPS_PER_REASON {
         return;
     }
@@ -883,12 +877,9 @@ fn write_minidump(
     let Some(Some(exe)) = EXE_PATH.get() else {
         return;
     };
-    let thread_id = unsafe { GetCurrentThreadId() };
     let child = std::process::Command::new(exe)
         .arg(WRITE_DUMP_FLAG)
         .arg(std::process::id().to_string())
-        .arg(thread_id.to_string())
-        .arg((exception.map(|pointers| pointers as usize).unwrap_or(0)).to_string())
         .arg(&path)
         .spawn();
     let mut child = match child {
@@ -912,38 +903,28 @@ fn write_minidump(
     log::error!("minidump helper still running after 60 s");
 }
 
-/// Entry of the helper process: `--write-minidump <pid> <thread id> <exception pointers> <path>`.
+/// Entry of the helper process: `--write-minidump <pid> <path>`.
 #[cfg(windows)]
 pub fn run_dump_helper(args: &[String]) -> i32 {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::System::Diagnostics::Debug::{
         MiniDumpWithHandleData, MiniDumpWithThreadInfo, MiniDumpWithUnloadedModules,
-        MiniDumpWriteDump, MINIDUMP_EXCEPTION_INFORMATION,
+        MiniDumpWriteDump,
     };
     use windows::Win32::System::Threading::{
         OpenProcess, PROCESS_DUP_HANDLE, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
     };
 
-    let [pid, thread_id, pointers, path] = args else {
+    let [pid, path] = args else {
         return 2;
     };
-    let (Ok(pid), Ok(thread_id), Ok(pointers)) = (
-        pid.parse::<u32>(),
-        thread_id.parse::<u32>(),
-        pointers.parse::<usize>(),
-    ) else {
+    let Ok(pid) = pid.parse::<u32>() else {
         return 2;
     };
     let Ok(file) = File::create(path) else {
         return 3;
     };
-    let exception_info = (pointers != 0).then(|| MINIDUMP_EXCEPTION_INFORMATION {
-        ThreadId: thread_id,
-        ExceptionPointers: pointers as *mut _,
-        // The pointers belong to the dumped process.
-        ClientPointers: true.into(),
-    });
     unsafe {
         let Ok(process) = OpenProcess(
             PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_DUP_HANDLE,
@@ -957,7 +938,7 @@ pub fn run_dump_helper(args: &[String]) -> i32 {
             pid,
             HANDLE(file.as_raw_handle()),
             MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules | MiniDumpWithHandleData,
-            exception_info.as_ref().map(|info| info as *const _),
+            None,
             None,
             None,
         );
