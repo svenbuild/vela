@@ -4,7 +4,7 @@
 
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import type { DirEntry } from '@/types/dir-entry';
+import { createTextFileEntry } from '@/test-support/dir-entries';
 import {
   canTransferClipboardItemTo,
   createFileClipboardItem,
@@ -12,32 +12,9 @@ import {
   getCachedDirectorySizeLabel,
 } from '../clipboard-toolbar-items';
 
-function createDirEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'file.txt',
-    ext: 'txt',
-    path: 'C:/Source/file.txt',
-    size: 100,
-    item_count: null,
-    modified_time: 1,
-    accessed_time: 1,
-    created_time: 1,
-    mime: 'text/plain',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
-    ...overrides,
-  };
-}
-
 describe('clipboard toolbar items', () => {
   it('uses a cached directory size when one is already available', () => {
-    const folder = createDirEntry({
+    const folder = createTextFileEntry({
       name: 'Videos',
       path: 'C:/Users/aleks/Videos',
       size: 0,
@@ -66,11 +43,11 @@ describe('clipboard toolbar items', () => {
 
   it('filters items by name, path, and parent directory', () => {
     const items = [
-      createFileClipboardItem(createDirEntry({
+      createFileClipboardItem(createTextFileEntry({
         name: 'notes.txt',
         path: 'C:/Work/notes.txt',
       })),
-      createFileClipboardItem(createDirEntry({
+      createFileClipboardItem(createTextFileEntry({
         name: 'photo.png',
         path: 'C:/Users/aleks/Pictures/photo.png',
         ext: 'png',
@@ -86,11 +63,11 @@ describe('clipboard toolbar items', () => {
   });
 
   it('blocks moving an item into its own parent folder while allowing copies', () => {
-    const fileItem = createFileClipboardItem(createDirEntry({
+    const fileItem = createFileClipboardItem(createTextFileEntry({
       name: 'report.pdf',
       path: 'C:/Source/report.pdf',
     }));
-    const folderItem = createFileClipboardItem(createDirEntry({
+    const folderItem = createFileClipboardItem(createTextFileEntry({
       name: 'Source',
       path: 'C:/Source',
       is_dir: true,

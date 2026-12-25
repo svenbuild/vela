@@ -17,15 +17,17 @@ import {
   mount,
 } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { defineComponent, ref } from 'vue';
-import type { DirEntry } from '@/types/dir-entry';
+import { defineComponent } from 'vue';
+import { createTextFileEntry } from '@/test-support/dir-entries';
+import {
+  createContext,
+  getPaneMenuItems,
+  setExternalFileClipboard,
+  splitViewTargets,
+} from '@/test-support/external-clipboard';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import ExternalClipboardWidget from '../external-clipboard-widget.vue';
-import {
-  externalClipboardContextKey,
-  type ExternalClipboardContext,
-  type ExternalClipboardPasteTarget,
-} from '../external-clipboard-context';
+import { externalClipboardContextKey } from '../external-clipboard-context';
 
 const invokeMock = vi.hoisted(() => vi.fn());
 const clipboardSettingsMock = vi.hoisted(() => ({
@@ -46,19 +48,9 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
-vi.mock('@tauri-apps/api/path', () => ({
-  resolveResource: vi.fn(() => Promise.resolve('icon.png')),
-}));
-
-vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({
-    onFocusChanged: vi.fn(() => Promise.resolve(() => {})),
-  }),
-}));
-
-vi.mock('@crabnebula/tauri-plugin-drag', () => ({
-  startDrag: vi.fn(),
-}));
+vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/window', () => import('@/test-support/tauri-mocks'));
+vi.mock('@crabnebula/tauri-plugin-drag', () => import('@/test-support/tauri-mocks'));
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -74,64 +66,6 @@ const ItemsPopoverStub = defineComponent({
   },
   template: '<div class="items-popover-stub" :data-open="String(open)" />',
 });
-
-function createDirEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'file.txt',
-    ext: 'txt',
-    path: 'C:/Source/file.txt',
-    size: 100,
-    item_count: null,
-    modified_time: 1,
-    accessed_time: 1,
-    created_time: 1,
-    mime: 'text/plain',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
-    ...overrides,
-  };
-}
-
-function createContext(pasteTargets: ExternalClipboardPasteTarget[]): ExternalClipboardContext {
-  return {
-    pasteTargets: ref(pasteTargets),
-    restFootprintPx: ref(0),
-    pasteClipboard: vi.fn(() => Promise.resolve()),
-    transferEntriesTo: vi.fn(() => Promise.resolve(true)),
-    copyClipboardImageTo: vi.fn(() => Promise.resolve()),
-  };
-}
-
-async function setExternalFileClipboard(entries: DirEntry[], operation: 'copy' | 'move' = 'copy') {
-  invokeMock.mockImplementation(async (commandName: string, args?: { paths?: string[] }) => {
-    if (commandName === 'read_system_clipboard_files') {
-      return {
-        paths: entries.map(entry => entry.path),
-        operation,
-      };
-    }
-
-    if (commandName === 'paths_are_directories') {
-      return entries.map(entry => entry.is_dir);
-    }
-
-    if (commandName === 'get_dir_entries_with_timeout') {
-      return args?.paths?.map(path => entries.find(entry => entry.path === path));
-    }
-
-    return undefined;
-  });
-
-  const clipboardStore = useClipboardStore();
-  await clipboardStore.syncFromSystemClipboard();
-  return clipboardStore;
-}
 
 function mountWidget(context = createContext([{
   paneIndex: null,
@@ -154,21 +88,6 @@ function getPasteButtons(wrapper: ReturnType<typeof mountWidget>) {
   return wrapper.findAll('.external-clipboard-paste-button');
 }
 
-function getPaneMenuItems() {
-  return Array.from(document.body.querySelectorAll<HTMLElement>('.external-clipboard-paste-menu__item'));
-}
-
-const splitViewTargets: ExternalClipboardPasteTarget[] = [
-  {
-    paneIndex: 0,
-    path: 'C:/Left',
-  },
-  {
-    paneIndex: 1,
-    path: 'C:/Right',
-  },
-];
-
 enableAutoUnmount(afterEach);
 
 describe('external clipboard widget', () => {
@@ -186,7 +105,7 @@ describe('external clipboard widget', () => {
 
   it('stays hidden for copies made in the app', () => {
     const clipboardStore = useClipboardStore();
-    clipboardStore.setClipboard('copy', [createDirEntry()], { syncToSystemClipboard: false });
+    clipboardStore.setClipboard('copy', [createTextFileEntry()], { syncToSystemClipboard: false });
 
     const wrapper = mountWidget();
 
@@ -195,7 +114,7 @@ describe('external clipboard widget', () => {
 
   it('stays hidden when the settings turn off file paths copied in other apps', async () => {
     clipboardSettingsMock.showToolbarForExternalPaths = false;
-    await setExternalFileClipboard([createDirEntry()]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry()]);
 
     const wrapper = mountWidget();
 
@@ -203,7 +122,7 @@ describe('external clipboard widget', () => {
   });
 
   it('shows only the item count at rest and reports its footer footprint', async () => {
-    await setExternalFileClipboard([createDirEntry(), createDirEntry({ path: 'C:/Source/two.txt' })]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry(), createTextFileEntry({ path: 'C:/Source/two.txt' })]);
     const context = createContext([{
       paneIndex: null,
       path: 'C:/Target',
@@ -221,7 +140,7 @@ describe('external clipboard widget', () => {
   });
 
   it('pastes the whole clipboard into the active pane', async () => {
-    await setExternalFileClipboard([createDirEntry()]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry()]);
     const context = createContext([{
       paneIndex: null,
       path: 'C:/Target',
@@ -235,7 +154,7 @@ describe('external clipboard widget', () => {
 
   it('picks the pane from the paste dropdown in split view and stays expanded', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await setExternalFileClipboard([createDirEntry()]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry()]);
     const context = createContext(splitViewTargets);
     const wrapper = mountWidget(context);
     const pill = wrapper.find('.external-clipboard-widget__pill');
@@ -276,7 +195,7 @@ describe('external clipboard widget', () => {
   });
 
   it('labels a cut from another app as a cut and pastes it with the cut operation', async () => {
-    const clipboardStore = await setExternalFileClipboard([createDirEntry()], 'move');
+    const clipboardStore = await setExternalFileClipboard(invokeMock, [createTextFileEntry()], 'move');
     const context = createContext([{
       paneIndex: null,
       path: 'C:/Target',
@@ -293,7 +212,7 @@ describe('external clipboard widget', () => {
   });
 
   it('labels a copy from another app as a copy', async () => {
-    await setExternalFileClipboard([createDirEntry()]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry()]);
     const wrapper = mountWidget();
 
     expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('fileBrowser.copiedInAnotherApp');
@@ -301,7 +220,7 @@ describe('external clipboard widget', () => {
   });
 
   it('stays expanded while a control has keyboard focus', async () => {
-    await setExternalFileClipboard([createDirEntry()]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry()]);
     const wrapper = mountWidget();
     const pill = wrapper.find('.external-clipboard-widget__pill');
     const discardButton = wrapper.find<HTMLButtonElement>('.external-clipboard-widget__discard');
@@ -319,7 +238,7 @@ describe('external clipboard widget', () => {
   });
 
   it('disables a pane in the paste dropdown the clipboard cannot be pasted into', async () => {
-    await setExternalFileClipboard([createDirEntry({ path: 'C:/Left/file.txt' })], 'move');
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry({ path: 'C:/Left/file.txt' })], 'move');
     const wrapper = mountWidget(createContext(splitViewTargets));
 
     await getPasteButtons(wrapper)[0].trigger('click');

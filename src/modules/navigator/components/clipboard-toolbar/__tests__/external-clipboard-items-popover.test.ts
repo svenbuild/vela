@@ -15,10 +15,17 @@ import {
   enableAutoUnmount,
   flushPromises,
   mount,
+  type DOMWrapper,
 } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { defineComponent, ref } from 'vue';
-import type { DirEntry } from '@/types/dir-entry';
+import { defineComponent } from 'vue';
+import { createTextFileEntry } from '@/test-support/dir-entries';
+import {
+  createContext,
+  getPaneMenuItems,
+  setExternalFileClipboard,
+  splitViewTargets,
+} from '@/test-support/external-clipboard';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
 import ExternalClipboardItemsPopover from '../external-clipboard-items-popover.vue';
@@ -47,19 +54,9 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
-vi.mock('@tauri-apps/api/path', () => ({
-  resolveResource: vi.fn(() => Promise.resolve('icon.png')),
-}));
-
-vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({
-    onFocusChanged: vi.fn(() => Promise.resolve(() => {})),
-  }),
-}));
-
-vi.mock('@crabnebula/tauri-plugin-drag', () => ({
-  startDrag: vi.fn(),
-}));
+vi.mock('@tauri-apps/api/path', () => import('@/test-support/tauri-mocks'));
+vi.mock('@tauri-apps/api/window', () => import('@/test-support/tauri-mocks'));
+vi.mock('@crabnebula/tauri-plugin-drag', () => import('@/test-support/tauri-mocks'));
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -78,83 +75,10 @@ type SavedClipboardImage = {
   sizeBytes: number;
 };
 
-function createDirEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'file.txt',
-    ext: 'txt',
-    path: 'C:/Source/file.txt',
-    size: 100,
-    item_count: null,
-    modified_time: 1,
-    accessed_time: 1,
-    created_time: 1,
-    mime: 'text/plain',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
-    ...overrides,
-  };
-}
-
-function createContext(pasteTargets: ExternalClipboardPasteTarget[]): ExternalClipboardContext {
-  return {
-    pasteTargets: ref(pasteTargets),
-    restFootprintPx: ref(0),
-    pasteClipboard: vi.fn(() => Promise.resolve()),
-    transferEntriesTo: vi.fn(() => Promise.resolve(true)),
-    copyClipboardImageTo: vi.fn(() => Promise.resolve()),
-  };
-}
-
 const singlePaneTargets: ExternalClipboardPasteTarget[] = [{
   paneIndex: null,
   path: 'C:/Target',
 }];
-
-const splitViewTargets: ExternalClipboardPasteTarget[] = [
-  {
-    paneIndex: 0,
-    path: 'C:/Left',
-  },
-  {
-    paneIndex: 1,
-    path: 'C:/Right',
-  },
-];
-
-async function setExternalFileClipboard(entries: DirEntry[], operation: 'copy' | 'move' = 'copy') {
-  invokeMock.mockImplementation(async (commandName: string, args?: { paths?: string[] }) => {
-    if (commandName === 'read_system_clipboard_files') {
-      return {
-        paths: entries.map(entry => entry.path),
-        operation,
-      };
-    }
-
-    if (commandName === 'paths_are_directories') {
-      return entries.map(entry => entry.is_dir);
-    }
-
-    if (commandName === 'get_dir_entries_with_timeout') {
-      return args?.paths?.map(path => entries.find(entry => entry.path === path));
-    }
-
-    return undefined;
-  });
-
-  const clipboardStore = useClipboardStore();
-  await clipboardStore.syncFromSystemClipboard();
-  return clipboardStore;
-}
-
-function getPaneMenuItems() {
-  return Array.from(document.body.querySelectorAll<HTMLElement>('.external-clipboard-paste-menu__item'));
-}
 
 function mountPopover(context: ExternalClipboardContext, open = true) {
   return mount(ExternalClipboardItemsPopover, {
@@ -172,6 +96,18 @@ function mountPopover(context: ExternalClipboardContext, open = true) {
   });
 }
 
+async function startDrag(element: DOMWrapper<Element>) {
+  await element.trigger('mousedown', {
+    button: 0,
+    clientX: 10,
+    clientY: 10,
+  });
+  window.dispatchEvent(new MouseEvent('mousemove', {
+    clientX: 40,
+    clientY: 40,
+  }));
+}
+
 enableAutoUnmount(afterEach);
 
 describe('external clipboard items popover', () => {
@@ -186,8 +122,8 @@ describe('external clipboard items popover', () => {
   });
 
   it('pastes one card into the active pane without removing it from the list', async () => {
-    const entry = createDirEntry({ path: 'C:/Source/one.txt' });
-    const clipboardStore = await setExternalFileClipboard([entry, createDirEntry({ path: 'C:/Source/two.txt' })]);
+    const entry = createTextFileEntry({ path: 'C:/Source/one.txt' });
+    const clipboardStore = await setExternalFileClipboard(invokeMock, [entry, createTextFileEntry({ path: 'C:/Source/two.txt' })]);
     const context = createContext(singlePaneTargets);
     const wrapper = mountPopover(context);
 
@@ -199,9 +135,9 @@ describe('external clipboard items popover', () => {
   });
 
   it('moves a cut card and removes only that item from the clipboard', async () => {
-    const firstEntry = createDirEntry({ path: 'C:/Left/one.txt' });
-    const secondEntry = createDirEntry({ path: 'C:/Left/two.txt' });
-    const clipboardStore = await setExternalFileClipboard([firstEntry, secondEntry], 'move');
+    const firstEntry = createTextFileEntry({ path: 'C:/Left/one.txt' });
+    const secondEntry = createTextFileEntry({ path: 'C:/Left/two.txt' });
+    const clipboardStore = await setExternalFileClipboard(invokeMock, [firstEntry, secondEntry], 'move');
     const context = createContext(splitViewTargets);
     const wrapper = mountPopover(context);
 
@@ -219,8 +155,8 @@ describe('external clipboard items popover', () => {
   });
 
   it('disables a pane paste target that is inside the copied folder', async () => {
-    await setExternalFileClipboard([
-      createDirEntry({
+    await setExternalFileClipboard(invokeMock, [
+      createTextFileEntry({
         name: 'Left',
         path: 'C:/Left',
         is_dir: true,
@@ -306,22 +242,14 @@ describe('external clipboard items popover', () => {
   });
 
   it('drags a card as a locked copy and keeps it in the list after the drop', async () => {
-    const entry = createDirEntry({ path: 'C:/Source/one.txt' });
-    const clipboardStore = await setExternalFileClipboard([entry]);
+    const entry = createTextFileEntry({ path: 'C:/Source/one.txt' });
+    const clipboardStore = await setExternalFileClipboard(invokeMock, [entry]);
     const context = createContext(splitViewTargets);
     const wrapper = mountPopover(context);
     const dragSession = useFileBrowserDragSession();
     document.elementFromPoint = vi.fn(() => null);
 
-    await wrapper.find('.external-clipboard-card').trigger('mousedown', {
-      button: 0,
-      clientX: 10,
-      clientY: 10,
-    });
-    window.dispatchEvent(new MouseEvent('mousemove', {
-      clientX: 40,
-      clientY: 40,
-    }));
+    await startDrag(wrapper.find('.external-clipboard-card'));
     await wrapper.vm.$nextTick();
 
     expect(dragSession.dragState.value.isActive).toBe(true);
@@ -349,23 +277,15 @@ describe('external clipboard items popover', () => {
   });
 
   it('drags a cut card as a locked move and removes it after transfer', async () => {
-    const firstEntry = createDirEntry({ path: 'C:/Source/one.txt' });
-    const secondEntry = createDirEntry({ path: 'C:/Source/two.txt' });
-    const clipboardStore = await setExternalFileClipboard([firstEntry, secondEntry], 'move');
+    const firstEntry = createTextFileEntry({ path: 'C:/Source/one.txt' });
+    const secondEntry = createTextFileEntry({ path: 'C:/Source/two.txt' });
+    const clipboardStore = await setExternalFileClipboard(invokeMock, [firstEntry, secondEntry], 'move');
     const context = createContext(splitViewTargets);
     const wrapper = mountPopover(context);
     const dragSession = useFileBrowserDragSession();
     document.elementFromPoint = vi.fn(() => null);
 
-    await wrapper.findAll('.external-clipboard-card')[0].trigger('mousedown', {
-      button: 0,
-      clientX: 10,
-      clientY: 10,
-    });
-    window.dispatchEvent(new MouseEvent('mousemove', {
-      clientX: 40,
-      clientY: 40,
-    }));
+    await startDrag(wrapper.findAll('.external-clipboard-card')[0]);
     await wrapper.vm.$nextTick();
 
     expect(dragSession.dragState.value.operationType).toBe('move');
@@ -404,15 +324,7 @@ describe('external clipboard items popover', () => {
     const dragSession = useFileBrowserDragSession();
     document.elementFromPoint = vi.fn(() => null);
 
-    await wrapper.find('.external-clipboard-card').trigger('mousedown', {
-      button: 0,
-      clientX: 10,
-      clientY: 10,
-    });
-    window.dispatchEvent(new MouseEvent('mousemove', {
-      clientX: 40,
-      clientY: 40,
-    }));
+    await startDrag(wrapper.find('.external-clipboard-card'));
 
     expect(dragSession.dragState.value.isActive).toBe(false);
 
@@ -431,19 +343,11 @@ describe('external clipboard items popover', () => {
   });
 
   it('does not start a drag from the paste buttons', async () => {
-    await setExternalFileClipboard([createDirEntry()]);
+    await setExternalFileClipboard(invokeMock, [createTextFileEntry()]);
     const wrapper = mountPopover(createContext(singlePaneTargets));
     const dragSession = useFileBrowserDragSession();
 
-    await wrapper.find('.external-clipboard-paste-button').trigger('mousedown', {
-      button: 0,
-      clientX: 10,
-      clientY: 10,
-    });
-    window.dispatchEvent(new MouseEvent('mousemove', {
-      clientX: 40,
-      clientY: 40,
-    }));
+    await startDrag(wrapper.find('.external-clipboard-paste-button'));
 
     expect(dragSession.dragState.value.isActive).toBe(false);
   });

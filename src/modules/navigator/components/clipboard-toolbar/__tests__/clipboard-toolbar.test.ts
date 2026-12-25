@@ -13,7 +13,7 @@ import {
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent } from 'vue';
-import type { DirEntry } from '@/types/dir-entry';
+import { createTextFileEntry } from '@/test-support/dir-entries';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import ClipboardToolbar from '../clipboard-toolbar.vue';
@@ -73,29 +73,6 @@ const InputStub = defineComponent({
   template: '<input />',
 });
 
-function createDirEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'file.txt',
-    ext: 'txt',
-    path: 'C:/Source/file.txt',
-    size: 100,
-    item_count: null,
-    modified_time: 1,
-    accessed_time: 1,
-    created_time: 1,
-    mime: 'text/plain',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
-    ...overrides,
-  };
-}
-
 function mountToolbar() {
   return mount(ClipboardToolbar, {
     props: {
@@ -154,7 +131,7 @@ describe('clipboard toolbar', () => {
 
     const clipboardStore = useClipboardStore();
     clipboardStore.setClipboard('copy', [
-      createDirEntry({
+      createTextFileEntry({
         name: 'Videos',
         path: folderPath,
         size: 0,

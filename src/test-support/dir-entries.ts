@@ -31,6 +31,20 @@ export function createFileEntry(path: string, overrides: Partial<DirEntry> = {})
   };
 }
 
+/** A text file with its links looked up, as it is on the clipboard. */
+export function createTextFileEntry(overrides: Partial<DirEntry> = {}): DirEntry {
+  return createFileEntry('C:/Source/file.txt', {
+    ext: 'txt',
+    size: 100,
+    modified_time: 1,
+    accessed_time: 1,
+    created_time: 1,
+    mime: 'text/plain',
+    ...NO_LINKS,
+    ...overrides,
+  });
+}
+
 export function createFolderEntry(path: string, overrides: Partial<DirEntry> = {}): DirEntry {
   return createFileEntry(path, {
     is_file: false,
