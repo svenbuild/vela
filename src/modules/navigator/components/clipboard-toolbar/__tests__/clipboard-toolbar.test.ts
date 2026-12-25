@@ -19,23 +19,21 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import ClipboardToolbar from '../clipboard-toolbar.vue';
 
 const invokeMock = vi.hoisted(() => vi.fn());
-const convertFileSrcMock = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
-const clipboardSettingsMock = vi.hoisted(() => ({
-  showToolbarForExternalImages: true,
-  showToolbarForExternalPaths: true,
-}));
 
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: {
-      clipboard: clipboardSettingsMock,
+      clipboard: {
+        showToolbarForExternalImages: true,
+        showToolbarForExternalPaths: true,
+      },
       navigator: { officePreviews: false },
     },
   }),
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
-  convertFileSrc: (path: string) => convertFileSrcMock(path),
+  convertFileSrc: (path: string) => `asset://${path}`,
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
@@ -45,30 +43,14 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key: string, values?: Record<string, unknown>) => {
-      if (key === 'fileBrowser.itemsPrepared') {
-        return `${values?.count ?? 0} items`;
-      }
-
-      if (key === 'image') {
-        return 'Image';
-      }
-
-      return key;
-    },
+    t: (key: string) => key,
   }),
 }));
 
 vi.mock('@/localization', () => ({
   i18n: {
     global: {
-      t: (key: string, values?: Record<string, unknown>) => {
-        if (key === 'fileBrowser.itemsPrepared') {
-          return `${values?.count ?? 0} items`;
-        }
-
-        return key;
-      },
+      t: (key: string) => key,
     },
   },
 }));
@@ -143,7 +125,6 @@ describe('clipboard toolbar', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     invokeMock.mockReset();
-    convertFileSrcMock.mockClear();
     invokeMock.mockResolvedValue(undefined);
   });
 

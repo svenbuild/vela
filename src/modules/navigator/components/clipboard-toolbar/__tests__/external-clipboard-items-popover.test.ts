@@ -29,7 +29,6 @@ import {
 } from '../external-clipboard-context';
 
 const invokeMock = vi.hoisted(() => vi.fn());
-const convertFileSrcMock = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
 
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
@@ -44,7 +43,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
-  convertFileSrc: (path: string) => convertFileSrcMock(path),
+  convertFileSrc: (path: string) => `asset://${path}`,
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
@@ -185,7 +184,6 @@ describe('external clipboard items popover', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     invokeMock.mockReset();
-    convertFileSrcMock.mockClear();
     invokeMock.mockResolvedValue(undefined);
   });
 

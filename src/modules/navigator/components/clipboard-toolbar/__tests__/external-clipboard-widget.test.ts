@@ -62,25 +62,7 @@ vi.mock('@crabnebula/tauri-plugin-drag', () => ({
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key: string, values?: Record<string, unknown>) => {
-      if (key === 'fileBrowser.itemsPrepared') {
-        return `${values?.count ?? 0} items`;
-      }
-
-      if (key === 'image') {
-        return 'Image';
-      }
-
-      if (key === 'fileBrowser.copiedInApp') {
-        return `Copied in ${values?.app ?? ''}`;
-      }
-
-      if (key === 'fileBrowser.cutInApp') {
-        return `Cut in ${values?.app ?? ''}`;
-      }
-
-      return key;
-    },
+    t: (key: string) => key,
   }),
 }));
 

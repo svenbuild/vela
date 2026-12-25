@@ -408,9 +408,6 @@ async function waitForSuggestionDebounce() {
 
 describe('address bar editor dialog', () => {
   beforeEach(() => {
-    userStatsMock.sortedHistory = [];
-    userStatsMock.removeFromHistory.mockReset();
-    userPathsMock.homeDir = 'C:/Users/aleks';
     invokeMock.mockReset();
     invokeMock.mockResolvedValue(true);
     matchesShortcutMock.mockReset();

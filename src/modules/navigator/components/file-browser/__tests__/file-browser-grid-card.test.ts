@@ -39,7 +39,6 @@ vi.mock('@/modules/navigator/composables/use-device-pixel-preview-size', () => (
 }));
 vi.mock('@/stores/runtime/platform', () => ({
   usePlatformStore: () => ({
-    isLinux: false,
     isWindows: false,
   }),
 }));

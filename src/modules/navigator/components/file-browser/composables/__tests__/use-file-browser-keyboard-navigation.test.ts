@@ -124,8 +124,6 @@ function createKeyboardNavigationHarness(options: {
     selectedEntries,
     lastSelectedEntry,
     focusedEntry,
-    selectEntry,
-    selectRange,
     scrollToPath,
     goUp,
     openEntries,

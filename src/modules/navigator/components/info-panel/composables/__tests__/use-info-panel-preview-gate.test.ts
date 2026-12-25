@@ -204,7 +204,6 @@ describe('useInfoPanelPreviewGate', () => {
   });
 
   it('checks a text-by-content file again when it changed on disk', async () => {
-    invokeMock.mockReset();
     invokeMock.mockResolvedValue(true);
     const selectedEntry = ref<DirEntry | null>(createFileEntry('changed.TUI', 100));
     const gate = mountPreviewGate(selectedEntry);
@@ -221,7 +220,6 @@ describe('useInfoPanelPreviewGate', () => {
   });
 
   it('does not read unknown files when the text preview is turned off', async () => {
-    invokeMock.mockReset();
     useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;
     mountPreviewGate(ref<DirEntry | null>(createFileEntry('other.TUI', 100)));
     await nextTick();

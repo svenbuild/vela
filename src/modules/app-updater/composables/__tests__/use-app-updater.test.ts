@@ -26,6 +26,8 @@ const {
     },
   };
 
+  const userSettingsSetMock = vi.fn(async () => undefined);
+
   return {
     getVersionMock: vi.fn(async () => '2.0.0'),
     invokeMock: vi.fn(),
@@ -40,15 +42,13 @@ const {
     toastCustomMock: vi.fn(),
     toastDismissMock: vi.fn(),
     toastErrorMock: vi.fn(),
-    userSettingsSetMock: vi.fn(async () => undefined),
+    userSettingsSetMock,
     userSettingsStoreState: {
       userSettings,
-      set: vi.fn(async () => undefined),
+      set: userSettingsSetMock,
     },
   };
 });
-
-userSettingsStoreState.set = userSettingsSetMock;
 
 const busy = ref(false);
 const saveBeforeExit = vi.fn();

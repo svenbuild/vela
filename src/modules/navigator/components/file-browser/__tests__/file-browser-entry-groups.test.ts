@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   getFileBrowserEntryOrder,
@@ -11,11 +11,6 @@ import {
   getFileBrowserSizeSectionId,
 } from '../file-browser-entry-groups';
 import { sortFileBrowserEntries } from '../utils/file-browser-sort';
-
-vi.mock('@/utils/local-day', async importOriginal => ({
-  ...await importOriginal<typeof import('@/utils/local-day')>(),
-  getLocalDayStart: vi.fn(() => new Date(2026, 5, 10).getTime()),
-}));
 
 function createEntry(name: string, overrides: Partial<DirEntry> = {}): DirEntry {
   const isDirectory = overrides.is_dir ?? false;

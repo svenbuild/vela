@@ -52,12 +52,6 @@ const global = {
     ContextMenuSub: true,
     ContextMenuSubContent: true,
     ContextMenuSubTrigger: true,
-    DropdownMenuRadioGroup: true,
-    DropdownMenuRadioItem: true,
-    DropdownMenuSeparator: true,
-    DropdownMenuSub: true,
-    DropdownMenuSubContent: true,
-    DropdownMenuSubTrigger: true,
   },
 };
 

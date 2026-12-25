@@ -64,7 +64,6 @@ function selectDocumentText(): Selection {
 function createBoxSelectionHarness(): {
   entriesContainer: HTMLElement;
   handleEntriesContainerPointerDown: (event: PointerEvent) => void;
-  paneElement: HTMLElement;
   wrapper: VueWrapper;
 } {
   const paneElement = createElementWithRect('file-browser');
@@ -112,7 +111,6 @@ function createBoxSelectionHarness(): {
   return {
     entriesContainer,
     handleEntriesContainerPointerDown,
-    paneElement,
     wrapper,
   };
 }
@@ -137,7 +135,6 @@ describe('useFileBrowserBoxSelection', () => {
     }
     finally {
       harness.wrapper.unmount();
-      harness.paneElement.remove();
     }
   });
 
@@ -156,7 +153,6 @@ describe('useFileBrowserBoxSelection', () => {
     }
     finally {
       harness.wrapper.unmount();
-      harness.paneElement.remove();
     }
   });
 });

@@ -16,11 +16,10 @@ import {
 
 function entry(path: string, options?: {
   isFile?: boolean;
-  name?: string;
 }): DirEntry {
   const isFile = options?.isFile ?? false;
   const pathSegments = path.split('/').filter(Boolean);
-  const name = options?.name ?? pathSegments[pathSegments.length - 1] ?? path;
+  const name = pathSegments[pathSegments.length - 1] ?? path;
 
   return {
     name,
@@ -218,10 +217,9 @@ describe('address bar editor utils', () => {
 
   it('filters parent entries when the typed path matches a directory name without a trailing separator', async () => {
     const parentEntries = [
-      entry('/workspace/test', { name: 'test' }),
+      entry('/workspace/test'),
       entry('/workspace/test.txt', {
         isFile: true,
-        name: 'test.txt',
       }),
     ];
     const readDir = vi.fn(async (pathArg: string) => {
@@ -259,7 +257,6 @@ describe('address bar editor utils', () => {
   it('filters to a concrete file entry when its full path is typed without a trailing separator', async () => {
     const fileEntry = entry('/workspace/readme.md', {
       isFile: true,
-      name: 'readme.md',
     });
     const readDir = vi.fn(async (pathArg: string) => {
       if (pathArg === '/workspace') {
@@ -380,11 +377,10 @@ describe('address bar editor utils', () => {
 
   it('lists home children for a ~/ prefix', async () => {
     const homeEntries = [
-      entry('/home/user/Desktop', { name: 'Desktop' }),
-      entry('/home/user/Documents', { name: 'Documents' }),
+      entry('/home/user/Desktop'),
+      entry('/home/user/Documents'),
       entry('/home/user/notes.txt', {
         isFile: true,
-        name: 'notes.txt',
       }),
     ];
     const readDir = vi.fn(async (directoryPath: string) => {
@@ -419,8 +415,8 @@ describe('address bar editor utils', () => {
 
   it('lists the home directory for ~/ and keeps a trailing home slash from producing //', async () => {
     const homeEntries = [
-      entry('/home/user/Desktop', { name: 'Desktop' }),
-      entry('/home/user/Documents', { name: 'Documents' }),
+      entry('/home/user/Desktop'),
+      entry('/home/user/Documents'),
     ];
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === '/home/user') {
@@ -454,7 +450,7 @@ describe('address bar editor utils', () => {
 
   it('lists windows home children for a backslash tilde prefix', async () => {
     const homeEntries = [
-      entry('C:/Users/aleks/Desktop', { name: 'Desktop' }),
+      entry('C:/Users/aleks/Desktop'),
     ];
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === 'C:/Users/aleks') {
@@ -486,16 +482,16 @@ describe('address bar editor utils', () => {
   });
 
   it('returns only the home entry for a bare tilde when a sibling name contains the home leaf', async () => {
-    const homeEntry = entry('C:/Users/fault', { name: 'fault' });
+    const homeEntry = entry('C:/Users/fault');
     const queries = ['~', 'C:/Users/fault'];
 
     for (const query of queries) {
       const readDir = vi.fn(async (directoryPath: string) => {
         if (directoryPath === 'C:/Users') {
           return dirContents('C:/Users', [
-            entry('C:/Users/Default', { name: 'Default' }),
+            entry('C:/Users/Default'),
             homeEntry,
-            entry('C:/Users/Public', { name: 'Public' }),
+            entry('C:/Users/Public'),
           ]);
         }
 
@@ -534,7 +530,7 @@ describe('address bar editor utils', () => {
   });
 
   it('returns the drive itself when home is that drive root', async () => {
-    const driveEntry = entry('C:/', { name: 'C:' });
+    const driveEntry = entry('C:/');
     const readDir = vi.fn();
     const getDirEntry = vi.fn(async () => driveEntry);
 
@@ -565,7 +561,7 @@ describe('address bar editor utils', () => {
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === 'C:/Users') {
         return dirContents('C:/Users', [
-          entry('C:/Users/fault', { name: 'fault' }),
+          entry('C:/Users/fault'),
         ]);
       }
 

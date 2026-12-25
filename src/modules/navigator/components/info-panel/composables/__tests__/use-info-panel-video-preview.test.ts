@@ -99,7 +99,6 @@ describe('useInfoPanelVideoPreview', () => {
     });
 
     const userSettingsStore = useUserSettingsStore();
-    userSettingsStore.userSettings.navigator.infoPanel.muteVideoPreviewByDefault = false;
     userSettingsStore.userSettings.navigator.infoPanel.autoplayVideoPreview = false;
   });
 
