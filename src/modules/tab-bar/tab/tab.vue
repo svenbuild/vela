@@ -72,11 +72,9 @@ const dragSession = useFileBrowserDragSession();
 const activeFileBrowserDragState = dragSession.dragState;
 const { tabDragState, stopTabDrag } = useTabDrag();
 
-const showTabPreview = true;
 const LONG_PRESS_DELAY = 500;
 const TAB_DRAG_HOVER_OPEN_DELAY = 500;
 
-const tabRef = ref<HTMLElement | null>(null);
 const isDropdownOpen = ref(false);
 const isLongPressing = ref(false);
 const isPressing = ref(false);
@@ -135,7 +133,7 @@ const canCloseDuplicateTabs = computed(() => workspacesStore.hasDuplicatePathTab
 const dropTargetTab = computed(() => (props.tab.type === 'directory' ? props.tab : undefined));
 const isFileBrowserDragActive = computed(() => activeFileBrowserDragState.value.isActive);
 const isTabPreviewDisabled = computed(() =>
-  !(props.previewEnabled && showTabPreview) || isDropdownOpen.value || isFileBrowserDragActive.value || !!tabDragState.value,
+  !props.previewEnabled || isDropdownOpen.value || isFileBrowserDragActive.value || !!tabDragState.value,
 );
 const canDropOnTab = computed(() => isFileBrowserDragActive.value && !!dropTargetTab.value?.path);
 
@@ -250,7 +248,6 @@ function closeAllTabs() {
 }
 
 onBeforeUnmount(() => {
-  isDragOver.value = false;
   stopDragHoverOpenTimer();
 });
 </script>
@@ -269,7 +266,6 @@ onBeforeUnmount(() => {
           :disabled="true"
         >
           <div
-            ref="tabRef"
             v-wave
             class="tab"
             :class="{ 'tab--active-title-bold': userSettingsStore.userSettings.navigator.boldActiveTabTitle }"
@@ -304,8 +300,6 @@ onBeforeUnmount(() => {
 
             <button
               class="tab__close-button"
-              x-small
-              icon
               :aria-label="t('close')"
               @click.stop="emit('close-tab', props.tab)"
             >
