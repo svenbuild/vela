@@ -22,9 +22,10 @@ import {
 import { FileArchiveIcon, PackageOpenIcon } from '@lucide/vue';
 import { FILE_BROWSER_CONTEXT_KEY } from './composables/use-file-browser-context';
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
+import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
-import normalizePath, { getParentPath, getPathDisplayName, joinPath } from '@/utils/normalize-path';
+import normalizePath, { canonicalizePath, getParentPath, getPathDisplayName, joinPath } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
 import { CREATABLE_ARCHIVE_EXTENSIONS, isArchiveEntryPath, isArchiveFileName } from '@/utils/archive-browse';
 
@@ -37,6 +38,7 @@ const { t } = useI18n();
 const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined)?.value;
 
 const archiveJobsStore = useArchiveJobsStore();
+const dirSizesStore = useDirSizesStore();
 const workspacesStore = useWorkspacesStore();
 
 function parentDirectoryOfEntry(entry: DirEntry): string {
@@ -169,7 +171,7 @@ async function startArchiveJob(
     await archiveJobsStore.startJob(request, {
       label: operationLabel,
       displayPath: displayName,
-      onComplete: (detail) => {
+      onComplete: async (detail) => {
         if (request.kind === 'compress') {
           afterArchiveComplete(detail);
           return;
@@ -180,6 +182,11 @@ async function startArchiveJob(
           const archiveParent = request.kind === 'extractToNamedFolder' ? getParentPath(request.archivePath) : null;
 
           if (archiveParent) paths.push(joinPath(archiveParent, getPathDisplayName(detail.resultPath)));
+
+          // Folders that show their size were measured while the archive was still being unpacked.
+          const folderPrefix = canonicalizePath(detail.resultPath).replace(/\/?$/, '/');
+          const measuredPaths = [...dirSizesStore.sizes.keys()].filter(path => path.startsWith(folderPrefix));
+          await dirSizesStore.refreshSizesAfterCopyMove([], detail.resultPath, measuredPaths);
           workspacesStore.handleDirectoryContentsChanged(paths, true);
         }
 

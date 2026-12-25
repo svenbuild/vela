@@ -830,6 +830,10 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     const requestIds = paths.flatMap(path => explicitRequestIds.get(path) ?? []);
 
     for (const path of paths) {
+      if (explicitRequestIds.has(path)) {
+        useStatusCenterStore().completeOperation(`dir-size-${path}`, 'cancelled');
+      }
+
       sizes.value.delete(path);
       pendingPaths.value.delete(path);
       invalidateBatchRequests(path);

@@ -3,7 +3,7 @@
 
 // @vitest-environment jsdom
 
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import FileBrowserArchiveSubmenu from '../file-browser-archive-submenu.vue';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
@@ -13,9 +13,29 @@ vi.mock('vue-i18n', async original => ({
   ...await original<typeof import('vue-i18n')>(),
   useI18n: () => ({ t: (key: string) => key }),
 }));
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => null) }));
-vi.mock('@/stores/runtime/archive-jobs', () => ({ useArchiveJobsStore: () => ({}) }));
-vi.mock('@/stores/storage/workspaces', () => ({ useWorkspacesStore: () => ({}) }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async (command: string) => {
+    if (command === 'extract_folder_name') return 'a';
+    if (command === 'check_archive') return {
+      encrypted: false,
+      encodingUndetermined: false,
+    };
+    return null;
+  }),
+}));
+type JobHandlers = { onComplete: (detail: { resultPath: string }) => Promise<void> | void };
+const startJob = vi.hoisted(() => vi.fn());
+const refreshSizes = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/stores/runtime/archive-jobs', () => ({ useArchiveJobsStore: () => ({ startJob }) }));
+vi.mock('@/stores/storage/workspaces', () => ({
+  useWorkspacesStore: () => ({ handleDirectoryContentsChanged: vi.fn() }),
+}));
+vi.mock('@/stores/runtime/dir-sizes', () => ({
+  useDirSizesStore: () => ({
+    sizes: new Map(['/d/photos', '/d/photos/2026', '/dx'].map(path => [path, {}])),
+    refreshSizesAfterCopyMove: refreshSizes,
+  }),
+}));
 
 function fileAt(path: string): DirEntry {
   return {
@@ -65,5 +85,18 @@ describe('archive submenu', () => {
     const inArchive = renderSubmenu(fileAt('/d/a.zip/notes.txt'));
     expect(inArchive.text()).not.toContain('fileBrowser.archive.compress');
     inArchive.unmount();
+  });
+
+  it('measures folders again that were measured while an archive was unpacked', async () => {
+    startJob.mockImplementation(async (_request: unknown, handlers: JobHandlers) => {
+      await handlers.onComplete({ resultPath: '/d' });
+    });
+    const submenu = renderSubmenu(fileAt('/d/a.zip'));
+    await flushPromises();
+    await (submenu.vm as unknown as { handleExtractHere: () => Promise<void> }).handleExtractHere();
+    await flushPromises();
+
+    expect(refreshSizes).toHaveBeenCalledExactlyOnceWith([], '/d', ['/d/photos', '/d/photos/2026']);
+    submenu.unmount();
   });
 });

@@ -26,6 +26,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 }));
 
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
+import { useStatusCenterStore } from '@/stores/runtime/status-center';
 
 type InvokeCall = {
   command: string;
@@ -370,6 +371,7 @@ describe('useDirSizesStore directory size watch', () => {
 
     const scan = store.requestSizeFull(path);
     await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'prepare_dir_size'));
+    expect(useStatusCenterStore().activeOperations).toHaveLength(1);
     const [, args] = invokeMock.mock.calls.find(call => call[0] === 'prepare_dir_size')!;
     await store.invalidate([path]);
 
@@ -377,6 +379,7 @@ describe('useDirSizesStore directory size watch', () => {
       paths: [path],
       requestIds: [args.requestId],
     });
+    expect(useStatusCenterStore().activeOperations).toEqual([]);
     prepared.resolve();
     await scan;
   });
