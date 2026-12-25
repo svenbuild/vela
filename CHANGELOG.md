@@ -20,6 +20,8 @@ the heading format `## [version] - date`.
   freezes the window for seconds each time. The very first one after an install
   or an update still can.
 - The file list shows sooner after the start.
+- Quick View opens about a second sooner when you press Space right after the
+  start. Vela no longer makes its window twice then.
 - Thumbnails fade in as quickly as everything else and follow the animation
   speed setting.
 - Thumbnails of photos need about 30 % less computing time, and folders with

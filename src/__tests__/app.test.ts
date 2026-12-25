@@ -32,7 +32,11 @@ describe('window layout while the first page loads', () => {
     const router = createRouter({
       history,
       routes: [
-        { path: '/', name: 'home', component: {} },
+        {
+          path: '/',
+          name: 'home',
+          component: {},
+        },
         ...[quickViewRoute, printViewRoute, fileDialogRoute].map(route => ({
           path: route.path,
           name: route.name,

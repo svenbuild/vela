@@ -302,6 +302,31 @@ describe('auxiliary-windows', () => {
     expect(windows).toEqual([]);
   });
 
+  it.each([
+    [true, 'hides', 0],
+    [false, 'closes', 1],
+  ])('with prelaunch %s, a release during the start %s the window', async (prelaunch, _result, destroyed) => {
+    const { releaseAuxiliaryWindow, runAuxiliaryWindowTask } = await import('@/utils/auxiliary-windows');
+    performanceSettings.prelaunchQuickViewWindow = prelaunch;
+    const starting = createQuickViewWindowStub();
+    let windows: typeof starting[] = [];
+    let released: Promise<void> | undefined;
+    getAllWindowsMock.mockImplementation(async () => windows);
+    destroyMock.mockImplementation(async () => {
+      windows = [];
+    });
+    createAuxiliaryWindowMock.mockImplementationOnce(() => {
+      windows = [starting];
+      released = releaseAuxiliaryWindow('quick-view');
+    });
+
+    await expect(runAuxiliaryWindowTask('quick-view', async ({ window }) => window)).resolves.toBeNull();
+    await released;
+
+    expect(destroyMock).toHaveBeenCalledTimes(destroyed);
+    expect(windows).toHaveLength(1 - destroyed);
+  });
+
   it('returns null when acquire is called outside the main webview', async () => {
     getCurrentWebviewWindowMock.mockReturnValue({ label: 'quick-view' });
 

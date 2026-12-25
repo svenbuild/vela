@@ -307,8 +307,8 @@ async function createAuxiliaryWindow(
   }
 
   if (!isOperationCurrent(label, generation)) {
-    // The next operation is already queued. It will either use this ready window
-    // or close it according to the current prelaunch setting.
+    // The next operation is already queued. It uses this ready window, or hides or
+    // closes it according to the current prelaunch setting.
     return null;
   }
 
