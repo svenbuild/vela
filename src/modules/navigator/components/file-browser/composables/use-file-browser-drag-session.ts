@@ -127,7 +127,7 @@ function findDropTarget(clientX: number, clientY: number): DropTargetInfo | null
   return null;
 }
 
-function updateDropTargetAttributes(targetPath: string, targetElement?: Element | null) {
+export function updateDropTargetAttributes(targetPath: string, targetElement?: Element | null) {
   for (const container of dropTargetRegistry) {
     const containerElement = container.entriesContainerRef.value;
     if (!containerElement) continue;

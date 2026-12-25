@@ -25,6 +25,7 @@ import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
+import { updateDropTargetAttributes } from './use-file-browser-drag-session';
 
 import { collectPageDropTargets, findPageDropTarget, type PageDropTarget } from '@/utils/page-drop-targets';
 
@@ -89,35 +90,6 @@ export function useFileBrowserExternalDrop(options: {
 
     if (latestDragLogicalPosition) {
       updateTargetAtLogicalPosition(latestDragLogicalPosition.x, latestDragLogicalPosition.y, true);
-    }
-  }
-
-  function updateDropTargetAttributes(targetPath: string) {
-    const dropTargetRegistry = getDropTargetRegistry();
-
-    for (const container of dropTargetRegistry) {
-      const containerElement = container.entriesContainerRef.value;
-      if (!containerElement) continue;
-
-      containerElement.querySelectorAll('[data-drag-over]').forEach((element) => {
-        element.removeAttribute('data-drag-over');
-      });
-    }
-
-    if (targetPath) {
-      for (const container of dropTargetRegistry) {
-        const containerElement = container.entriesContainerRef.value;
-        if (!containerElement) continue;
-
-        const targetElement = containerElement.querySelector(
-          `[data-entry-path="${CSS.escape(targetPath)}"]`,
-        );
-
-        if (targetElement) {
-          targetElement.setAttribute('data-drag-over', '');
-          break;
-        }
-      }
     }
   }
 
