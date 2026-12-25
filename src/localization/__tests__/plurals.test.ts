@@ -50,8 +50,26 @@ describe('plural texts', () => {
       .toEqual(['1 файл', '2 файла', '5 файлов', '11 файлов', '21 файл', '111 файлов', '121 файл']);
 
     await activateLocale('sl');
-    expect([1, 5, 21, 101].map(count => i18n.global.t('fileBrowser.fileCount', count)))
-      .toEqual(['1 datoteka', '5 datotek', '21 datotek', '101 datoteka']);
+    expect([1, 2, 3, 5, 21, 101, 102, 104].map(count => i18n.global.t('fileBrowser.fileCount', count)))
+      .toEqual([
+        '1 datoteka', '2 datoteki', '3 datoteke', '5 datotek', '21 datotek',
+        '101 datoteka', '102 datoteki', '104 datoteke',
+      ]);
+  });
+
+  // The nouns of the counted texts in their form for 5 and more. For 2 to 4 they look different.
+  it.each([
+    ['ru', /\{?\d+\}? (?:элементов|файлов|папок|операций|ссылок|проблем|результатов|часов|дней)(?![а-я])/],
+    ['sl', /\d+ (?:predmetov|elementov|datotek|map|opravil|povezav|težav|zadetkov|ur)(?![a-zčšž])/],
+  ])('has an own form for 2, 3 and 4 in %s', async (locale, manyForm) => {
+    await activateLocale(locale);
+    // "for copying 2 items" takes the same form as "5 items" in both languages.
+    const wrong = pluralKeys(englishMessages)
+      .filter(key => !key.startsWith('drag.'))
+      .flatMap(key => [2, 3, 4].map(count => `${key}: ${translate(key, count)}`))
+      .filter(text => manyForm.test(text));
+
+    expect(wrong).toEqual([]);
   });
 
   it.each([

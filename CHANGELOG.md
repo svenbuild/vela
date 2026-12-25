@@ -25,8 +25,8 @@ the heading format `## [version] - date`.
   stops the window, and folders open faster when many files have tags.
 - LAN share: when files cannot be uploaded, the page names them instead of
   showing only the number of finished files.
-- Russian and Slovenian: comparing folders no longer fails, and 21 files no
-  longer show as 1 file. In several languages the dashboard shows "1 day ago"
+- Russian and Slovenian: comparing folders no longer fails, 21 files no longer
+  show as 1 file, and counts of 2 to 4 use the right word form. In several languages the dashboard shows "1 day ago"
   instead of "1 days ago".
 - ZIP files can be unpacked with the encoding IBM437, which always failed before.
 - After unpacking an archive, folder sizes are measured again. They could stay

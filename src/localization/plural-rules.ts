@@ -41,11 +41,18 @@ function sl(choice: number, choicesLength: number) {
     return 1;
   }
 
-  if (choice % 100 >= 2 && choice % 100 <= 4) {
+  // Slovenian also has an own form for two: zero, one, two, few, many.
+  const fewIndex = choicesLength > 4 ? 3 : 2;
+
+  if (choice % 100 === 2) {
     return 2;
   }
 
-  return choicesLength < 4 ? 2 : 3;
+  if (choice % 100 === 3 || choice % 100 === 4) {
+    return fewIndex;
+  }
+
+  return Math.min(fewIndex + 1, choicesLength - 1);
 }
 
 export const pluralRules = {
