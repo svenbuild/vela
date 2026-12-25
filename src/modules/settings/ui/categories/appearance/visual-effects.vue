@@ -111,65 +111,40 @@ const currentPageSettings = computed(() => {
   return infusionSettings.value.pages[effectivePageToCustomize.value];
 });
 
+type PageSettings = (typeof infusionSettings.value)['pages'][InfusionPage];
+
 function getStorageKeyForPage(page: InfusionPage, property: string): string {
   const pageKey = page === '' ? 'global' : page;
 
   return `infusion.pages.${pageKey}.${property}`;
 }
 
-const blurValue = computed({
-  get: () => [currentPageSettings.value.blur],
-  set: (value: number[]) => {
-    const page = effectivePageToCustomize.value;
-    userSettingsStore.userSettings.infusion.pages[page].blur = value[0];
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'blur'), value[0]);
-  },
-});
+/** Applies a setting of the page that is customized now; `persist` also saves it. */
+function setPageSetting<Key extends keyof PageSettings>(key: Key, value: PageSettings[Key], persist = true) {
+  const page = effectivePageToCustomize.value;
+  userSettingsStore.userSettings.infusion.pages[page][key] = value;
 
-const mediaContrastValue = computed({
-  get: () => [currentPageSettings.value.mediaContrast ?? 100],
-  set: (value: number[]) => {
-    const page = effectivePageToCustomize.value;
-    userSettingsStore.userSettings.infusion.pages[page].mediaContrast = value[0];
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'mediaContrast'), value[0]);
-  },
-});
+  if (persist) {
+    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, key), value);
+  }
+}
 
-const mediaBrightnessValue = computed({
-  get: () => [currentPageSettings.value.mediaBrightness ?? 100],
-  set: (value: number[]) => {
-    const page = effectivePageToCustomize.value;
-    userSettingsStore.userSettings.infusion.pages[page].mediaBrightness = value[0];
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'mediaBrightness'), value[0]);
-  },
-});
+function pageSliderModel(
+  key: 'blur' | 'opacity' | 'mediaContrast' | 'mediaBrightness' | 'noise' | 'noiseScale',
+  fallback?: number,
+) {
+  return computed({
+    get: () => [(currentPageSettings.value[key] ?? fallback) as number],
+    set: (value: number[]) => setPageSetting(key, value[0]),
+  });
+}
 
-const opacityValue = computed({
-  get: () => [currentPageSettings.value.opacity],
-  set: (value: number[]) => {
-    const page = effectivePageToCustomize.value;
-    userSettingsStore.userSettings.infusion.pages[page].opacity = value[0];
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'opacity'), value[0]);
-  },
-});
-
-const noiseValue = computed({
-  get: () => [currentPageSettings.value.noise],
-  set: (value: number[]) => {
-    const page = effectivePageToCustomize.value;
-    userSettingsStore.userSettings.infusion.pages[page].noise = value[0];
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'noise'), value[0]);
-  },
-});
-
-const noiseScaleValue = computed({
-  get: () => [currentPageSettings.value.noiseScale],
-  set: (value: number[]) => {
-    const page = effectivePageToCustomize.value;
-    userSettingsStore.userSettings.infusion.pages[page].noiseScale = value[0];
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'noiseScale'), value[0]);
-  },
-});
+const blurValue = pageSliderModel('blur');
+const mediaContrastValue = pageSliderModel('mediaContrast', 100);
+const mediaBrightnessValue = pageSliderModel('mediaBrightness', 100);
+const opacityValue = pageSliderModel('opacity');
+const noiseValue = pageSliderModel('noise');
+const noiseScaleValue = pageSliderModel('noiseScale');
 
 type MixBlendModeOption = {
   name: string;
@@ -202,9 +177,7 @@ const selectedMixBlendMode = computed({
   ) ?? mixBlendModeOptions.value[0],
   set: (option) => {
     if (option && isInfusionBlendMode(option.value)) {
-      const page = effectivePageToCustomize.value;
-      userSettingsStore.userSettings.infusion.pages[page].mixBlendMode = option.value;
-      userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'mixBlendMode'), option.value);
+      setPageSetting('mixBlendMode', option.value);
     }
   },
 });
@@ -230,9 +203,7 @@ function onBlendTargetChange(value: unknown) {
     return;
   }
 
-  const page = effectivePageToCustomize.value;
-  userSettingsStore.userSettings.infusion.pages[page].blendTarget = value;
-  userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'blendTarget'), value);
+  setPageSetting('blendTarget', value);
 }
 
 function applyBlendTint(value: unknown, persist: boolean) {
@@ -242,12 +213,7 @@ function applyBlendTint(value: unknown, persist: boolean) {
     return;
   }
 
-  const page = effectivePageToCustomize.value;
-  userSettingsStore.userSettings.infusion.pages[page].blendTint = tint;
-
-  if (persist) {
-    userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'blendTint'), tint);
-  }
+  setPageSetting('blendTint', tint, persist);
 }
 
 function onCustomBlendTintInput(event: Event) {
@@ -286,16 +252,12 @@ const infusionMediaSelectionOptions = {
 };
 
 async function applyInfusionBackgroundSelection(selection: ResolvedMediaSelection) {
-  const page = effectivePageToCustomize.value;
-  const background = {
+  setPageSetting('background', {
     type: selection.type,
     path: selection.path,
     index: selection.index,
     mediaId: selection.mediaId,
-  };
-
-  userSettingsStore.userSettings.infusion.pages[page].background = background;
-  userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'background'), background);
+  });
 }
 
 async function selectNextBackground() {
