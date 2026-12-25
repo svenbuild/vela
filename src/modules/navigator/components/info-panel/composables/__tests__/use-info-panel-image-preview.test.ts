@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelImagePreview } from '../use-info-panel-image-preview';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -73,21 +74,15 @@ vi.mock('@/modules/navigator/components/file-browser/composables/use-image-thumb
 }));
 
 function createImageEntry(extension: string, pathSuffix = extension): DirEntry {
-  return {
+  return createFileEntry(`C:/media/photo.${pathSuffix}`, {
     name: `photo.${extension}`,
     ext: extension,
-    path: `C:/media/photo.${pathSuffix}`,
     size: 1024,
-    item_count: null,
     modified_time: 123,
     accessed_time: 123,
     created_time: 123,
     mime: 'image/jpeg',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
+  });
 }
 
 function mountInfoPanelImagePreview(

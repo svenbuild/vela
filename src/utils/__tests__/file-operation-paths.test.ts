@@ -5,7 +5,7 @@
 import {
   describe, it, expect, vi, afterEach,
 } from 'vitest';
-import type { DirEntry } from '@/types/dir-entry';
+import { createFileEntry } from '@/test-support/dir-entries';
 import {
   arePathsEquivalent,
   createMovedPathResolver,
@@ -18,24 +18,6 @@ import {
 } from '@/utils/file-operation-paths';
 import { isSameOrDescendantPath } from '@/utils/normalize-path';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
-
-function createEntry(path: string, name: string): DirEntry {
-  return {
-    name,
-    ext: null,
-    path,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
-}
 
 describe('file-operation-paths', () => {
   describe('createMovedPathResolver', () => {
@@ -174,8 +156,8 @@ describe('remapDirEntry', () => {
 
   it('updates the renamed entry name and only the path of a child', () => {
     vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
-    const file = createEntry('C:/Notes/file.txt', 'file.txt');
-    const child = createEntry('C:/Notes/folder/child.txt', 'child.txt');
+    const file = createFileEntry('C:/Notes/file.txt');
+    const child = createFileEntry('C:/Notes/folder/child.txt');
 
     expect(remapDirEntry(file, 'C:/Notes/file.txt', 'C:/Notes/File.txt')).toMatchObject({
       name: 'File.txt',
@@ -190,7 +172,7 @@ describe('remapDirEntry', () => {
   it('takes the extension from the new name, like the listing does', () => {
     vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
     const file = {
-      ...createEntry('/tmp/report.txt', 'report.txt'),
+      ...createFileEntry('/tmp/report.txt'),
       ext: 'txt',
     };
 
@@ -206,8 +188,8 @@ describe('remapDirEntries', () => {
 
   it('returns null when nothing changed and copies only once something did', () => {
     vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
-    const first = createEntry('/tmp/a.txt', 'a.txt');
-    const second = createEntry('/tmp/b.txt', 'b.txt');
+    const first = createFileEntry('/tmp/a.txt');
+    const second = createFileEntry('/tmp/b.txt');
     const entries = [first, second];
 
     expect(remapDirEntries(entries, '/other/x.txt', '/other/y.txt')).toBeNull();

@@ -7,6 +7,7 @@ import { ref } from 'vue';
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createFileEntry, NO_LINKS } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { UI_CONSTANTS } from '@/constants';
 import {
@@ -19,26 +20,13 @@ import {
 } from '../use-file-browser-click-selection';
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'file.txt',
+  return createFileEntry('C:/Dir/file.txt', {
     ext: 'txt',
-    path: 'C:/Dir/file.txt',
     size: 10,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
     mime: 'text/plain',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
+    ...NO_LINKS,
     ...overrides,
-  };
+  });
 }
 
 function createMouseEvent(overrides: Partial<MouseEvent> = {}): MouseEvent {

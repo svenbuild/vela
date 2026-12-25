@@ -7,8 +7,8 @@ import { mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { defineComponent, h } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import FileBrowserActionsMenu from '../file-browser-actions-menu.vue';
-import type { DirEntry } from '@/types/dir-entry';
 
 vi.mock('vue-router', async original => ({
   ...await original<typeof import('vue-router')>(),
@@ -41,21 +41,11 @@ vi.mock('@/stores/runtime/platform', () => ({
 const menuItem = defineComponent({ template: '<button type="button"><slot /></button>' });
 const separator = defineComponent({ template: '<hr>' });
 
-const entry: DirEntry = {
-  name: 'photo.jpg',
-  path: '/photos/photo.jpg',
-  is_file: true,
-  is_dir: false,
-  is_hidden: false,
-  is_symlink: false,
-  size: 12,
-  item_count: null,
-  created_time: 0,
-  modified_time: 0,
-  accessed_time: 0,
+const entry = createFileEntry('/photos/photo.jpg', {
   ext: 'jpg',
+  size: 12,
   mime: 'image/jpeg',
-};
+});
 
 function renderMenu(selectedEntry = entry, isBackgroundContext = false) {
   const host = defineComponent({

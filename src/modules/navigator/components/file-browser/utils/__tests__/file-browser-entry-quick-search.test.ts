@@ -8,6 +8,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import type { DirSizesStore } from '../file-browser-sort';
 import {
@@ -45,23 +46,8 @@ function createMockDirSizesStore(overrides?: { getSize?: DirSizesStore['getSize'
 
 const MB = 1024 ** 2;
 
-function createFileEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'readme',
-    ext: null,
-    path: 'C:/docs/readme',
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    ...overrides,
-  };
+function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
+  return createFileEntry('C:/docs/readme', overrides);
 }
 
 function matchesQuickSearch(entry: DirEntry, filterQuery: string, dirSizesStore: DirSizesStore): boolean {
@@ -70,13 +56,13 @@ function matchesQuickSearch(entry: DirEntry, filterQuery: string, dirSizesStore:
 
 describe('createFileBrowserQuickSearchMatcher', () => {
   it('matches by filename substring', () => {
-    const entry = createFileEntry({ name: 'annual-report.pdf' });
+    const entry = createEntry({ name: 'annual-report.pdf' });
     expect(matchesQuickSearch(entry, 'report', createMockDirSizesStore())).toBe(true);
     expect(matchesQuickSearch(entry, 'missing', createMockDirSizesStore())).toBe(false);
   });
 
   it('without a prefix matches only the name, not size, type, items or dates', () => {
-    const entry = createFileEntry({
+    const entry = createEntry({
       name: 'notes',
       size: 3 * MB,
       mime: 'text/markdown',
@@ -92,7 +78,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('matches by formatted size only, not raw bytes', () => {
-    const entry = createFileEntry({ size: 1024 });
+    const entry = createEntry({ size: 1024 });
     const store = createMockDirSizesStore();
     expect(matchesQuickSearch(entry, 'size: kb', store)).toBe(true);
     expect(matchesQuickSearch(entry, 'size: 1 kb', store)).toBe(true);
@@ -100,7 +86,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('matches by extension and mime', () => {
-    const entry = createFileEntry({
+    const entry = createEntry({
       name: 'x',
       ext: 'pdf',
       path: 'C:/x.pdf',
@@ -112,7 +98,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('matches by item count and localized label', () => {
-    const entry = createFileEntry({
+    const entry = createEntry({
       name: 'folder',
       path: 'C:/folder',
       is_file: false,
@@ -125,14 +111,14 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('does not match by path segment without a property prefix', () => {
-    const entry = createFileEntry({ path: 'C:/Users/projects/demo.txt' });
+    const entry = createEntry({ path: 'C:/Users/projects/demo.txt' });
     const store = createMockDirSizesStore();
     expect(matchesQuickSearch(entry, 'projects', store)).toBe(false);
   });
 
   it('matches by formatted date only, not raw timestamp', () => {
     const modifiedTime = Date.UTC(2024, 0, 15, 12, 0, 0);
-    const entry = createFileEntry({ modified_time: modifiedTime });
+    const entry = createEntry({ modified_time: modifiedTime });
     const store = createMockDirSizesStore();
     expect(matchesQuickSearch(entry, `modified: ${modifiedTime}`, store)).toBe(false);
     expect(matchesQuickSearch(entry, 'modified: 2024', store)).toBe(true);
@@ -140,17 +126,17 @@ describe('createFileBrowserQuickSearchMatcher', () => {
 
   it('matches size property with comparison and range predicates', () => {
     const store = createMockDirSizesStore();
-    const largeFile = createFileEntry({ size: 3 * MB });
+    const largeFile = createEntry({ size: 3 * MB });
     expect(matchesQuickSearch(largeFile, 'size: >=2', store)).toBe(true);
     expect(matchesQuickSearch(largeFile, 'size: <1mb', store)).toBe(false);
     expect(matchesQuickSearch(largeFile, 'size: 2mb..4mb', store)).toBe(true);
-    const smallFile = createFileEntry({ size: 400 * 1024 });
+    const smallFile = createEntry({ size: 400 * 1024 });
     expect(matchesQuickSearch(smallFile, 'size: <=500kb', store)).toBe(true);
   });
 
   it('matches items property with comparison and range predicates', () => {
     const store = createMockDirSizesStore();
-    const folder = createFileEntry({
+    const folder = createEntry({
       name: 'd',
       path: 'C:/d',
       is_file: false,
@@ -160,7 +146,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
     expect(matchesQuickSearch(folder, 'items: >=5', store)).toBe(true);
     expect(matchesQuickSearch(folder, 'items: 3..10', store)).toBe(true);
     expect(matchesQuickSearch(folder, 'items: ==12', store)).toBe(false);
-    const fileEntry = createFileEntry({
+    const fileEntry = createEntry({
       name: 'f',
       path: 'C:/f',
       item_count: null,
@@ -169,7 +155,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('property prefix limits search to that field', () => {
-    const entry = createFileEntry({
+    const entry = createEntry({
       name: 'photo.jpg',
       path: 'C:/pics/photo.jpg',
       size: 1024,
@@ -182,7 +168,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('uses directory size cache when present', () => {
-    const entry = createFileEntry({
+    const entry = createEntry({
       name: 'big',
       path: 'D:/big',
       is_file: false,
@@ -209,7 +195,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
   });
 
   it('invalidates cached haystacks when directory size info changes', () => {
-    const entry = createFileEntry({
+    const entry = createEntry({
       name: 'cached-dir',
       path: 'D:/cached-dir',
       is_file: false,
@@ -239,7 +225,7 @@ describe('createFileBrowserQuickSearchMatcher', () => {
       const referenceNowMs = Date.UTC(2024, 0, 1, 12, 0, 10);
       vi.setSystemTime(referenceNowMs);
 
-      const entry = createFileEntry({
+      const entry = createEntry({
         modified_time: referenceNowMs - 5000,
       });
       const store = createMockDirSizesStore();

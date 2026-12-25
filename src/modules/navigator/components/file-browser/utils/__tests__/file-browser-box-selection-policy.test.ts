@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import type { DirEntry } from '@/types/dir-entry';
+import { createFileEntry } from '@/test-support/dir-entries';
 import {
   invertBoxSelection,
   mergeBoxSelection,
@@ -11,24 +11,6 @@ import {
   shouldClearSelectionOnBoxPointerUp,
   shouldPreserveBaseSelectionForBoxMode,
 } from '../file-browser-box-selection-policy';
-
-function createEntry(path: string): DirEntry {
-  return {
-    name: path.split('/').pop() ?? path,
-    path,
-    is_dir: false,
-    is_file: true,
-    is_hidden: false,
-    is_symlink: false,
-    size: 0,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    item_count: null,
-    ext: null,
-    mime: null,
-  };
-}
 
 describe('resolveBoxSelectionModeFromPointerEvent', () => {
   it('returns replace when no modifiers are pressed', () => {
@@ -74,12 +56,12 @@ describe('resolveBoxSelectionModeFromPointerEvent', () => {
 describe('mergeBoxSelection', () => {
   it('adds box entries without duplicating base entries', () => {
     const baseEntries = [
-      createEntry('/tmp/a'),
-      createEntry('/tmp/b'),
+      createFileEntry('/tmp/a'),
+      createFileEntry('/tmp/b'),
     ];
     const boxEntries = [
-      createEntry('/tmp/b'),
-      createEntry('/tmp/c'),
+      createFileEntry('/tmp/b'),
+      createFileEntry('/tmp/c'),
     ];
 
     expect(mergeBoxSelection(baseEntries, boxEntries).map(entry => entry.path)).toEqual([
@@ -93,13 +75,13 @@ describe('mergeBoxSelection', () => {
 describe('invertBoxSelection', () => {
   it('toggles selection for items inside the box and keeps items outside unchanged', () => {
     const baseEntries = [
-      createEntry('/tmp/a'),
-      createEntry('/tmp/b'),
-      createEntry('/tmp/c'),
+      createFileEntry('/tmp/a'),
+      createFileEntry('/tmp/b'),
+      createFileEntry('/tmp/c'),
     ];
     const boxEntries = [
-      createEntry('/tmp/b'),
-      createEntry('/tmp/d'),
+      createFileEntry('/tmp/b'),
+      createFileEntry('/tmp/d'),
     ];
 
     expect(invertBoxSelection(baseEntries, boxEntries).map(entry => entry.path)).toEqual([

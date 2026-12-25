@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelVideoPreview } from '../use-info-panel-video-preview';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -53,21 +54,14 @@ vi.mock('@/stores/storage/user-paths', () => ({
 }));
 
 function createVideoEntry(): DirEntry {
-  return {
-    name: 'clip.mp4',
+  return createFileEntry('C:/media/clip.mp4', {
     ext: 'mp4',
-    path: 'C:/media/clip.mp4',
     size: 4096,
-    item_count: null,
     modified_time: 123,
     accessed_time: 123,
     created_time: 123,
     mime: 'video/mp4',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
+  });
 }
 
 function mountInfoPanelVideoPreview(selectedEntry = ref<DirEntry | null>(null)) {

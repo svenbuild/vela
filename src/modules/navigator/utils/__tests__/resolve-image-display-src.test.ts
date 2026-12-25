@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it, vi } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   resolveImageDisplaySrc,
@@ -11,21 +12,14 @@ import {
 } from '../resolve-image-display-src';
 
 function createImageEntry(extension: string): DirEntry {
-  return {
-    name: `photo.${extension}`,
+  return createFileEntry(`C:/media/photo.${extension}`, {
     ext: extension,
-    path: `C:/media/photo.${extension}`,
     size: 1024,
-    item_count: null,
     modified_time: 123,
     accessed_time: 123,
     created_time: 123,
     mime: 'image/jpeg',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
+  });
 }
 
 describe('shouldAlwaysUseOriginalImageEntry', () => {

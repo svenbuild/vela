@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
@@ -9,22 +10,10 @@ import { getDirEntryKindLabel } from '@/utils/dir-entry-kind';
 function createEntry(name: string, overrides: Partial<DirEntry> = {}): DirEntry {
   const dotIndex = name.lastIndexOf('.');
 
-  return {
-    name,
+  return createFileEntry(`/items/${name}`, {
     ext: dotIndex > 0 ? name.slice(dotIndex + 1).toLowerCase() : null,
-    path: `/items/${name}`,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
     ...overrides,
-  };
+  });
 }
 
 function labelOf(name: string, overrides: Partial<DirEntry> = {}): string {

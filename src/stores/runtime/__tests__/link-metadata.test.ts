@@ -6,6 +6,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { createFileEntry } from '@/test-support/dir-entries';
 import { createDeferred } from '@/test-support/deferred';
 import type { DirEntry } from '@/types/dir-entry';
 
@@ -18,22 +19,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
-  return {
-    name: 'item',
-    ext: null,
-    path: '/item',
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    ...overrides,
-  };
+  return createFileEntry('/item', overrides);
 }
 
 describe('link metadata store', () => {

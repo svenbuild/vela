@@ -3,7 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it, vi } from 'vitest';
-import type { DirContents, DirEntry } from '@/types/dir-entry';
+import { createDirContents, createFileEntry } from '@/test-support/dir-entries';
+import type { DirEntry } from '@/types/dir-entry';
 import {
   addressBarPathHasNoParentDirectory,
   addressBarTrimmedQueryLooksLikeFilesystemPath,
@@ -21,36 +22,13 @@ function entry(path: string, options?: {
   const pathSegments = path.split('/').filter(Boolean);
   const name = pathSegments[pathSegments.length - 1] ?? path;
 
-  return {
+  return createFileEntry(path, {
     name,
-    path,
+    ext: isFile && name.includes('.') ? name.split('.').pop() ?? null : null,
+    item_count: isFile ? null : 0,
     is_file: isFile,
     is_dir: !isFile,
-    is_hidden: false,
-    is_symlink: false,
-    size: 0,
-    item_count: isFile ? null : 0,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    ext: isFile && name.includes('.') ? name.split('.').pop() ?? null : null,
-    mime: null,
-  };
-}
-
-function dirContents(path: string, entries: DirEntry[]): DirContents {
-  return {
-    path,
-    entries,
-    total_count: entries.length,
-    dir_count: entries.filter(item => item.is_dir).length,
-    file_count: entries.filter(item => item.is_file).length,
-    opened_directory_times: {
-      created_time: 0,
-      modified_time: 0,
-      accessed_time: 0,
-    },
-  };
+  });
 }
 
 function searchMatcher(query: string): (entryItem: DirEntry) => boolean {
@@ -127,7 +105,7 @@ describe('address bar editor utils', () => {
   it('lists a Windows drive root using a trailing separator path, not a bare drive letter', async () => {
     const readDir = vi.fn(async (pathArg: string) => {
       if (pathArg === 'C:/') {
-        return dirContents('C:/', [
+        return createDirContents('C:/', [
           entry('C:/Windows'),
         ]);
       }
@@ -162,7 +140,7 @@ describe('address bar editor utils', () => {
     ];
     const readDir = vi.fn(async (pathArg: string) => {
       if (pathArg === '//wsl.localhost/Ubuntu-24.04/') {
-        return dirContents('//wsl.localhost/Ubuntu-24.04', distroContents);
+        return createDirContents('//wsl.localhost/Ubuntu-24.04', distroContents);
       }
 
       throw new Error('unexpected readDir path');
@@ -224,7 +202,7 @@ describe('address bar editor utils', () => {
     ];
     const readDir = vi.fn(async (pathArg: string) => {
       if (pathArg === '/workspace') {
-        return dirContents('/workspace', parentEntries);
+        return createDirContents('/workspace', parentEntries);
       }
 
       throw new Error('missing');
@@ -260,7 +238,7 @@ describe('address bar editor utils', () => {
     });
     const readDir = vi.fn(async (pathArg: string) => {
       if (pathArg === '/workspace') {
-        return dirContents('/workspace', [fileEntry]);
+        return createDirContents('/workspace', [fileEntry]);
       }
 
       throw new Error('not a directory');
@@ -385,7 +363,7 @@ describe('address bar editor utils', () => {
     ];
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === '/home/user') {
-        return dirContents('/home/user', homeEntries);
+        return createDirContents('/home/user', homeEntries);
       }
 
       throw new Error(`unexpected ${directoryPath}`);
@@ -420,7 +398,7 @@ describe('address bar editor utils', () => {
     ];
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === '/home/user') {
-        return dirContents('/home/user', homeEntries);
+        return createDirContents('/home/user', homeEntries);
       }
 
       throw new Error(`unexpected ${directoryPath}`);
@@ -454,7 +432,7 @@ describe('address bar editor utils', () => {
     ];
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === 'C:/Users/aleks') {
-        return dirContents('C:/Users/aleks', homeEntries);
+        return createDirContents('C:/Users/aleks', homeEntries);
       }
 
       throw new Error(`unexpected ${directoryPath}`);
@@ -488,7 +466,7 @@ describe('address bar editor utils', () => {
     for (const query of queries) {
       const readDir = vi.fn(async (directoryPath: string) => {
         if (directoryPath === 'C:/Users') {
-          return dirContents('C:/Users', [
+          return createDirContents('C:/Users', [
             entry('C:/Users/Default'),
             homeEntry,
             entry('C:/Users/Public'),
@@ -560,7 +538,7 @@ describe('address bar editor utils', () => {
   it('falls back to parent search when the home entry cannot be read', async () => {
     const readDir = vi.fn(async (directoryPath: string) => {
       if (directoryPath === 'C:/Users') {
-        return dirContents('C:/Users', [
+        return createDirContents('C:/Users', [
           entry('C:/Users/fault'),
         ]);
       }

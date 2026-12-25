@@ -14,6 +14,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS,
@@ -65,22 +66,14 @@ vi.mock('@/stores/storage/user-paths', () => ({
 
 const MEGABYTE = 1024 * 1024;
 
-function createFileEntry(name: string, size: number): DirEntry {
-  return {
-    name,
+function createDocumentEntry(name: string, size: number): DirEntry {
+  return createFileEntry(`C:/docs/${name}`, {
     ext: name.split('.').pop() ?? null,
-    path: `C:/docs/${name}`,
     size,
-    item_count: null,
     modified_time: 123,
     accessed_time: 123,
     created_time: 123,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
+  });
 }
 
 function mountPreviewGate(selectedEntry: ReturnType<typeof ref<DirEntry | null>>) {
@@ -124,11 +117,11 @@ describe('useInfoPanelPreviewGate', () => {
   });
 
   it('never loads a PDF the selection moved past', async () => {
-    const selectedEntry = ref<DirEntry | null>(createFileEntry('first.pdf', MEGABYTE));
+    const selectedEntry = ref<DirEntry | null>(createDocumentEntry('first.pdf', MEGABYTE));
     const gate = mountPreviewGate(selectedEntry);
 
     vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS - 50);
-    selectedEntry.value = createFileEntry('second.pdf', MEGABYTE);
+    selectedEntry.value = createDocumentEntry('second.pdf', MEGABYTE);
     await nextTick();
     vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS - 50);
     await nextTick();
@@ -137,7 +130,7 @@ describe('useInfoPanelPreviewGate', () => {
   });
 
   it('shows a large PDF once the selection settles: only page 1 is rendered', async () => {
-    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.pdf', 300 * MEGABYTE)));
+    const gate = mountPreviewGate(ref<DirEntry | null>(createDocumentEntry('scan.pdf', 300 * MEGABYTE)));
 
     expect(gate.previewBlockReason.value).toBeNull();
     expect(gate.isPreviewReady.value).toBe(false);
@@ -149,7 +142,7 @@ describe('useInfoPanelPreviewGate', () => {
   });
 
   it('asks for the thumbnail of another file once the selection settles', async () => {
-    const selectedEntry = ref<DirEntry | null>(createFileEntry('bracket.sldprt', MEGABYTE));
+    const selectedEntry = ref<DirEntry | null>(createDocumentEntry('bracket.sldprt', MEGABYTE));
     const gate = mountPreviewGate(selectedEntry);
 
     expect(gate.isOtherPreviewReady.value).toBe(false);
@@ -157,7 +150,7 @@ describe('useInfoPanelPreviewGate', () => {
     await nextTick();
     expect(gate.isOtherPreviewReady.value).toBe(true);
 
-    selectedEntry.value = createFileEntry('notes.txt', MEGABYTE);
+    selectedEntry.value = createDocumentEntry('notes.txt', MEGABYTE);
     await nextTick();
     vi.advanceTimersByTime(INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
     await nextTick();
@@ -166,7 +159,7 @@ describe('useInfoPanelPreviewGate', () => {
 
   it('blocks a full-size image over the size limit until the user loads it, then resets on the next file', async () => {
     useUserSettingsStore().userSettings.navigator.infoPanel.showFullSizeImagePreview = true;
-    const selectedEntry = ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE));
+    const selectedEntry = ref<DirEntry | null>(createDocumentEntry('scan.png', 300 * MEGABYTE));
     const gate = mountPreviewGate(selectedEntry);
 
     expect(gate.previewBlockReason.value).toBe('tooLarge');
@@ -178,7 +171,7 @@ describe('useInfoPanelPreviewGate', () => {
     expect(gate.previewBlockReason.value).toBeNull();
     expect(gate.isPreviewReady.value).toBe(true);
 
-    selectedEntry.value = createFileEntry('other-scan.png', 300 * MEGABYTE);
+    selectedEntry.value = createDocumentEntry('other-scan.png', 300 * MEGABYTE);
     await nextTick();
 
     expect(gate.previewBlockReason.value).toBe('tooLarge');
@@ -188,14 +181,14 @@ describe('useInfoPanelPreviewGate', () => {
     const infoPanelSettings = useUserSettingsStore().userSettings.navigator.infoPanel;
     infoPanelSettings.showFullSizeImagePreview = true;
     infoPanelSettings.autoPreviewMaxSizeMb = 0;
-    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('scan.png', 300 * MEGABYTE)));
+    const gate = mountPreviewGate(ref<DirEntry | null>(createDocumentEntry('scan.png', 300 * MEGABYTE)));
 
     expect(gate.previewBlockReason.value).toBeNull();
   });
 
   it('shows the text preview for an unknown extension once the file is found to be plain text', async () => {
     invokeMock.mockResolvedValue(true);
-    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('program.TUI', 100)));
+    const gate = mountPreviewGate(ref<DirEntry | null>(createDocumentEntry('program.TUI', 100)));
 
     expect(gate.previewFileType.value).toBeNull();
     await vi.waitFor(() => expect(gate.previewFileType.value).toBe('text'));
@@ -205,13 +198,13 @@ describe('useInfoPanelPreviewGate', () => {
 
   it('checks a text-by-content file again when it changed on disk', async () => {
     invokeMock.mockResolvedValue(true);
-    const selectedEntry = ref<DirEntry | null>(createFileEntry('changed.TUI', 100));
+    const selectedEntry = ref<DirEntry | null>(createDocumentEntry('changed.TUI', 100));
     const gate = mountPreviewGate(selectedEntry);
     await vi.waitFor(() => expect(gate.previewFileType.value).toBe('text'));
 
     invokeMock.mockResolvedValue(false);
     selectedEntry.value = {
-      ...createFileEntry('changed.TUI', 200),
+      ...createDocumentEntry('changed.TUI', 200),
       modified_time: 456,
     };
 
@@ -221,7 +214,7 @@ describe('useInfoPanelPreviewGate', () => {
 
   it('does not read unknown files when the text preview is turned off', async () => {
     useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;
-    mountPreviewGate(ref<DirEntry | null>(createFileEntry('other.TUI', 100)));
+    mountPreviewGate(ref<DirEntry | null>(createDocumentEntry('other.TUI', 100)));
     await nextTick();
 
     expect(invokeMock).not.toHaveBeenCalled();
@@ -229,7 +222,7 @@ describe('useInfoPanelPreviewGate', () => {
 
   it('blocks file types the user turned off', () => {
     useUserSettingsStore().userSettings.navigator.infoPanel.autoPreviewFileTypes.text = false;
-    const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('notes.txt', 100)));
+    const gate = mountPreviewGate(ref<DirEntry | null>(createDocumentEntry('notes.txt', 100)));
 
     expect(gate.previewBlockReason.value).toBe('disabled');
     expect(gate.isPreviewReady.value).toBe(false);
@@ -237,7 +230,7 @@ describe('useInfoPanelPreviewGate', () => {
 
   it('applies the size limit to images only when the original file is loaded', () => {
     const infoPanelSettings = useUserSettingsStore().userSettings.navigator.infoPanel;
-    const largeImage = ref<DirEntry | null>(createFileEntry('photo.png', 300 * MEGABYTE));
+    const largeImage = ref<DirEntry | null>(createDocumentEntry('photo.png', 300 * MEGABYTE));
 
     infoPanelSettings.showFullSizeImagePreview = false;
     expect(mountPreviewGate(largeImage).previewBlockReason.value).toBeNull();
@@ -248,7 +241,7 @@ describe('useInfoPanelPreviewGate', () => {
 
   it('treats RAW photos as images: the image toggle applies, the size limit does not', () => {
     const infoPanelSettings = useUserSettingsStore().userSettings.navigator.infoPanel;
-    const largeRawPhoto = ref<DirEntry | null>(createFileEntry('IMG_8308.CR3', 300 * MEGABYTE));
+    const largeRawPhoto = ref<DirEntry | null>(createDocumentEntry('IMG_8308.CR3', 300 * MEGABYTE));
 
     infoPanelSettings.showFullSizeImagePreview = true;
     expect(mountPreviewGate(largeRawPhoto).previewBlockReason.value).toBeNull();

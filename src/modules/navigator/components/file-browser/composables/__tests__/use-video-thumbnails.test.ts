@@ -9,6 +9,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import { createDeferred, type Deferred } from '@/test-support/deferred';
 import type { DirEntry } from '@/types/dir-entry';
 
@@ -23,21 +24,14 @@ vi.mock('@tauri-apps/api/core', () => ({
 import { useVideoThumbnails } from '../use-video-thumbnails';
 
 function createVideoEntry(fileName: string): DirEntry {
-  return {
-    name: fileName,
+  return createFileEntry(`C:/media/${fileName}`, {
     ext: 'mp4',
-    path: `C:/media/${fileName}`,
     size: 4096,
-    item_count: null,
     modified_time: 123,
     accessed_time: 123,
     created_time: 123,
     mime: 'video/mp4',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-  };
+  });
 }
 
 function invokedCommands(): unknown[] {

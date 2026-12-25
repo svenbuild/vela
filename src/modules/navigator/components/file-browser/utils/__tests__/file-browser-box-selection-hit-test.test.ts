@@ -4,35 +4,17 @@
 
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import type { DirEntry } from '@/types/dir-entry';
+import { createFileEntry } from '@/test-support/dir-entries';
 import { createFileBrowserVirtualRows } from '../../composables/use-file-browser-virtual-layout';
 import { getFileBrowserGridMetrics } from '../file-browser-view-modes';
 import { collectFileBrowserBoxSelectionEntries } from '../file-browser-box-selection-hit-test';
 
-function createEntry(path: string): DirEntry {
-  return {
-    name: path.split('/').pop() ?? path,
-    path,
-    is_dir: false,
-    is_file: true,
-    is_hidden: false,
-    is_symlink: false,
-    size: 0,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    item_count: null,
-    ext: null,
-    mime: null,
-  };
-}
-
 describe('collectFileBrowserBoxSelectionEntries', () => {
   it('aligns grid column bounds with the entries container offset', () => {
     const entries = [
-      createEntry('/tmp/a'),
-      createEntry('/tmp/b'),
-      createEntry('/tmp/c'),
+      createFileEntry('/tmp/a'),
+      createFileEntry('/tmp/b'),
+      createFileEntry('/tmp/c'),
     ];
     const rows = createFileBrowserVirtualRows({
       entries,
@@ -88,7 +70,7 @@ describe('collectFileBrowserBoxSelectionEntries', () => {
   });
 
   it('hits List columns side by side, from the right in right-to-left layouts', () => {
-    const entries = ['a', 'b', 'c', 'd', 'e'].map(name => createEntry(`/tmp/${name}`));
+    const entries = ['a', 'b', 'c', 'd', 'e'].map(name => createFileEntry(`/tmp/${name}`));
     // Two rows per column: [a, b] [c, d] [e], each column 220 px wide plus a 12 px gap
     const rows = createFileBrowserVirtualRows({
       entries,

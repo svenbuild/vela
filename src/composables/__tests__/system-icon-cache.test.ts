@@ -5,6 +5,7 @@
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 
 type PendingIconRequest = {
@@ -28,22 +29,10 @@ vi.mock('@tauri-apps/plugin-os', () => ({
 }));
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'readme.txt',
+  return createFileEntry('C:/docs/readme.txt', {
     ext: 'txt',
-    path: 'C:/docs/readme.txt',
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    created_time: 0,
-    accessed_time: 0,
-    is_dir: false,
-    is_file: true,
-    is_hidden: false,
-    is_symlink: false,
-    mime: null,
     ...overrides,
-  };
+  });
 }
 
 describe('system icon cache', () => {

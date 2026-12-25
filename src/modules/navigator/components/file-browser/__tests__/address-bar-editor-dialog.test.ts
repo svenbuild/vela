@@ -17,6 +17,7 @@ import {
   type PropType,
 } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createDirContents, createFileEntry, createFolderEntry } from '@/test-support/dir-entries';
 import AddressBarEditorDialog from '../address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode, AddressBarSuggestion } from '../address-bar-editor-utils';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
@@ -238,33 +239,20 @@ const EmptyStub = defineComponent({
 });
 
 function createCurrentDirContents(): DirContents {
+  const times = {
+    modified_time: 1,
+    accessed_time: 1,
+    created_time: 1,
+  };
+
   return {
-    path: 'C:/Folder',
-    entries: [
-      {
-        name: 'child.txt',
-        ext: 'txt',
-        path: 'C:/Folder/child.txt',
-        size: 10,
-        item_count: null,
-        modified_time: 1,
-        accessed_time: 1,
-        created_time: 1,
-        mime: 'text/plain',
-        is_file: true,
-        is_dir: false,
-        is_symlink: false,
-        is_hidden: false,
-      },
-    ],
-    total_count: 1,
-    dir_count: 0,
-    file_count: 1,
-    opened_directory_times: {
-      modified_time: 1,
-      accessed_time: 1,
-      created_time: 1,
-    },
+    ...createDirContents('C:/Folder', [createFileEntry('C:/Folder/child.txt', {
+      ext: 'txt',
+      size: 10,
+      ...times,
+      mime: 'text/plain',
+    })]),
+    opened_directory_times: times,
   };
 }
 
@@ -275,7 +263,7 @@ function mountAddressBarEditor(currentPath = 'C:/Folder') {
       currentPath,
       currentDirContents: currentPath === 'C:/Folder'
         ? createCurrentDirContents()
-        : emptyDirectory(currentPath),
+        : createDirContents(currentPath),
     },
     global: {
       stubs: {
@@ -317,38 +305,10 @@ async function waitForAnimationFrame() {
 }
 
 function directoryEntryForPath(path: string): DirEntry {
-  const name = path.split('/').filter(Boolean).pop() ?? path;
-
-  return {
-    name,
-    ext: null,
-    path,
-    size: 0,
+  return createFolderEntry(path, {
+    name: path.split('/').filter(Boolean).pop() ?? path,
     item_count: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: false,
-    is_dir: true,
-    is_symlink: false,
-    is_hidden: false,
-  };
-}
-
-function emptyDirectory(path: string): DirContents {
-  return {
-    path,
-    entries: [],
-    total_count: 0,
-    dir_count: 0,
-    file_count: 0,
-    opened_directory_times: {
-      modified_time: 0,
-      accessed_time: 0,
-      created_time: 0,
-    },
-  };
+  });
 }
 
 function mockAddressBarInvoke(homeEntries: DirEntry[] = [], pathExists: boolean | Promise<boolean> = true) {
@@ -359,7 +319,7 @@ function mockAddressBarInvoke(homeEntries: DirEntry[] = [], pathExists: boolean 
 
     if (command === 'read_dir' && args?.path === 'C:/Users/aleks' && homeEntries.length > 0) {
       return {
-        ...emptyDirectory('C:/Users/aleks'),
+        ...createDirContents('C:/Users/aleks'),
         entries: homeEntries,
         total_count: homeEntries.length,
         dir_count: homeEntries.length,
@@ -368,7 +328,7 @@ function mockAddressBarInvoke(homeEntries: DirEntry[] = [], pathExists: boolean 
     }
 
     if (command === 'read_dir') {
-      return emptyDirectory(args?.path ?? '');
+      return createDirContents(args?.path ?? '');
     }
 
     if (command === 'get_dir_entry_with_timeout') {
@@ -601,7 +561,7 @@ describe('address bar editor dialog', () => {
     invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
       if (command === 'read_dir' && args?.path?.startsWith('//localhost/velatest')) {
         return {
-          ...emptyDirectory('//localhost/velatest'),
+          ...createDirContents('//localhost/velatest'),
           entries: [directoryEntryForPath('//localhost/velatest/sub')],
           total_count: 1,
           dir_count: 1,
@@ -609,7 +569,7 @@ describe('address bar editor dialog', () => {
       }
 
       if (command === 'read_dir') {
-        return emptyDirectory(args?.path ?? '');
+        return createDirContents(args?.path ?? '');
       }
 
       if (command === 'get_dir_entry_with_timeout') {

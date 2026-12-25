@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createFolderEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   canDisconnectDriveEntry,
@@ -11,20 +12,9 @@ import {
 } from '@/utils/drive-disconnect-policy';
 
 function createNetworkDriveEntry(path = 'Z:/'): DirEntry {
-  return {
+  return createFolderEntry(path, {
     name: 'test (Z:)',
-    path,
-    is_file: false,
-    is_dir: true,
-    is_hidden: false,
-    is_symlink: false,
     size: 1000,
-    item_count: null,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    ext: null,
-    mime: null,
     drive_metadata: {
       drive_type: 'Network',
       file_system: 'NTFS',
@@ -33,7 +23,7 @@ function createNetworkDriveEntry(path = 'Z:/'): DirEntry {
       mount_point: 'Z:\\',
       device_path: 'Z:\\',
     },
-  };
+  });
 }
 
 describe('canDisconnectDriveEntry', () => {

@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it, vi } from 'vitest';
+import { createFolderEntry, NO_LINKS } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   createLinkedPaneSyncQueueState,
@@ -12,26 +13,10 @@ import {
 } from '../linked-split-sync';
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'folder',
-    ext: null,
-    path: 'C:/Dir/folder',
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: false,
-    is_dir: true,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
+  return createFolderEntry('C:/Dir/folder', {
+    ...NO_LINKS,
     ...overrides,
-  };
+  });
 }
 
 describe('getLinkedPaneNavigationTarget', () => {

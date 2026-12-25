@@ -3,37 +3,19 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import type { DirEntry } from '@/types/dir-entry';
+import { createFileEntry } from '@/test-support/dir-entries';
 import {
   applyRangeSelection,
   getEntriesInInclusiveRange,
 } from '../file-browser-range-selection';
 
-function createEntry(path: string): DirEntry {
-  return {
-    name: path.split('/').pop() ?? path,
-    path,
-    is_dir: false,
-    is_file: true,
-    is_hidden: false,
-    is_symlink: false,
-    size: 0,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    item_count: null,
-    ext: null,
-    mime: null,
-  };
-}
-
 describe('getEntriesInInclusiveRange', () => {
   const entries = [
-    createEntry('/tmp/a'),
-    createEntry('/tmp/b'),
-    createEntry('/tmp/c'),
-    createEntry('/tmp/d'),
-    createEntry('/tmp/e'),
+    createFileEntry('/tmp/a'),
+    createFileEntry('/tmp/b'),
+    createFileEntry('/tmp/c'),
+    createFileEntry('/tmp/d'),
+    createFileEntry('/tmp/e'),
   ];
 
   it('returns the same slice when the range is selected backwards', () => {
@@ -51,20 +33,20 @@ describe('getEntriesInInclusiveRange', () => {
   });
 
   it('returns an empty list when either end is missing from the visual order', () => {
-    expect(getEntriesInInclusiveRange(entries, entries[0], createEntry('/tmp/missing'))).toEqual([]);
-    expect(getEntriesInInclusiveRange(entries, createEntry('/tmp/missing'), entries[0])).toEqual([]);
+    expect(getEntriesInInclusiveRange(entries, entries[0], createFileEntry('/tmp/missing'))).toEqual([]);
+    expect(getEntriesInInclusiveRange(entries, createFileEntry('/tmp/missing'), entries[0])).toEqual([]);
   });
 });
 
 describe('applyRangeSelection', () => {
   const firstRange = [
-    createEntry('/tmp/a'),
-    createEntry('/tmp/b'),
-    createEntry('/tmp/c'),
+    createFileEntry('/tmp/a'),
+    createFileEntry('/tmp/b'),
+    createFileEntry('/tmp/c'),
   ];
   const secondRange = [
-    createEntry('/tmp/e'),
-    createEntry('/tmp/f'),
+    createFileEntry('/tmp/e'),
+    createFileEntry('/tmp/f'),
   ];
 
   it('keeps the original selection and appends a second range when additive', () => {
@@ -79,8 +61,8 @@ describe('applyRangeSelection', () => {
 
   it('does not duplicate entries that already belong to the original selection', () => {
     const overlappingRange = [
-      createEntry('/tmp/c'),
-      createEntry('/tmp/d'),
+      createFileEntry('/tmp/c'),
+      createFileEntry('/tmp/d'),
     ];
 
     expect(applyRangeSelection(firstRange, overlappingRange, true).map(entry => entry.path)).toEqual([

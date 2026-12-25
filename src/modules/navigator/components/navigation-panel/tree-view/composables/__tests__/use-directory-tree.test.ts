@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createFolderEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { DIR_WATCHER_DEBOUNCE_MS, type DirChangePayload } from '@/modules/navigator/constants/dir-watcher';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
@@ -92,21 +93,7 @@ vi.mock('@/modules/navigator/components/file-browser/utils/file-browser-sort-col
 import { useDirectoryTree } from '../use-directory-tree';
 
 function createDirectory(path: string): DirEntry {
-  return {
-    name: path.split('/').filter(Boolean).pop() ?? path,
-    path,
-    ext: null,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: false,
-    is_dir: true,
-    is_symlink: false,
-    is_hidden: false,
-  };
+  return createFolderEntry(path, { name: path.split('/').filter(Boolean).pop() ?? path });
 }
 
 function getChildNames(tree: ReturnType<typeof useDirectoryTree>, path: string): string[] | undefined {

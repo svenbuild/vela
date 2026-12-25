@@ -3,27 +3,14 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createFolderEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
 import { driveInfoToDirEntry } from '@/utils/virtual-locations';
 
 describe('getDriveEntryVolumeSizeBytes', () => {
   it('returns null for regular directories and drives without space data', () => {
-    const regularDirectory: DirEntry = {
-      name: 'Apps',
-      path: 'D:/Apps',
-      is_file: false,
-      is_dir: true,
-      is_hidden: false,
-      is_symlink: false,
-      size: 0,
-      item_count: null,
-      modified_time: 0,
-      accessed_time: 0,
-      created_time: 0,
-      ext: null,
-      mime: null,
-    };
+    const regularDirectory = createFolderEntry('D:/Apps');
 
     const directoryWithSizeButNoDriveMetadata: DirEntry = {
       ...regularDirectory,

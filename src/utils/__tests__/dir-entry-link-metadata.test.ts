@@ -3,26 +3,12 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { getDirEntryKindKey } from '@/utils/dir-entry-link-metadata';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
-  return {
-    name: 'item',
-    ext: null,
-    path: '/item',
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    ...overrides,
-  };
+  return createFileEntry('/item', overrides);
 }
 
 describe('dir entry link metadata helpers', () => {

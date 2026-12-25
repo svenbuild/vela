@@ -1,25 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { groupGalleryItems, mergeGalleryListings } from '../gallery-items';
 
 function media(name: string, modified: Date): DirEntry {
-  return {
-    path: `/pictures/${name}`,
-    name,
+  return createFileEntry(`/pictures/${name}`, {
     modified_time: modified.getTime(),
     created_time: new Date(1999, 0, 1).getTime(),
-    accessed_time: 0,
-    is_dir: false,
-    is_file: true,
-    is_hidden: false,
-    is_symlink: false,
-    mime: null,
-    ext: null,
-    size: 0,
-    item_count: null,
-  };
+  });
 }
 
 describe('Gallery month groups', () => {

@@ -6,6 +6,7 @@ import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 
 const {
@@ -63,20 +64,8 @@ describe('useNavigatorIconsStore', () => {
 });
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
-  return {
-    name: 'app.ts',
+  return createFileEntry('C:/Projects/app.ts', {
     ext: 'ts',
-    path: 'C:/Projects/app.ts',
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    created_time: 0,
-    accessed_time: 0,
-    is_dir: false,
-    is_file: true,
-    is_hidden: false,
-    is_symlink: false,
-    mime: null,
     ...overrides,
-  };
+  });
 }

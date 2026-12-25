@@ -11,6 +11,7 @@ import {
   vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { createFileEntry, NO_LINKS } from '@/test-support/dir-entries';
 import { createDeferred } from '@/test-support/deferred';
 import { toast } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
@@ -62,26 +63,13 @@ vi.mock('@/components/ui/toaster', () => ({
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return {
-    name: 'file.txt',
+  return createFileEntry('C:/Source/file.txt', {
     ext: 'txt',
-    path: 'C:/Source/file.txt',
     size: 10,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
     mime: 'text/plain',
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    link_type: null,
-    link_target: null,
-    link_status: null,
-    hard_link_count: null,
+    ...NO_LINKS,
     ...overrides,
-  };
+  });
 }
 
 async function flushPromises(): Promise<void> {

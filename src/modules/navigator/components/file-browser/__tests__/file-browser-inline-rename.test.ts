@@ -6,29 +6,19 @@
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import FileBrowserInlineRename from '../file-browser-inline-rename.vue';
-import type { DirEntry } from '@/types/dir-entry';
 
 vi.mock('vue-i18n', async original => ({
   ...await original<typeof import('vue-i18n')>(),
   useI18n: () => ({ t: (key: string) => key }),
 }));
 
-const entry: DirEntry = {
-  name: 'notes.txt',
-  path: '/d/a.zip/notes.txt',
-  is_file: true,
-  is_dir: false,
-  is_hidden: false,
-  is_symlink: false,
-  size: 1,
-  item_count: null,
-  created_time: 0,
-  modified_time: 0,
-  accessed_time: 0,
+const entry = createFileEntry('/d/a.zip/notes.txt', {
   ext: 'txt',
+  size: 1,
   mime: 'text/plain',
-};
+});
 
 // jsdom has no CSS.escape; the paths here need no escaping.
 vi.stubGlobal('CSS', { escape: (value: string) => value });

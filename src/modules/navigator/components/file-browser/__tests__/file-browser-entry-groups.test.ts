@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   getFileBrowserEntryOrder,
@@ -13,24 +14,10 @@ import {
 import { sortFileBrowserEntries } from '../utils/file-browser-sort';
 
 function createEntry(name: string, overrides: Partial<DirEntry> = {}): DirEntry {
-  const isDirectory = overrides.is_dir ?? false;
-
-  return {
-    name,
-    ext: null,
-    path: `C:/items/${name}`,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: !isDirectory,
-    is_dir: isDirectory,
-    is_symlink: false,
-    is_hidden: false,
+  return createFileEntry(`C:/items/${name}`, {
+    is_file: !overrides.is_dir,
     ...overrides,
-  };
+  });
 }
 
 function createFolder(name: string, overrides: Partial<DirEntry> = {}): DirEntry {

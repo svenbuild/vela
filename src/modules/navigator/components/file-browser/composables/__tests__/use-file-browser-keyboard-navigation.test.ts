@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { useFileBrowserKeyboardNavigation } from '../use-file-browser-keyboard-navigation';
 import type { FileBrowserGridDirection, ScrollToFileBrowserPath } from '../use-file-browser-virtual-layout';
@@ -17,24 +18,12 @@ import type { NavigatorGrouping } from '@/types/user-settings';
 import { getFileBrowserEntryOrder } from '../../file-browser-entry-groups';
 
 function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
-  const isDirectory = options.is_dir ?? false;
-
-  return {
-    name,
-    path: `/${name}`,
-    is_dir: isDirectory,
-    is_file: !isDirectory,
-    is_hidden: false,
-    is_symlink: false,
+  return createFileEntry(`/${name}`, {
     size: 100,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    item_count: isDirectory ? 0 : null,
-    ext: null,
-    mime: null,
+    is_file: !options.is_dir,
+    item_count: options.is_dir ? 0 : null,
     ...options,
-  };
+  });
 }
 
 function createKeyboardNavigationHarness(options: {

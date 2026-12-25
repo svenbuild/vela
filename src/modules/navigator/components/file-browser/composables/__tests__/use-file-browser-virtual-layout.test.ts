@@ -10,6 +10,7 @@ import {
   computed, defineComponent, h, nextTick, ref, type Ref,
 } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   createFileBrowserVirtualRows,
@@ -22,24 +23,12 @@ import {
 import { getGridColumnCount } from '../../utils/file-browser-view-modes';
 
 function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
-  const isDirectory = options.is_dir ?? false;
-
-  return {
-    name,
-    path: `/${name}`,
-    is_dir: isDirectory,
-    is_file: !isDirectory,
-    is_hidden: false,
-    is_symlink: false,
+  return createFileEntry(`/${name}`, {
     size: 100,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    item_count: isDirectory ? 0 : null,
-    ext: null,
-    mime: null,
+    is_file: !options.is_dir,
+    item_count: options.is_dir ? 0 : null,
     ...options,
-  };
+  });
 }
 
 function mountListLayout() {

@@ -3,26 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createFolderEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 function createDirectoryEntry(path: string): DirEntry {
-  return {
-    name: path,
-    path,
-    is_file: false,
-    is_dir: true,
-    is_hidden: false,
-    is_symlink: false,
-    size: 0,
-    item_count: null,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
-    ext: null,
-    mime: null,
-  };
+  return createFolderEntry(path, { name: path });
 }
 
 describe('isContextMenuActionVisible', () => {

@@ -5,6 +5,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import FileBrowserArchiveSubmenu from '../file-browser-archive-submenu.vue';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { rememberArchiveFolder } from '@/utils/archive-browse';
@@ -39,21 +40,11 @@ vi.mock('@/stores/runtime/dir-sizes', () => ({
 }));
 
 function fileAt(path: string): DirEntry {
-  return {
-    name: path.split('/').pop() ?? path,
-    path,
-    is_file: true,
-    is_dir: false,
-    is_hidden: false,
-    is_symlink: false,
-    size: 1,
-    item_count: null,
-    created_time: 0,
-    modified_time: 0,
-    accessed_time: 0,
+  return createFileEntry(path, {
     ext: 'txt',
+    size: 1,
     mime: 'text/plain',
-  };
+  });
 }
 
 function renderSubmenu(entry: DirEntry) {

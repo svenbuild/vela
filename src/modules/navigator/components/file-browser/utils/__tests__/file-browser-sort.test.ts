@@ -3,27 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
 import { createFileBrowserNameRanks, sortFileBrowserEntries, updateFileBrowserNameRanks } from '../file-browser-sort';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
-  return {
-    name: 'item',
-    ext: null,
-    path: `/items/${overrides.name ?? 'item'}`,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: true,
-    is_dir: false,
-    is_symlink: false,
-    is_hidden: false,
-    ...overrides,
-  };
+  return createFileEntry(`/items/${overrides.name ?? 'item'}`, overrides);
 }
 
 describe('sortFileBrowserEntries', () => {
