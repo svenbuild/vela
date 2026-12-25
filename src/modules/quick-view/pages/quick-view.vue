@@ -60,6 +60,7 @@ import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
 import { useQuickViewNavigation } from '@/modules/quick-view/composables/use-quick-view-navigation';
 import { getErrorText, useQuickViewText } from '@/modules/quick-view/composables/use-quick-view-text';
 import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
+import { getDevicePixelRatio } from '@/modules/navigator/composables/use-device-pixel-preview-size';
 
 const { t } = useI18n();
 
@@ -476,6 +477,11 @@ const thumbsWithKind = computed(() =>
   })),
 );
 
+// The size of the file list's large icons, so that the strip reuses their thumbnails.
+function stripThumbnailSize(): number {
+  return 96 * getDevicePixelRatio();
+}
+
 // Every local file asks for a thumbnail: images, and the CAD, Office, PDF and other files the
 // backend or the system can draw. The rest keep their icon.
 function quickViewStripImageSrc(path: string): string | undefined {
@@ -495,7 +501,7 @@ function quickViewStripImageSrc(path: string): string | undefined {
     return undefined;
   }
 
-  return stripThumbnails.getImageThumbnail(entry);
+  return stripThumbnails.getImageThumbnail(entry, stripThumbnailSize());
 }
 
 function quickViewStripImageShowsSpinner(path: string): boolean {
@@ -513,13 +519,13 @@ function quickViewStripImageShowsSpinner(path: string): boolean {
     return true;
   }
 
-  const readySrc = stripThumbnails.getImageThumbnail(entry);
+  const readySrc = stripThumbnails.getImageThumbnail(entry, stripThumbnailSize());
 
   if (readySrc) {
     return false;
   }
 
-  return !stripThumbnails.shouldShowImageThumbnailFallback(entry);
+  return !stripThumbnails.shouldShowImageThumbnailFallback(entry, stripThumbnailSize());
 }
 
 function cancelQuickViewStripThumbnailForSiblingIndex(entryIndex: number) {
@@ -544,7 +550,7 @@ function cancelQuickViewStripThumbnailForPath(path: string | undefined) {
   const entry = stripDirEntryByPath.value[path];
 
   if (entry) {
-    stripThumbnails.cancelImageThumbnail(entry);
+    stripThumbnails.cancelImageThumbnail(entry, stripThumbnailSize());
   }
 }
 

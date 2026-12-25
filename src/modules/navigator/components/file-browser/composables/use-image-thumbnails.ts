@@ -11,6 +11,8 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
+// Requests are rounded up to these sizes, so that views with similar tiles share one thumbnail.
+const IMAGE_THUMBNAIL_SIZES = [128, 256, IMAGE_THUMBNAIL_MAX_DIMENSION];
 // Largest size the backend makes; only callers that pass it as the limit get more than 384 px.
 export const IMAGE_THUMBNAIL_LARGEST_DIMENSION = 1024;
 // One job per core, keeping one core for the interface; at least 3, at most 6.
@@ -49,7 +51,7 @@ export function normalizeImageThumbnailMaxDimension(
     return IMAGE_THUMBNAIL_MAX_DIMENSION;
   }
 
-  return Math.min(roundedDimension, limit);
+  return Math.min(IMAGE_THUMBNAIL_SIZES.find(size => size >= roundedDimension) ?? roundedDimension, limit);
 }
 
 export function getImageThumbnailKey(entry: DirEntry, maxDimension: number): string {

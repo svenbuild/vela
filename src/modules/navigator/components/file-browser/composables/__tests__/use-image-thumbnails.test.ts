@@ -103,13 +103,18 @@ describe('normalizeImageThumbnailMaxDimension', () => {
     expect(normalizeImageThumbnailMaxDimension(0.4)).toBe(384);
   });
 
-  it('clamps requested thumbnail sizes to the backend cap', () => {
-    expect(normalizeImageThumbnailMaxDimension(1)).toBe(1);
-    expect(normalizeImageThumbnailMaxDimension(340)).toBe(340);
+  it('rounds up to a shared size and stops at the default cap', () => {
+    expect(normalizeImageThumbnailMaxDimension(1)).toBe(128);
+    expect(normalizeImageThumbnailMaxDimension(100)).toBe(128);
+    expect(normalizeImageThumbnailMaxDimension(128)).toBe(128);
+    expect(normalizeImageThumbnailMaxDimension(129)).toBe(256);
+    expect(normalizeImageThumbnailMaxDimension(229)).toBe(256);
+    expect(normalizeImageThumbnailMaxDimension(384)).toBe(384);
     expect(normalizeImageThumbnailMaxDimension(10_000)).toBe(384);
   });
 
   it('allows larger sizes only up to the limit a caller passes', () => {
+    expect(normalizeImageThumbnailMaxDimension(500, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(500);
     expect(normalizeImageThumbnailMaxDimension(1024, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(1024);
     expect(normalizeImageThumbnailMaxDimension(10_000, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(1024);
     expect(normalizeImageThumbnailMaxDimension(undefined, IMAGE_THUMBNAIL_LARGEST_DIMENSION)).toBe(384);

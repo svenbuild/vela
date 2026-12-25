@@ -17,6 +17,9 @@ the heading format `## [version] - date`.
 - Linux: LibreOffice draws an Office file once for all preview sizes. The
   details pane and Quick View show the page at once when the file list has
   already made its preview, and Vela needs far less computing time.
+- Quick View uses the thumbnails of the file list for its picture strip instead
+  of reading every photo of the folder again. In network folders the photo and
+  the strip show much sooner.
 
 ## [1.2.2] - 2026-12-25
 
