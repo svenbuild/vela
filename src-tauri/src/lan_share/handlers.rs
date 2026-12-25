@@ -49,7 +49,7 @@ pub(super) fn build_stream_dir_router(state: ShareState) -> Router {
 }
 
 async fn stream_dir_page_handler() -> Html<&'static str> {
-    Html(STREAM_HTML)
+    Html(STREAM_HTML.as_str())
 }
 
 pub(super) fn build_ftp_router(state: ShareState) -> Router {
@@ -63,7 +63,7 @@ pub(super) fn build_ftp_router(state: ShareState) -> Router {
 }
 
 async fn ftp_page_handler() -> Html<&'static str> {
-    Html(FTP_HTML)
+    Html(FTP_HTML.as_str())
 }
 
 /// Web mode for a folder: its `index.html`, or the file list (without upload) when it has none.
@@ -83,7 +83,7 @@ async fn web_root_handler(State(state): State<ShareState>) -> Response {
     if state.share_path.join(INDEX_PAGE).is_file() {
         return Redirect::to(&format!("files/{INDEX_PAGE}")).into_response();
     }
-    Html(FTP_HTML).into_response()
+    Html(FTP_HTML.as_str()).into_response()
 }
 
 /// The stop signal of uploads when upload is allowed, read under one lock, so a turn-off in
@@ -666,7 +666,16 @@ mod tests {
 
         let (status, page) = body(send(&router, get_request("/")).await).await;
         assert_eq!(status, StatusCode::OK);
-        assert_eq!(page, FTP_HTML);
+        assert_eq!(page, *FTP_HTML);
+    }
+
+    #[test]
+    fn both_pages_contain_the_shared_parts() {
+        for page in [FTP_HTML.as_str(), STREAM_HTML.as_str()] {
+            assert!(page.contains(".breadcrumb-segment {"));
+            assert!(page.contains("function escapeHtml ("));
+            assert!(!page.contains("SHARED_"));
+        }
     }
 
     #[tokio::test]

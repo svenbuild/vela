@@ -12,13 +12,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
   <title>Shared files</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%272%27%3E%3Cpath d=%27M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z%27/%3E%3C/svg%3E">
   <style>
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    /* SHARED_CSS */
 
     :root {
       --bg: #000000;
@@ -31,14 +25,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       --accent-hover: #ffffff;
       --radius: 8px;
       --muted: #1a1a1a;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.5;
     }
 
     .app {
@@ -192,82 +178,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       }
     }
 
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-    }
-
-    .header-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .header-icon {
-      width: 40px;
-      height: 40px;
-      flex-shrink: 0;
-      color: var(--text-muted);
-    }
-
-    .header-logo {
-      font-size: 1.125rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .header-badge {
-      padding: 3px 10px;
-      border: 1px solid var(--border);
-      border-radius: 100px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .breadcrumb {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 16px;
-      font-size: 0.875rem;
-    }
-
-    .breadcrumb-segment {
-      cursor: pointer;
-      color: var(--accent);
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: none;
-      border: none;
-      font: inherit;
-    }
-
-    .breadcrumb-segment:hover {
-      color: var(--accent-hover);
-      background: var(--surface);
-    }
-
-    .breadcrumb-separator {
-      color: var(--text-muted);
-      user-select: none;
-    }
-
-    .breadcrumb-current {
-      color: var(--text);
-      cursor: default;
-    }
-
-    .breadcrumb-current:hover {
-      background: none;
-      color: var(--text);
-    }
-
     .entries {
       display: flex;
       flex-direction: column;
@@ -399,19 +309,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       margin-top: 12px;
       font-size: 0.875rem;
       color: var(--accent);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 48px 0;
-      color: var(--text-muted);
-      font-size: 0.9375rem;
-    }
-
-    .loading {
-      text-align: center;
-      padding: 48px 0;
-      color: var(--text-muted);
     }
 
     .filter-bar {
@@ -547,6 +444,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
   </div>
 
   <script>
+    /* SHARED_JS */
+
     let currentPath = "";
     let allEntries = [];
     let shareRootLabel = "Shared";
@@ -621,35 +520,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       }
     }
 
-    function renderBreadcrumb (pathStr) {
-      breadcrumbEl.innerHTML = "";
-      const rootBtn = document.createElement("button");
-      rootBtn.className = "breadcrumb-segment" + (!pathStr ? " breadcrumb-current" : "");
-      rootBtn.textContent = shareRootLabel;
-      rootBtn.onclick = () => fetchListing("");
-      breadcrumbEl.appendChild(rootBtn);
-
-      if (pathStr) {
-        const segments = pathStr.split("/").filter(Boolean);
-        segments.forEach((segment, index) => {
-          const separator = document.createElement("span");
-          separator.className = "breadcrumb-separator";
-          separator.textContent = "/";
-          breadcrumbEl.appendChild(separator);
-
-          const isLast = index === segments.length - 1;
-          const btn = document.createElement("button");
-          btn.className = "breadcrumb-segment" + (isLast ? " breadcrumb-current" : "");
-          btn.textContent = segment;
-          if (!isLast) {
-            const targetPath = segments.slice(0, index + 1).join("/");
-            btn.onclick = () => fetchListing(targetPath);
-          }
-          breadcrumbEl.appendChild(btn);
-        });
-      }
-    }
-
     contentEl.addEventListener("click", (event) => {
       const dirEntry = event.target.closest(".entry[data-dir]");
       if (dirEntry) {
@@ -684,23 +554,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       }
       html += '</div>';
       contentEl.innerHTML = html;
-    }
-
-    function formatBytes (bytes) {
-      if (bytes === 0) return "0 B";
-      const units = ["B", "KB", "MB", "GB", "TB"];
-      const unitIndex = Math.floor(Math.log(bytes) / Math.log(1024));
-      return (bytes / Math.pow(1024, unitIndex)).toFixed(unitIndex > 0 ? 1 : 0) + " " + units[unitIndex];
-    }
-
-    // Also escapes quotes: file names end up in attribute values.
-    function escapeHtml (text) {
-      return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
     }
 
     filterInput.addEventListener("input", () => {

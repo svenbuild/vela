@@ -4,7 +4,7 @@
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, LazyLock, RwLock};
 use std::time::{Duration, SystemTime};
 
 use axum::Router;
@@ -25,8 +25,22 @@ pub(super) const STOP_CHECK_INTERVAL: Duration = Duration::from_secs(30);
 /// Wait after a wrong password, so guessing is slow.
 pub(super) const WRONG_PASSWORD_DELAY: Duration = Duration::from_secs(1);
 
-pub(super) static FTP_HTML: &str = include_str!("../../assets/lan_share/lan_share_ftp.html");
-pub(super) static STREAM_HTML: &str = include_str!("../../assets/lan_share/lan_share_stream.html");
+pub(super) static FTP_HTML: LazyLock<String> =
+    LazyLock::new(|| with_shared_parts(include_str!("../../assets/lan_share/lan_share_ftp.html")));
+pub(super) static STREAM_HTML: LazyLock<String> = LazyLock::new(|| {
+    with_shared_parts(include_str!("../../assets/lan_share/lan_share_stream.html"))
+});
+
+fn with_shared_parts(page: &str) -> String {
+    page.replace(
+        "/* SHARED_CSS */",
+        include_str!("../../assets/lan_share/lan_share_shared.css"),
+    )
+    .replace(
+        "/* SHARED_JS */",
+        include_str!("../../assets/lan_share/lan_share_shared.js"),
+    )
+}
 
 /// The options of one share. They change while it runs, without a new router, so running
 /// transfers go on.
