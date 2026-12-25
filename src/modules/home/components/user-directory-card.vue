@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { type UserDirectory, getIconComponent } from '@/modules/home/composables/use-user-directories';
 import { openNavigatorPath } from '@/utils/open-navigator-directory';
+import './home-cards.css';
 
 const props = defineProps<{
   directory: UserDirectory;
@@ -64,30 +65,8 @@ function handleClick() {
 
 <style>
 .user-directory-card {
-  display: grid;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  border: none;
-  border-radius: var(--vela-r-tile);
-  background-color: var(--vela-s2);
-  color: var(--vela-fg);
-  cursor: pointer;
   grid-template-columns: var(--vela-home-quick-access-height) 1fr;
   padding-inline-end: var(--vela-pad-panel);
-  text-align: start;
-  transition: background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
-}
-
-.user-directory-card:hover {
-  background-color: var(--vela-s3);
-  transition: background-color var(--hover-transition-duration-in);
-}
-
-.user-directory-card:focus-visible {
-  outline: var(--vela-border) solid var(--vela-fg);
-  outline-offset: var(--ring-outline-offset);
 }
 
 .user-directory-card__icon-container {
@@ -107,14 +86,4 @@ function handleClick() {
   min-width: 0;
   flex-direction: column;
 }
-
-.user-directory-card__name {
-  overflow: hidden;
-  color: var(--vela-fg);
-  font-size: var(--vela-text-md);
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 </style>

@@ -1,0 +1,38 @@
+/* Shared by the drive card and the user directory card */
+.drive-card,
+.user-directory-card {
+  display: grid;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  border: none;
+  border-radius: var(--vela-r-tile);
+  background-color: var(--vela-s2);
+  color: var(--vela-fg);
+  cursor: pointer;
+  text-align: start;
+  transition: background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
+}
+
+.drive-card:hover,
+.user-directory-card:hover {
+  background-color: var(--vela-s3);
+  transition: background-color var(--hover-transition-duration-in);
+}
+
+.drive-card:focus-visible,
+.user-directory-card:focus-visible {
+  outline: var(--vela-border) solid var(--vela-fg);
+  outline-offset: var(--ring-outline-offset);
+}
+
+.drive-card__name,
+.user-directory-card__name {
+  overflow: hidden;
+  color: var(--vela-fg);
+  font-size: var(--vela-text-md);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

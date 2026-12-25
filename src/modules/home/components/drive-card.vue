@@ -21,6 +21,7 @@ import { mountDriveOrShowError } from '@/modules/home/utils/mount';
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
 import { CircularProgress, LinearBar, EdgeIndicator } from './indicators';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
+import './home-cards.css';
 
 const props = defineProps<{
   drive: DriveInfo;
@@ -261,32 +262,10 @@ async function handleRemove(clickEvent: MouseEvent) {
 <style>
 .drive-card {
   position: relative;
-  display: grid;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  align-items: center;
   padding: 0;
-  border: none;
-  border-radius: var(--vela-r-tile);
-  background-color: var(--vela-s2);
-  color: var(--vela-fg);
-  cursor: pointer;
   gap: 0;
   grid-template-columns: 56px 1fr auto;
   padding-inline-end: var(--vela-space-4);
-  text-align: start;
-  transition: background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
-}
-
-.drive-card:hover {
-  background-color: var(--vela-s3);
-  transition: background-color var(--hover-transition-duration-in);
-}
-
-.drive-card:focus-visible {
-  outline: var(--vela-border) solid var(--vela-fg);
-  outline-offset: var(--ring-outline-offset);
 }
 
 .drive-card--circular {
@@ -334,15 +313,6 @@ async function handleRemove(clickEvent: MouseEvent) {
   flex-direction: column;
   padding: var(--vela-space-4) 0;
   gap: var(--vela-space-2);
-}
-
-.drive-card__name {
-  overflow: hidden;
-  color: var(--vela-fg);
-  font-size: var(--vela-text-md);
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .drive-card__space-info {

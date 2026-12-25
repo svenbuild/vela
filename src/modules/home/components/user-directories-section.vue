@@ -14,6 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import UserDirectoryCard from './user-directory-card.vue';
 import UserDirectoryEditorDialog from './user-directory-editor-dialog.vue';
 import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
+import './home-sections.css';
 
 const { t } = useI18n();
 const {
@@ -160,79 +161,10 @@ async function handleDeleteDirectory(directoryId: string) {
 </template>
 
 <style>
-.user-directories-section__header {
-  display: flex;
-  align-items: center;
-  margin-bottom: var(--vela-space-4);
-  gap: var(--vela-space-4);
-}
-
-.user-directories-section__title {
-  color: var(--vela-grey);
-  font: var(--vela-label) var(--vela-font-mono);
-  letter-spacing: var(--vela-label-track);
-  text-transform: uppercase;
-}
-
 .user-directories-section__grid {
   display: grid;
   gap: var(--vela-space-3);
   grid-auto-rows: var(--vela-home-quick-access-height);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--vela-home-quick-access-width)), 1fr));
-}
-
-.user-directories-section__loading {
-  display: flex;
-  align-items: center;
-  padding: var(--vela-space-7) 0;
-  color: hsl(var(--muted-foreground));
-  gap: var(--vela-space-5);
-}
-
-.user-directories-section__spinner {
-  width: var(--vela-icon);
-  height: var(--vela-icon);
-  border: calc(2 * var(--vela-border)) solid var(--vela-line);
-  border-radius: 50%;
-  border-top-color: hsl(var(--foreground));
-  animation: vela-ui-spin 0.8s linear infinite;
-}
-
-.user-directories-section__error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: var(--vela-space-6);
-  border: var(--vela-border) solid hsl(var(--destructive) / 30%);
-  border-radius: var(--radius);
-  background-color: hsl(var(--destructive) / 10%);
-  color: hsl(var(--destructive));
-  font-size: var(--vela-text-md);
-  gap: var(--vela-space-5);
-}
-
-.user-directories-section__empty {
-  padding: 32px 16px;
-  border: var(--vela-border) dashed var(--vela-line);
-  border-radius: var(--radius);
-  color: hsl(var(--muted-foreground));
-  font-size: var(--vela-text-md);
-  text-align: center;
-}
-
-.user-directories-section__grid .dir-entry-interactive {
-  border-radius: var(--radius);
-  transition:
-    outline-color var(--hover-transition-duration-out) var(--hover-transition-easing-out),
-    background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
-}
-
-.user-directories-section__grid .dir-entry-interactive[data-drag-over] {
-  background-color: var(--drop-target-subtle-background);
-  outline: var(--drop-target-outline);
-  outline-offset: var(--drop-target-outline-offset);
-  transition:
-    outline-color var(--hover-transition-duration-in),
-    background-color var(--hover-transition-duration-in);
 }
 </style>
