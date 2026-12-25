@@ -31,6 +31,34 @@ function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
   });
 }
 
+/** Folders `dir-1`, `dir-2`, ... and then images `image-1`, `image-2`, ... */
+function createFoldersAndImages(folderCount: number, imageCount: number): DirEntry[] {
+  return [
+    ...Array.from({ length: folderCount }, (_, index) => createEntry(`dir-${index + 1}`, { is_dir: true })),
+    ...Array.from({ length: imageCount }, (_, index) => createEntry(`image-${index + 1}`, {
+      ext: 'jpg',
+      mime: 'image/jpeg',
+    })),
+  ];
+}
+
+function createViewportElements() {
+  const viewport = document.createElement('div');
+  const contentInner = document.createElement('div');
+  const entriesContainer = document.createElement('div');
+
+  contentInner.className = 'file-browser__content-inner';
+  entriesContainer.className = 'file-browser__entries-container';
+  contentInner.appendChild(entriesContainer);
+  viewport.appendChild(contentInner);
+
+  return {
+    viewport,
+    contentInner,
+    entriesContainer,
+  };
+}
+
 function mountListLayout() {
   const viewport = document.createElement('div');
   Object.defineProperties(viewport, {
@@ -93,36 +121,7 @@ describe('createFileBrowserVirtualRows', () => {
   });
 
   it('creates grid section and item rows from responsive columns', () => {
-    const entries = [
-      createEntry('dir-1', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('dir-2', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('dir-3', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('dir-4', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('image-1', {
-        ext: 'jpg',
-        mime: 'image/jpeg',
-      }),
-      createEntry('image-2', {
-        ext: 'jpg',
-        mime: 'image/jpeg',
-      }),
-      createEntry('image-3', {
-        ext: 'jpg',
-        mime: 'image/jpeg',
-      }),
-    ];
+    const entries = createFoldersAndImages(4, 3);
 
     const rows = createFileBrowserVirtualRows({
       entries,
@@ -210,32 +209,7 @@ describe('createFileBrowserVirtualRows', () => {
 
 describe('getFileBrowserGridNavigationEntry', () => {
   it('moves vertically through grid rows by column', () => {
-    const entries = [
-      createEntry('dir-1', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('dir-2', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('dir-3', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('dir-4', {
-        is_dir: true,
-        is_file: false,
-      }),
-      createEntry('image-1', {
-        ext: 'jpg',
-        mime: 'image/jpeg',
-      }),
-      createEntry('image-2', {
-        ext: 'jpg',
-        mime: 'image/jpeg',
-      }),
-    ];
+    const entries = createFoldersAndImages(4, 2);
 
     const rows = createFileBrowserVirtualRows({
       entries,
@@ -258,14 +232,7 @@ describe('resolveViewportContentWidth', () => {
   });
 
   it('prefers entries container content-box width over viewport width', () => {
-    const viewport = document.createElement('div');
-    const contentInner = document.createElement('div');
-    const entriesContainer = document.createElement('div');
-
-    contentInner.className = 'file-browser__content-inner';
-    entriesContainer.className = 'file-browser__entries-container';
-    contentInner.appendChild(entriesContainer);
-    viewport.appendChild(contentInner);
+    const { viewport, contentInner, entriesContainer } = createViewportElements();
 
     Object.defineProperty(viewport, 'clientWidth', {
       value: 950,
@@ -284,14 +251,7 @@ describe('resolveViewportContentWidth', () => {
   });
 
   it('subtracts horizontal padding from the entries container width', () => {
-    const viewport = document.createElement('div');
-    const contentInner = document.createElement('div');
-    const entriesContainer = document.createElement('div');
-
-    contentInner.className = 'file-browser__content-inner';
-    entriesContainer.className = 'file-browser__entries-container';
-    contentInner.appendChild(entriesContainer);
-    viewport.appendChild(contentInner);
+    const { viewport, entriesContainer } = createViewportElements();
 
     Object.defineProperty(entriesContainer, 'clientWidth', {
       value: 900,
@@ -317,16 +277,9 @@ describe('resolveViewportContentWidth', () => {
   });
 
   it('updates content width when increased gaps change entry padding', async () => {
-    const viewport = document.createElement('div');
-    const contentInner = document.createElement('div');
-    const entriesContainer = document.createElement('div');
+    const { viewport, entriesContainer } = createViewportElements();
     let increaseFileViewGaps!: Ref<boolean>;
     let viewportWidth!: Ref<number>;
-
-    contentInner.className = 'file-browser__content-inner';
-    entriesContainer.className = 'file-browser__entries-container';
-    contentInner.appendChild(entriesContainer);
-    viewport.appendChild(contentInner);
 
     Object.defineProperty(viewport, 'clientHeight', {
       value: 600,

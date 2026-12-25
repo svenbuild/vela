@@ -155,21 +155,10 @@ describe('shell extensions section', () => {
     await flushPromises();
 
     invoke.mockReturnValue(new Promise(() => {}));
-    const otherPhoto = mount(FileBrowserShellExtensions, {
-      props: {
-        selectedEntries: [{
-          path: 'C:\\other.jpg',
-          ext: 'jpg',
-        } as DirEntry],
-      },
-      global: {
-        stubs: {
-          ContextMenuLabel: true,
-          DotLoader: { template: '<i class="loader" />' },
-          ContextMenuItem: { template: '<button type="button"><slot /></button>' },
-        },
-      },
-    });
+    const otherPhoto = renderSection([{
+      path: 'C:\\other.jpg',
+      ext: 'jpg',
+    } as DirEntry]);
 
     await flushPromises();
     expect(otherPhoto.find('.loader').exists()).toBe(false);

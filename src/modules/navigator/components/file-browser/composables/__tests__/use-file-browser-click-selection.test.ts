@@ -29,6 +29,14 @@ function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
   });
 }
 
+/** One entry per letter: `a.txt`, `b.txt`, ... */
+function createEntries(letters: string): DirEntry[] {
+  return Array.from(letters, letter => createEntry({
+    path: `C:/Dir/${letter}.txt`,
+    name: `${letter}.txt`,
+  }));
+}
+
 function createMouseEvent(overrides: Partial<MouseEvent> = {}): MouseEvent {
   return {
     button: 0,
@@ -118,9 +126,9 @@ function createClickSelectionHarness(options: {
     getCurrentTime: options.getCurrentTime,
   });
 
-  function clickEntry(entry: DirEntry) {
-    clickSelection.handleEntryMouseDown(entry, createMouseEvent());
-    clickSelection.handleEntryMouseUp(entry, createMouseEvent());
+  function clickEntry(entry: DirEntry, modifiers: Partial<MouseEvent> = {}) {
+    clickSelection.handleEntryMouseDown(entry, createMouseEvent(modifiers));
+    clickSelection.handleEntryMouseUp(entry, createMouseEvent(modifiers));
   }
 
   return {
@@ -155,13 +163,11 @@ describe('useFileBrowserClickSelection', () => {
       getCurrentTime: () => currentTime,
     });
 
-    harness.handleEntryMouseDown(entry, createMouseEvent());
-    harness.handleEntryMouseUp(entry, createMouseEvent());
+    harness.clickEntry(entry);
 
     currentTime += 100;
 
-    harness.handleEntryMouseDown(entry, createMouseEvent());
-    harness.handleEntryMouseUp(entry, createMouseEvent());
+    harness.clickEntry(entry);
 
     expect(harness.onOpen).toHaveBeenCalledTimes(1);
     expect(harness.onOpen).toHaveBeenCalledWith(entry);
@@ -181,13 +187,11 @@ describe('useFileBrowserClickSelection', () => {
       getCurrentTime: () => currentTime,
     });
 
-    harness.handleEntryMouseDown(firstEntry, createMouseEvent());
-    harness.handleEntryMouseUp(firstEntry, createMouseEvent());
+    harness.clickEntry(firstEntry);
 
     currentTime += 100;
 
-    harness.handleEntryMouseDown(secondEntry, createMouseEvent());
-    harness.handleEntryMouseUp(secondEntry, createMouseEvent());
+    harness.clickEntry(secondEntry);
 
     expect(harness.selectedEntries.value).toEqual([secondEntry]);
     expect(harness.onOpen).not.toHaveBeenCalled();
@@ -200,48 +204,22 @@ describe('useFileBrowserClickSelection', () => {
       getCurrentTime: () => currentTime,
     });
 
-    harness.handleEntryMouseDown(entry, createMouseEvent());
-    harness.handleEntryMouseUp(entry, createMouseEvent());
+    harness.clickEntry(entry);
 
     currentTime += UI_CONSTANTS.DOUBLE_CLICK_DELAY + 1;
 
-    harness.handleEntryMouseDown(entry, createMouseEvent());
-    harness.handleEntryMouseUp(entry, createMouseEvent());
+    harness.clickEntry(entry);
 
     expect(harness.onOpen).not.toHaveBeenCalled();
   });
 
   it('extends a Shift range from the original anchor', () => {
-    const entries = [
-      createEntry({
-        path: 'C:/Dir/a.txt',
-        name: 'a.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/b.txt',
-        name: 'b.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/c.txt',
-        name: 'c.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/d.txt',
-        name: 'd.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/e.txt',
-        name: 'e.txt',
-      }),
-    ];
+    const entries = createEntries('abcde');
     const harness = createClickSelectionHarness({ entries });
 
-    harness.handleEntryMouseDown(entries[0], createMouseEvent());
-    harness.handleEntryMouseUp(entries[0], createMouseEvent());
-    harness.handleEntryMouseDown(entries[2], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseUp(entries[2], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseDown(entries[4], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseUp(entries[4], createMouseEvent({ shiftKey: true }));
+    harness.clickEntry(entries[0]);
+    harness.clickEntry(entries[2], { shiftKey: true });
+    harness.clickEntry(entries[4], { shiftKey: true });
 
     expect(harness.selectedEntries.value.map(entry => entry.name)).toEqual([
       'a.txt',
@@ -253,36 +231,12 @@ describe('useFileBrowserClickSelection', () => {
   });
 
   it('replaces a previous selection when Shift selects a range without Ctrl', () => {
-    const entries = [
-      createEntry({
-        path: 'C:/Dir/a.txt',
-        name: 'a.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/b.txt',
-        name: 'b.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/c.txt',
-        name: 'c.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/d.txt',
-        name: 'd.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/e.txt',
-        name: 'e.txt',
-      }),
-    ];
+    const entries = createEntries('abcde');
     const harness = createClickSelectionHarness({ entries });
 
-    harness.handleEntryMouseDown(entries[0], createMouseEvent());
-    harness.handleEntryMouseUp(entries[0], createMouseEvent());
-    harness.handleEntryMouseDown(entries[2], createMouseEvent({ ctrlKey: true }));
-    harness.handleEntryMouseUp(entries[2], createMouseEvent({ ctrlKey: true }));
-    harness.handleEntryMouseDown(entries[4], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseUp(entries[4], createMouseEvent({ shiftKey: true }));
+    harness.clickEntry(entries[0]);
+    harness.clickEntry(entries[2], { ctrlKey: true });
+    harness.clickEntry(entries[4], { shiftKey: true });
 
     expect(harness.selectedEntries.value.map(entry => entry.name)).toEqual([
       'c.txt',
@@ -292,38 +246,15 @@ describe('useFileBrowserClickSelection', () => {
   });
 
   it('keeps the first Shift range when Ctrl+Shift extends from the same anchor', () => {
-    const entries = [
-      createEntry({
-        path: 'C:/Dir/a.txt',
-        name: 'a.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/b.txt',
-        name: 'b.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/c.txt',
-        name: 'c.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/d.txt',
-        name: 'd.txt',
-      }),
-    ];
+    const entries = createEntries('abcd');
     const harness = createClickSelectionHarness({ entries });
 
-    harness.handleEntryMouseDown(entries[0], createMouseEvent());
-    harness.handleEntryMouseUp(entries[0], createMouseEvent());
-    harness.handleEntryMouseDown(entries[1], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseUp(entries[1], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseDown(entries[3], createMouseEvent({
+    harness.clickEntry(entries[0]);
+    harness.clickEntry(entries[1], { shiftKey: true });
+    harness.clickEntry(entries[3], {
       ctrlKey: true,
       shiftKey: true,
-    }));
-    harness.handleEntryMouseUp(entries[3], createMouseEvent({
-      ctrlKey: true,
-      shiftKey: true,
-    }));
+    });
 
     expect(harness.selectedEntries.value.map(entry => entry.name)).toEqual([
       'a.txt',
@@ -334,48 +265,16 @@ describe('useFileBrowserClickSelection', () => {
   });
 
   it('adds a second range with Ctrl+Shift without clearing the first range', () => {
-    const entries = [
-      createEntry({
-        path: 'C:/Dir/a.txt',
-        name: 'a.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/b.txt',
-        name: 'b.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/c.txt',
-        name: 'c.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/d.txt',
-        name: 'd.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/e.txt',
-        name: 'e.txt',
-      }),
-      createEntry({
-        path: 'C:/Dir/f.txt',
-        name: 'f.txt',
-      }),
-    ];
+    const entries = createEntries('abcdef');
     const harness = createClickSelectionHarness({ entries });
 
-    harness.handleEntryMouseDown(entries[0], createMouseEvent());
-    harness.handleEntryMouseUp(entries[0], createMouseEvent());
-    harness.handleEntryMouseDown(entries[1], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseUp(entries[1], createMouseEvent({ shiftKey: true }));
-    harness.handleEntryMouseDown(entries[3], createMouseEvent({ ctrlKey: true }));
-    harness.handleEntryMouseUp(entries[3], createMouseEvent({ ctrlKey: true }));
-    harness.handleEntryMouseDown(entries[5], createMouseEvent({
+    harness.clickEntry(entries[0]);
+    harness.clickEntry(entries[1], { shiftKey: true });
+    harness.clickEntry(entries[3], { ctrlKey: true });
+    harness.clickEntry(entries[5], {
       ctrlKey: true,
       shiftKey: true,
-    }));
-    harness.handleEntryMouseUp(entries[5], createMouseEvent({
-      ctrlKey: true,
-      shiftKey: true,
-    }));
+    });
 
     expect(harness.selectedEntries.value.map(entry => entry.name)).toEqual([
       'a.txt',
