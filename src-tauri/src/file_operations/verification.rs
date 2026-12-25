@@ -89,7 +89,7 @@ fn compare_files(
     if !target.is_file() || !fs::metadata(source)?.is_file() {
         return Err(io::Error::other("expected a regular file"));
     }
-    let stamps = || source_stamp(source).ok().zip(source_stamp(dest).ok());
+    let stamps = || source_stamp(source).zip(source_stamp(dest));
     let before = stamps().ok_or_else(|| io::Error::other("the files cannot be checked"))?;
     let mut original = fs::File::open(source)?;
     // Surface delayed write errors before comparing the contents. Windows needs write

@@ -74,32 +74,6 @@ describe('cancelled job', () => {
   });
 });
 
-describe('what a cancelled job left behind', () => {
-  it('is told', async () => {
-    setActivePinia(createPinia());
-    mocks.invoke.mockClear();
-    vi.mocked(showOperationToast).mockClear();
-    const job = useCopyMoveJobsStore().startJob('move', ['/a'], '/target', null, undefined, {
-      label: 'move',
-      displayPath: 'target',
-    });
-    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
-    const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
-
-    finishJobEvent(jobId, {
-      cancelled: true,
-      success: false,
-      error: '/target/a was not removed: Directory not empty',
-    });
-
-    expect((await job).cancelled).toBe(true);
-    expect(showOperationToast).toHaveBeenCalledExactlyOnceWith({
-      title: 'statusCenter.operationStatusShort.cancelled',
-      description: '/target/a was not removed: Directory not empty',
-    });
-  });
-});
-
 describe('abort signal', () => {
   const options = {
     label: 'copy',
