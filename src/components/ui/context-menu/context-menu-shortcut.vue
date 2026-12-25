@@ -10,14 +10,3 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
     <slot />
   </span>
 </template>
-
-<style>
-.vela-ui-context-menu-shortcut {
-  color: var(--vela-grey);
-  font: var(--vela-label) var(--vela-font-mono);
-  letter-spacing: var(--vela-label-track);
-  margin-inline-start: auto;
-  padding-inline-start: var(--vela-space-6);
-  text-transform: uppercase;
-}
-</style>

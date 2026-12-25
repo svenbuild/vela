@@ -18,11 +18,3 @@ const props = defineProps<ContextMenuSeparatorProps>();
     class="vela-ui-context-menu-separator"
   />
 </template>
-
-<style>
-.vela-ui-context-menu-separator {
-  height: var(--vela-border);
-  margin: var(--vela-space-2);
-  background-color: var(--vela-line);
-}
-</style>

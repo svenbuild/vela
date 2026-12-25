@@ -28,37 +28,7 @@ const forwardedProps = useForwardProps(props);
 </template>
 
 <style>
-.vela-ui-context-menu-sub-trigger {
-  display: flex;
-  height: var(--vela-row);
-  align-items: center;
-  padding: 0 var(--vela-pad-pill);
-  border-radius: var(--vela-r-pill);
-  cursor: default;
-  font-size: var(--vela-text-md);
-  gap: var(--vela-gap-icon);
-  outline: none;
-  transition: none;
-  user-select: none;
-}
-
-.vela-ui-context-menu-sub-trigger:focus {
-  background-color: var(--vela-selected);
-  color: var(--vela-selected-ink);
-}
-
-.vela-ui-context-menu-sub-trigger[data-state="open"] {
-  background-color: var(--vela-selected);
-  color: var(--vela-selected-ink);
-}
-
 .vela-ui-context-menu-sub-trigger--inset {
   padding-inline-start: var(--vela-select-indent);
-}
-
-.vela-ui-context-menu-sub-trigger__icon {
-  width: var(--vela-icon);
-  height: var(--vela-icon);
-  margin-inline-start: auto;
 }
 </style>

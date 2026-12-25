@@ -22,14 +22,6 @@ const forwardedProps = useForwardProps(props);
 </template>
 
 <style>
-.vela-ui-context-menu-label {
-  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-space-2);
-  color: var(--vela-grey);
-  font: var(--vela-label) var(--vela-font-mono);
-  letter-spacing: var(--vela-label-track);
-  text-transform: uppercase;
-}
-
 .vela-ui-context-menu-label--inset {
   padding-inline-start: var(--vela-select-indent);
 }

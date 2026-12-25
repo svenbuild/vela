@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import '../menu.css';
+
 export { default as ContextMenu } from './context-menu.vue';
 export { default as ContextMenuTrigger } from './context-menu-trigger.vue';
 export { default as ContextMenuContent } from './context-menu-content.vue';

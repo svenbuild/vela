@@ -20,7 +20,7 @@ const forwarded = useForwardPropsEmits(props, emits);
 </script>
 
 <template>
-  <!-- Shares the look of the dropdown radio item (styles in dropdown-menu-radio-item.vue) -->
+  <!-- Shares the look of the dropdown radio item (styles in menu.css) -->
   <ContextMenuRadioItem
     v-bind="forwarded"
     class="vela-ui-dropdown-menu-radio-item"

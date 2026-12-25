@@ -25,35 +25,3 @@ const forwardedProps = useForwardProps(props);
     <ChevronRightIcon class="vela-ui-dropdown-menu-sub-trigger__icon" />
   </DropdownMenuSubTrigger>
 </template>
-
-<style>
-.vela-ui-dropdown-menu-sub-trigger {
-  display: flex;
-  height: var(--vela-row);
-  align-items: center;
-  padding: 0 var(--vela-pad-pill);
-  border-radius: var(--vela-r-pill);
-  cursor: default;
-  font-size: var(--vela-text-md);
-  gap: var(--vela-gap-icon);
-  outline: none;
-  transition: none;
-  user-select: none;
-}
-
-.vela-ui-dropdown-menu-sub-trigger:focus {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--popover-foreground) / 80%);
-}
-
-.vela-ui-dropdown-menu-sub-trigger[data-state="open"] {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--popover-foreground) / 80%);
-}
-
-.vela-ui-dropdown-menu-sub-trigger__icon {
-  width: var(--vela-icon);
-  height: var(--vela-icon);
-  margin-inline-start: auto;
-}
-</style>

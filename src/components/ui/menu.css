@@ -1,0 +1,165 @@
+/* The look of both menu kinds: dropdown menu and context menu */
+.vela-ui-dropdown-menu-content,
+.vela-ui-dropdown-menu-sub-content,
+.vela-ui-context-menu-content,
+.vela-ui-context-menu-sub-content {
+  z-index: 50;
+  overflow: hidden auto;
+  min-width: 8rem;
+  padding: var(--vela-space-3);
+  border: var(--vela-border) solid var(--vela-line);
+  border-radius: var(--vela-r-menu);
+  background-color: var(--vela-surface);
+  color: var(--vela-fg);
+}
+
+.vela-ui-dropdown-menu-content,
+.vela-ui-dropdown-menu-sub-content {
+  max-height: var(--reka-dropdown-menu-content-available-height);
+  transform-origin: var(--reka-dropdown-menu-content-transform-origin);
+}
+
+.vela-ui-context-menu-content,
+.vela-ui-context-menu-sub-content {
+  max-height: var(--reka-context-menu-content-available-height);
+  transform-origin: var(--reka-context-menu-content-transform-origin);
+}
+
+.vela-ui-dropdown-menu-content[data-state="open"],
+.vela-ui-dropdown-menu-sub-content[data-state="open"],
+.vela-ui-context-menu-content[data-state="open"],
+.vela-ui-context-menu-sub-content[data-state="open"] {
+  animation: vela-ui-menu-fade-in var(--vela-dur) var(--vela-ease);
+}
+
+.vela-ui-dropdown-menu-content[data-state="closed"],
+.vela-ui-dropdown-menu-sub-content[data-state="closed"],
+.vela-ui-context-menu-content[data-state="closed"],
+.vela-ui-context-menu-sub-content[data-state="closed"] {
+  animation: vela-ui-menu-fade-out var(--vela-dur) var(--vela-ease) forwards;
+}
+
+@keyframes vela-ui-menu-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--vela-shift)));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vela-ui-menu-fade-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--vela-shift)));
+  }
+}
+
+.vela-ui-dropdown-menu-item,
+.vela-ui-dropdown-menu-radio-item,
+.vela-ui-dropdown-menu-sub-trigger,
+.vela-ui-context-menu-item,
+.vela-ui-context-menu-sub-trigger {
+  display: flex;
+  height: var(--vela-row);
+  align-items: center;
+  padding: 0 var(--vela-pad-pill);
+  border-radius: var(--vela-r-pill);
+  cursor: default;
+  font-size: var(--vela-text-md);
+  gap: var(--vela-gap-icon);
+  outline: none;
+  transition: none;
+  user-select: none;
+}
+
+.vela-ui-dropdown-menu-item,
+.vela-ui-dropdown-menu-radio-item,
+.vela-ui-context-menu-item {
+  position: relative;
+}
+
+.vela-ui-dropdown-menu-item:focus,
+.vela-ui-dropdown-menu-sub-trigger:focus,
+.vela-ui-dropdown-menu-sub-trigger[data-state="open"] {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--popover-foreground) / 80%);
+}
+
+.vela-ui-dropdown-menu-radio-item:focus,
+.vela-ui-context-menu-item:focus,
+.vela-ui-context-menu-sub-trigger:focus,
+.vela-ui-context-menu-sub-trigger[data-state="open"] {
+  background-color: var(--vela-selected);
+  color: var(--vela-selected-ink);
+}
+
+.vela-ui-dropdown-menu-item[data-disabled],
+.vela-ui-dropdown-menu-radio-item[data-disabled],
+.vela-ui-context-menu-item[data-disabled] {
+  color: var(--vela-mute);
+  pointer-events: none;
+}
+
+.vela-ui-dropdown-menu-sub-trigger__icon,
+.vela-ui-context-menu-sub-trigger__icon {
+  width: var(--vela-icon);
+  height: var(--vela-icon);
+  margin-inline-start: auto;
+}
+
+.vela-ui-dropdown-menu-label,
+.vela-ui-context-menu-label {
+  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-space-2);
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  text-transform: uppercase;
+}
+
+.vela-ui-dropdown-menu-separator,
+.vela-ui-context-menu-separator {
+  height: var(--vela-border);
+  margin: var(--vela-space-2);
+  background-color: var(--vela-line);
+}
+
+.vela-ui-dropdown-menu-shortcut,
+.vela-ui-context-menu-shortcut {
+  color: var(--vela-grey);
+  font: var(--vela-label) var(--vela-font-mono);
+  letter-spacing: var(--vela-label-track);
+  margin-inline-start: auto;
+  padding-inline-start: var(--vela-space-6);
+  text-transform: uppercase;
+}
+
+/* The radio item exists once, both menu kinds use the same class */
+.vela-ui-dropdown-menu-radio-item {
+  padding-left: var(--vela-select-indent);
+  gap: normal;
+}
+
+.vela-ui-dropdown-menu-radio-item__indicator {
+  position: absolute;
+  left: var(--vela-space-4);
+  display: flex;
+  width: var(--vela-icon);
+  height: var(--vela-icon);
+  align-items: center;
+  justify-content: center;
+}
+
+.vela-ui-dropdown-menu-radio-item__icon {
+  width: 0.5rem;
+  height: 0.5rem;
+  fill: currentcolor;
+}

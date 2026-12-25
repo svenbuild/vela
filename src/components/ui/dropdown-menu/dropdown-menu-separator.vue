@@ -18,11 +18,3 @@ const props = defineProps<DropdownMenuSeparatorProps>();
     class="vela-ui-dropdown-menu-separator"
   />
 </template>
-
-<style>
-.vela-ui-dropdown-menu-separator {
-  height: var(--vela-border);
-  margin: var(--vela-space-2);
-  background-color: var(--vela-line);
-}
-</style>

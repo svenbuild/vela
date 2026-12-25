@@ -19,14 +19,3 @@ const forwardedProps = useForwardProps(props);
     <slot />
   </DropdownMenuLabel>
 </template>
-
-<style>
-.vela-ui-dropdown-menu-label {
-  padding: var(--vela-space-4) var(--vela-pad-pill) var(--vela-space-2);
-  color: var(--vela-grey);
-  font: var(--vela-label) var(--vela-font-mono);
-  letter-spacing: var(--vela-label-track);
-  text-transform: uppercase;
-}
-
-</style>
