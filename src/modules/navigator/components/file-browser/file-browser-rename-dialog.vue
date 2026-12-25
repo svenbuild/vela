@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { isValidFileName } from '@/utils/is-valid-file-name';
+import './name-dialogs.css';
 
 const props = defineProps<{
   entry: DirEntry | null;
@@ -175,58 +176,3 @@ function handleKeydown(event: KeyboardEvent) {
     </DialogContent>
   </Dialog>
 </template>
-
-<style>
-.file-browser-rename-dialog {
-  width: 420px;
-  max-width: calc(100vw - 32px);
-  box-sizing: border-box;
-  overflow-x: hidden;
-}
-
-.file-browser-rename-dialog > * {
-  min-width: 0;
-}
-
-.file-browser-rename-dialog__form {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.file-browser-rename-dialog__field-wrapper {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.file-browser-rename-dialog__field {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-
-.file-browser-rename-dialog__label {
-  color: hsl(var(--foreground));
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.file-browser-rename-dialog__field .vela-ui-input {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.file-browser-rename-dialog__input--error {
-  border-color: hsl(var(--destructive));
-}
-
-</style>

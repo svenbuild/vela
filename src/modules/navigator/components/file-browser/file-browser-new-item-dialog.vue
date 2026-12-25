@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { isValidFileName } from '@/utils/is-valid-file-name';
+import './name-dialogs.css';
 
 const props = defineProps<{
   type: 'directory' | 'file';
@@ -134,57 +135,3 @@ function handleKeydown(event: KeyboardEvent) {
     </DialogContent>
   </Dialog>
 </template>
-
-<style>
-.file-browser-new-item-dialog {
-  width: 420px;
-  max-width: calc(100vw - 32px);
-  box-sizing: border-box;
-  overflow-x: hidden;
-}
-
-.file-browser-new-item-dialog > * {
-  min-width: 0;
-}
-
-.file-browser-new-item-dialog__form {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.file-browser-new-item-dialog__field-wrapper {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.file-browser-new-item-dialog__field {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-
-.file-browser-new-item-dialog__label {
-  color: hsl(var(--foreground));
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.file-browser-new-item-dialog__field .vela-ui-input {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.file-browser-new-item-dialog__input--error {
-  border-color: hsl(var(--destructive));
-}
-</style>
