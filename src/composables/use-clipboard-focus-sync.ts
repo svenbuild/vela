@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { onMounted, onUnmounted } from 'vue';
+import { useTimeoutFn } from '@vueuse/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -16,23 +17,14 @@ export function useClipboardFocusSync() {
   const clipboardStore = useClipboardStore();
   let clipboardFocusUnlisten: UnlistenFn | null = null;
   let clipboardChangedUnlisten: UnlistenFn | null = null;
-  let syncTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  const { start: scheduleClipboardSync } = useTimeoutFn(() => {
+    void clipboardStore.syncFromSystemClipboard();
+  }, CLIPBOARD_SYNC_DEBOUNCE_MS, { immediate: false });
 
   function handleVisibilityChange() {
     if (document.visibilityState === 'visible') {
       scheduleClipboardSync();
     }
-  }
-
-  function scheduleClipboardSync() {
-    if (syncTimeoutId !== null) {
-      clearTimeout(syncTimeoutId);
-    }
-
-    syncTimeoutId = setTimeout(() => {
-      syncTimeoutId = null;
-      void clipboardStore.syncFromSystemClipboard();
-    }, CLIPBOARD_SYNC_DEBOUNCE_MS);
   }
 
   async function setupClipboardFocusSync() {
@@ -74,11 +66,6 @@ export function useClipboardFocusSync() {
   });
 
   onUnmounted(() => {
-    if (syncTimeoutId !== null) {
-      clearTimeout(syncTimeoutId);
-      syncTimeoutId = null;
-    }
-
     if (clipboardFocusUnlisten) {
       clipboardFocusUnlisten();
       clipboardFocusUnlisten = null;

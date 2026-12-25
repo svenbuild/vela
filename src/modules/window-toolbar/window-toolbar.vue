@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useTimeoutFn } from '@vueuse/core';
 import { ArrowLeftIcon } from '@lucide/vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import Spacer from './spacer.vue';
@@ -42,7 +43,10 @@ const statusCenterStore = useStatusCenterStore();
 
 let toolbarDragSession: ToolbarDragSession | null = null;
 let shouldSuppressNextToolbarClick = false;
-let toolbarClickSuppressionTimeout: number | undefined;
+const {
+  start: endToolbarClickSuppressionLater,
+  stop: stopToolbarClickSuppressionTimeout,
+} = useTimeoutFn(clearToolbarClickSuppression, WINDOW_DRAG_CLICK_SUPPRESSION_MS, { immediate: false });
 
 const isSettingsPage = computed(() => route.name === 'settings');
 const isTrashPage = computed(() => route.name === 'trash');
@@ -59,22 +63,12 @@ const shouldShowStatusCenterButton = computed(() => {
 
 function clearToolbarClickSuppression() {
   shouldSuppressNextToolbarClick = false;
-
-  if (toolbarClickSuppressionTimeout === undefined) {
-    return;
-  }
-
-  window.clearTimeout(toolbarClickSuppressionTimeout);
-  toolbarClickSuppressionTimeout = undefined;
+  stopToolbarClickSuppressionTimeout();
 }
 
 function suppressNextToolbarClick() {
-  clearToolbarClickSuppression();
   shouldSuppressNextToolbarClick = true;
-  toolbarClickSuppressionTimeout = window.setTimeout(
-    clearToolbarClickSuppression,
-    WINDOW_DRAG_CLICK_SUPPRESSION_MS,
-  );
+  endToolbarClickSuppressionLater();
 }
 
 function startToolbarDragTracking() {

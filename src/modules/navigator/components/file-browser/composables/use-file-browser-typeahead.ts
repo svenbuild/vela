@@ -4,6 +4,7 @@
 
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Ref } from 'vue';
+import { useTimeoutFn } from '@vueuse/core';
 import type { DirEntry } from '@/types/dir-entry';
 import type { DismissalLayerType } from '@/stores/runtime/dismissal-layer';
 import { isFileListTypingBlocked } from '../utils/file-browser-key-target';
@@ -56,25 +57,13 @@ export function useFileBrowserTypeahead(options: {
 }) {
   const typeaheadQuery = ref('');
   const typeaheadMiss = ref(false);
-  let resetTimer: ReturnType<typeof setTimeout> | null = null;
   let dismissalLayerId: string | null = null;
+  const { start: restartResetTimer, stop: stopResetTimer } = useTimeoutFn(clearTypeahead, options.resetDelayMs, { immediate: false });
 
   function clearTypeahead() {
-    if (resetTimer) {
-      clearTimeout(resetTimer);
-      resetTimer = null;
-    }
-
+    stopResetTimer();
     typeaheadQuery.value = '';
     typeaheadMiss.value = false;
-  }
-
-  function restartResetTimer() {
-    if (resetTimer) {
-      clearTimeout(resetTimer);
-    }
-
-    resetTimer = setTimeout(clearTypeahead, options.resetDelayMs());
   }
 
   function jumpToMatch(includeCurrent: boolean) {

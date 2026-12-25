@@ -4,12 +4,12 @@
 
 import {
   computed,
-  onBeforeUnmount,
   ref,
   toValue,
   watch,
   type MaybeRefOrGetter,
 } from 'vue';
+import { useTimeoutFn } from '@vueuse/core';
 import { detectFileType, determineFileType } from '@/stores/runtime/quick-view';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
@@ -26,7 +26,9 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
   const userSettingsStore = useUserSettingsStore();
   const manuallyLoadedPath = ref<string | null>(null);
   const settledPath = ref<string | null>(null);
-  let settleTimeout: ReturnType<typeof setTimeout> | null = null;
+  const { start: settleLater, stop: stopSettling } = useTimeoutFn((path: string) => {
+    settledPath.value = path;
+  }, INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS, { immediate: false });
 
   const previewFileType = computed((): InfoPanelPreviewFileType | null => {
     const entry = toValue(selectedEntry);
@@ -101,13 +103,6 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     () => isOtherFile.value && settledPath.value === toValue(selectedEntry)?.path,
   );
 
-  function clearSettleTimeout() {
-    if (settleTimeout !== null) {
-      clearTimeout(settleTimeout);
-      settleTimeout = null;
-    }
-  }
-
   function loadPreview() {
     manuallyLoadedPath.value = toValue(selectedEntry)?.path ?? null;
   }
@@ -115,7 +110,7 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
   watch(
     () => toValue(selectedEntry)?.path,
     (path) => {
-      clearSettleTimeout();
+      stopSettling();
       settledPath.value = null;
 
       if (manuallyLoadedPath.value !== path) {
@@ -126,10 +121,7 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
         return;
       }
 
-      settleTimeout = setTimeout(() => {
-        settleTimeout = null;
-        settledPath.value = path;
-      }, INFO_PANEL_PDF_PREVIEW_SETTLE_DELAY_MS);
+      settleLater(path);
     },
     { immediate: true },
   );
@@ -150,8 +142,6 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     },
     { immediate: true },
   );
-
-  onBeforeUnmount(clearSettleTimeout);
 
   return {
     previewFileType,

@@ -5,6 +5,7 @@
 import {
   computed, onMounted, onUnmounted, ref, type Ref,
 } from 'vue';
+import { useTimeoutFn } from '@vueuse/core';
 
 /** Scale 1 is the fitted image; x and y move its top left corner (transform origin 0 0). */
 export interface ZoomView {
@@ -119,7 +120,9 @@ export function useImageZoom(
   const percent = ref(100);
   const isLabelVisible = ref(false);
   const isPanning = ref(false);
-  let labelTimer: ReturnType<typeof setTimeout> | null = null;
+  const { start: hideLabelLater } = useTimeoutFn(() => {
+    isLabelVisible.value = false;
+  }, ZOOM_LABEL_MS, { immediate: false });
   let panStart: {
     pointerX: number;
     pointerY: number;
@@ -155,14 +158,7 @@ export function useImageZoom(
     view.value = nextView;
     percent.value = getZoomPercent(nextView, layout);
     isLabelVisible.value = true;
-
-    if (labelTimer) {
-      clearTimeout(labelTimer);
-    }
-
-    labelTimer = setTimeout(() => {
-      isLabelVisible.value = false;
-    }, ZOOM_LABEL_MS);
+    hideLabelLater();
   }
 
   function zoomTo(nextScale: number, clientX?: number, clientY?: number) {
@@ -259,10 +255,6 @@ export function useImageZoom(
 
   onUnmounted(() => {
     window.removeEventListener('resize', reset);
-
-    if (labelTimer) {
-      clearTimeout(labelTimer);
-    }
   });
 
   return {

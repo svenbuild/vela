@@ -24,7 +24,7 @@ import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
 import { getScrollLeftToRevealInFadedContainer } from '@/composables/get-scroll-left-to-reveal-in-faded-container';
 import type { Pane } from '@/types/workspaces';
 import { PlusIcon } from '@lucide/vue';
-import { useEventListener, useResizeObserver } from '@vueuse/core';
+import { useEventListener, useResizeObserver, useTimeoutFn } from '@vueuse/core';
 
 const { t } = useI18n();
 
@@ -43,7 +43,9 @@ const lastTabId = computed(() => props.pane.tabs.at(-1)?.id);
 const previewEnabled = ref(true);
 const scrollContainerRef = ref<HTMLElement | null>(null);
 const scrollContentRef = ref<HTMLElement | null>(null);
-let scrollDisableTimeoutId: number | null = null;
+const { start: enablePreviewLater } = useTimeoutFn(() => {
+  previewEnabled.value = true;
+}, 200, { immediate: false });
 const { fadeWidth, scrollFadeClass, scrollFadeStyle, updateScrollFade } = useHorizontalScrollFade(scrollContainerRef, {
   scrollContentRef,
 });
@@ -102,14 +104,7 @@ useResizeObserver([scrollContainerRef, scrollContentRef], () => scheduleTabBarSc
 
 function handleScrollActivity() {
   previewEnabled.value = false;
-
-  if (scrollDisableTimeoutId !== null) {
-    clearTimeout(scrollDisableTimeoutId);
-  }
-
-  scrollDisableTimeoutId = window.setTimeout(() => {
-    previewEnabled.value = true;
-  }, 200);
+  enablePreviewLater();
 }
 
 function handleWheel(event: WheelEvent) {
@@ -180,10 +175,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(tabBarFrame);
-
-  if (scrollDisableTimeoutId !== null) {
-    clearTimeout(scrollDisableTimeoutId);
-  }
 });
 </script>
 

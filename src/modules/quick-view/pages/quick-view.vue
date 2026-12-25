@@ -9,6 +9,7 @@ import {
   type ComponentPublicInstance,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useTimeoutFn } from '@vueuse/core';
 import { invoke } from '@tauri-apps/api/core';
 import { platform } from '@tauri-apps/plugin-os';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -360,14 +361,11 @@ const hasRenderedTextPreview = computed(() => isMarkdownQuickView.value || isHtm
 const HTML_PREVIEW_EDIT_DELAY_MS = 300;
 const htmlPreviewDocument = ref('');
 let htmlPreviewRequestId = 0;
-let htmlPreviewTimeout: ReturnType<typeof setTimeout> | null = null;
-
-function clearHtmlPreviewTimeout() {
-  if (htmlPreviewTimeout !== null) {
-    clearTimeout(htmlPreviewTimeout);
-    htmlPreviewTimeout = null;
-  }
-}
+const { start: renderHtmlPreviewLater, stop: stopHtmlPreviewTimeout } = useTimeoutFn(
+  renderHtmlPreview,
+  HTML_PREVIEW_EDIT_DELAY_MS,
+  { immediate: false },
+);
 
 async function renderHtmlPreview(requestId: number, path: string, html: string) {
   let previewDocument = '';
@@ -387,7 +385,7 @@ watch(
   [textEditorValue, currentFilePath, isHtmlQuickView, textPreviewLoading],
   ([html, path], [, previousPath]) => {
     const requestId = ++htmlPreviewRequestId;
-    clearHtmlPreviewTimeout();
+    stopHtmlPreviewTimeout();
 
     if (!path || !isHtmlQuickView.value || textPreviewLoading.value) {
       htmlPreviewDocument.value = '';
@@ -400,10 +398,7 @@ watch(
       return;
     }
 
-    htmlPreviewTimeout = setTimeout(() => {
-      htmlPreviewTimeout = null;
-      void renderHtmlPreview(requestId, path, html);
-    }, HTML_PREVIEW_EDIT_DELAY_MS);
+    renderHtmlPreviewLater(requestId, path, html);
   },
   { immediate: true },
 );
@@ -1073,7 +1068,7 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown, true);
   window.removeEventListener('blur', reclaimFocusFromHtmlPreview);
-  clearHtmlPreviewTimeout();
+  stopHtmlPreviewTimeout();
   teardownMarkdownScrollSync();
   stripThumbnails.clearThumbnails();
 
