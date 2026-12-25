@@ -2583,15 +2583,17 @@ fn rename_case_in_place(source: &Path, dest: &Path) -> std::io::Result<()> {
             buffer.len() as u32,
         )
     };
+    // Read first, closing the handle can replace the error.
+    let result = if renamed == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    };
     unsafe {
         CloseHandle(handle);
     }
 
-    if renamed == 0 {
-        Err(std::io::Error::last_os_error())
-    } else {
-        Ok(())
-    }
+    result
 }
 
 #[cfg(windows)]
