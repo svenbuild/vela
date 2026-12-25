@@ -50,7 +50,7 @@ const loadedImagePreviewSrc = ref<string | undefined>();
 let previewIntersectionObserver: IntersectionObserver | null = null;
 let imagePreviewLoadFrame: number | null = null;
 
-const { previewSize } = useDevicePixelPreviewSize({
+const { previewSize, updatePreviewSize } = useDevicePixelPreviewSize({
   previewRef,
   defaultSize: DEFAULT_GRID_THUMBNAIL_SIZE,
   enabled: isPreviewInLoadRange,
@@ -160,6 +160,8 @@ function markPreviewOutOfLoadRange(): void {
 function handlePreviewIntersection(entries: IntersectionObserverEntry[]): void {
   if (entries.some(entry => entry.isIntersecting)) {
     if (!isPreviewInLoadRange.value) {
+      // Before the first request, so that no thumbnail is made in the default size first.
+      updatePreviewSize();
       isPreviewInLoadRange.value = true;
     }
 

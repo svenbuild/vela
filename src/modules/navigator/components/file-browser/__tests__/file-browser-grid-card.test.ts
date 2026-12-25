@@ -11,7 +11,7 @@ import { mount } from '@vue/test-utils';
 import type { DirEntry } from '@/types/dir-entry';
 import FileBrowserGridCard from '../file-browser-grid-card.vue';
 
-const { ctx, previewSize } = await vi.hoisted(async () => ({
+const { ctx, previewSize, updatePreviewSize } = await vi.hoisted(async () => ({
   ctx: {
     getImageThumbnail: vi.fn(() => undefined),
     shouldShowImageThumbnailFallback: vi.fn(() => false),
@@ -25,13 +25,17 @@ const { ctx, previewSize } = await vi.hoisted(async () => ({
     width: 256,
     height: 256,
   }),
+  updatePreviewSize: vi.fn(),
 }));
 
 vi.mock('../composables/use-file-browser-context', () => ({
   useFileBrowserContext: () => ctx,
 }));
 vi.mock('@/modules/navigator/composables/use-device-pixel-preview-size', () => ({
-  useDevicePixelPreviewSize: () => ({ previewSize }),
+  useDevicePixelPreviewSize: () => ({
+    previewSize,
+    updatePreviewSize,
+  }),
 }));
 vi.mock('@/stores/runtime/platform', () => ({
   usePlatformStore: () => ({
@@ -153,5 +157,40 @@ describe('FileBrowserGridCard thumbnails', () => {
     await nextTick();
     expect(ctx.getImageThumbnail).toHaveBeenCalledWith(zipEntry, 256);
     zipCard.unmount();
+  });
+
+  it('measures the preview before it asks for the first thumbnail', async () => {
+    let notify: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        notify = callback;
+      }
+
+      observe() {}
+
+      disconnect() {}
+    });
+    updatePreviewSize.mockImplementationOnce(() => {
+      previewSize.value = {
+        width: 100,
+        height: 100,
+      };
+    });
+
+    const otherEntry = {
+      ...entry,
+      name: 'backup.zip',
+      path: '/backup.zip',
+      ext: 'zip',
+    };
+    const card = mountCard(96, otherEntry, 'other');
+    await nextTick();
+    notify?.([{ isIntersecting: true }]);
+    await nextTick();
+
+    expect(ctx.getImageThumbnail.mock.calls).toEqual([[otherEntry, 100]]);
+    card.unmount();
+    vi.unstubAllGlobals();
   });
 });
