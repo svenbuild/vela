@@ -68,7 +68,6 @@ tar = "0.4"
 xz2 = "0.1"
 flate2 = "1.1"
 sha2 = "0.11"
-tauri-plugin-clipboard-manager = "2.3.2"
 # 2.6+ uses auto-launch 0.6, which registers autostart in HKLM (all users) when Vela runs elevated
 # and cannot remove that entry later from a normal launch. Keep the per-user registry entry.
 tauri-plugin-autostart = "~2.5.1"
@@ -85,7 +84,7 @@ axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 encoding_rs = "0.8"
 dunce = "1"
-arboard = "3.7"
+arboard = { version = "3.7", features = ["wayland-data-control"] }
 sevenz-rust2 = "0.27"
 zstd = "0.13"
 bzip2 = "0.6"

@@ -604,7 +604,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_system_fonts::init())
         .plugin(tauri_plugin_drag::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(dir_reader::ConnectionRequests::default())
         .manage(dir_reader::GalleryScans::default())
         .invoke_handler(track_commands(tauri::generate_handler![
