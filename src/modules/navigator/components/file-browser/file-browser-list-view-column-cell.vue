@@ -19,12 +19,6 @@ interface FileBrowserListDateDisplay {
   showHoverSwap: boolean;
 }
 
-interface FileBrowserListTagBadge {
-  id: string;
-  name: string;
-  style: Record<string, string>;
-}
-
 interface FileBrowserListViewColumnRow {
   entry: DirEntry;
   itemsDisplay: string;
@@ -35,7 +29,6 @@ interface FileBrowserListViewColumnRow {
   modifiedDate: FileBrowserListDateDisplay;
   createdDate: FileBrowserListDateDisplay;
   selectedTagIds: string[];
-  tagBadges: FileBrowserListTagBadge[];
   tagSummary: string;
   isTagSelectorMounted: boolean;
   kindLabel: string;

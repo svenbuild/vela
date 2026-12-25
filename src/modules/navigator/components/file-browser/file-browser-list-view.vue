@@ -51,12 +51,6 @@ interface FileBrowserListDateDisplay {
   showHoverSwap: boolean;
 }
 
-interface FileBrowserListTagBadge {
-  id: string;
-  name: string;
-  style: Record<string, string>;
-}
-
 interface FileBrowserListSizeDisplay {
   display: string | null;
   title?: string;
@@ -92,7 +86,6 @@ interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   modifiedDate: FileBrowserListDateDisplay;
   createdDate: FileBrowserListDateDisplay;
   selectedTagIds: string[];
-  tagBadges: FileBrowserListTagBadge[];
   tagSummary: string;
   isTagSelectorMounted: boolean;
   kindLabel: string;
@@ -269,17 +262,6 @@ function getDateDisplay(timestamp: number): FileBrowserListDateDisplay {
   };
 }
 
-function createTagBadge(tag: ItemTag): FileBrowserListTagBadge {
-  return {
-    id: tag.id,
-    name: tag.name,
-    style: {
-      backgroundColor: `${tag.color}25`,
-      color: tag.color,
-    },
-  };
-}
-
 function getEntryTagSummary(tags: ItemTag[], selectedTagIds: string[]): string {
   if (tags.length > 0) {
     return tags.map(tag => tag.name).join(', ');
@@ -340,7 +322,6 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const sizeDisplay = visible.size ? getEntrySizeDisplay(entry) : emptySizeDisplay;
   const selectedTagIds = visible.tags ? getEntryTagIds(entry) : [];
   const selectedTags = visible.tags ? getEntryTags(entry) : [];
-  const tagBadges = selectedTags.map(createTagBadge);
   const entryDescription = ctx.entryDescription?.(entry);
   const clipboardPathType = (markedPaths.value.has(entry.path) && clipboardType.value) || undefined;
   const isSelected = ctx.isEntrySelected(entry);
@@ -404,7 +385,6 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     modifiedDate,
     createdDate,
     selectedTagIds,
-    tagBadges,
     tagSummary,
     isTagSelectorMounted,
     kindLabel,
@@ -496,7 +476,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             class="file-browser-list-view__entry vela-details-row"
             :class="{
               'file-browser-list-view__entry--dir': row.entry.is_dir,
-              'file-browser-list-view__entry--file': row.entry.is_file,
               'file-browser-list-view__entry--hidden': row.entry.is_hidden,
             }"
             :style="row.entryStyle"
