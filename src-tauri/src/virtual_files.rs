@@ -319,14 +319,13 @@ pub(crate) fn remove_stale_staging_folders() {
     }
 }
 
+/// A new folder for the files of one drop. It stays until the drop is done.
 fn create_staging_folder() -> Result<PathBuf, String> {
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let folder = staging_root().join(format!("{}-{timestamp}", std::process::id()));
-    fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-    Ok(folder)
+    let root = staging_root();
+    fs::create_dir_all(&root)
+        .and_then(|()| tempfile::tempdir_in(&root))
+        .map(tempfile::TempDir::keep)
+        .map_err(|error| error.to_string())
 }
 
 unsafe fn write_virtual_files(
@@ -646,6 +645,42 @@ mod tests {
         discard_staged_virtual_files(&staged_paths);
 
         assert!(!staging_folder.exists());
+    }
+
+    #[test]
+    fn drops_at_the_same_moment_get_different_staging_folders() {
+        const DROPS: usize = 8;
+        let barrier = std::sync::Barrier::new(DROPS);
+        // Errors are kept until all threads are done: the others wait at the barrier.
+        let created: Vec<Result<PathBuf, String>> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..DROPS)
+                .map(|_| {
+                    scope.spawn(|| {
+                        (0..100)
+                            .map(|_| {
+                                barrier.wait();
+                                create_staging_folder()
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            threads
+                .into_iter()
+                .flat_map(|thread| thread.join().unwrap())
+                .collect()
+        });
+        let different: std::collections::HashSet<_> = created.iter().flatten().collect();
+        for folder in &different {
+            let _ = fs::remove_dir(folder);
+        }
+
+        assert_eq!(different.len(), DROPS * 100, "some drops share a folder");
+        let folder = created[0].as_ref().unwrap();
+        assert_eq!(
+            staging_folder_of(&folder.join("a.pdf")).as_ref(),
+            Some(folder)
+        );
     }
 
     #[test]
