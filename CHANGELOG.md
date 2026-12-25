@@ -5,6 +5,9 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+- The details pane shows the new number of items when another program adds or
+  removes files in the open folder and nothing is selected.
+
 ## [1.2.2] - 2026-12-25
 
 - Switching, opening and closing tabs takes about 40 % less time.

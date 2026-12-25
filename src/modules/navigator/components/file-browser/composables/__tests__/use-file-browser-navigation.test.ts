@@ -8,6 +8,7 @@ import { mount } from '@vue/test-utils';
 import {
   afterEach, describe, expect, it, vi,
 } from 'vitest';
+import { createFileEntry } from '@/test-support/dir-entries';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import type { TabHistory } from '@/stores/storage/workspaces';
@@ -124,11 +125,12 @@ function mountFileBrowser(
   tab: Tab,
   onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
   isRenaming?: () => boolean,
+  onFolderShown?: (folder: DirEntry | null) => void,
 ) {
   let navigation!: ReturnType<typeof useFileBrowserNavigation>;
   const wrapper = mount(defineComponent({
     setup() {
-      navigation = useFileBrowserNavigation(() => tab, undefined, undefined, onEntriesUpdated, isRenaming);
+      navigation = useFileBrowserNavigation(() => tab, onFolderShown, undefined, onEntriesUpdated, isRenaming);
       return {};
     },
     template: '<div />',
@@ -587,6 +589,39 @@ describe('useFileBrowserNavigation changes by other programs', () => {
     finally {
       folder.close();
     }
+  });
+
+  it('tells the details pane the new item count', async () => {
+    const onFolderShown = vi.fn();
+    const tab = reactive<Tab>({
+      id: 'tab',
+      name: 'a',
+      path: '/a',
+      type: 'directory',
+      filterQuery: '',
+      dirEntries: [],
+      selectedDirEntries: [],
+    });
+    workspacesStoreMock.tabHistory = {
+      paths: ['/a'],
+      index: 0,
+    };
+    resolveDirectoryContentsMock.mockResolvedValueOnce(createDirContents('/a'));
+    const browser = mountFileBrowser(tab, undefined, undefined, onFolderShown);
+    await browser.navigation.init();
+    await vi.waitFor(() => expect(onFolderShown).toHaveBeenLastCalledWith(expect.objectContaining({ item_count: 0 })));
+
+    resolveDirectoryContentsMock.mockResolvedValueOnce({
+      ...createDirContents('/a'),
+      entries: [createFileEntry('/a/new.txt')],
+    });
+    await browser.navigation.silentRefresh(undefined, true);
+
+    expect(onFolderShown).toHaveBeenLastCalledWith(expect.objectContaining({
+      path: '/a',
+      item_count: 1,
+    }));
+    browser.wrapper.unmount();
   });
 
   it('keeps refreshing while a program writes, and reads once more after its last change', async () => {

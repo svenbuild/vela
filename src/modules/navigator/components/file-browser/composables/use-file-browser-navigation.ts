@@ -105,7 +105,7 @@ function buildDirContentsFromEntries(path: string, entries: DirEntry[]): DirCont
 
 export function useFileBrowserNavigation(
   tab: () => Tab | undefined,
-  onNavigationComplete?: (dirEntry: DirEntry | null) => void,
+  onFolderShown?: (dirEntry: DirEntry | null) => void,
   onSelectionClear?: (targetPath: string) => void,
   onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
   /** The rows must stay in place now, for example under a name field or a drag. */
@@ -558,7 +558,7 @@ export function useFileBrowserNavigation(
     }
 
     nextTick(() => {
-      onNavigationComplete?.(currentDirEntry.value);
+      onFolderShown?.(currentDirEntry.value);
     });
   }
 
@@ -701,6 +701,8 @@ export function useFileBrowserNavigation(
       if (currentTab) {
         currentTab.dirEntries = visibleResult.entries;
       }
+
+      onFolderShown?.(currentDirEntry.value);
     }
     catch {
       if (isStale()) {
