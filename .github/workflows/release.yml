@@ -162,10 +162,13 @@ jobs:
         include:
           - platform: windows
             os: windows-2025
-            bundles: nsis
+            build: tauri:build -- --bundles nsis
+          - platform: windows-portable
+            os: windows-2025
+            build: tauri:build:portable
           - platform: linux
             os: ubuntu-24.04
-            bundles: deb,rpm
+            build: tauri:build -- --bundles deb,rpm
 
     runs-on: ${{ matrix.os }}
 
@@ -185,14 +188,6 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Rust cache
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-rust
-          shared-key: release-${{ matrix.platform }}
-          workspaces: src-tauri
-          cache-on-failure: true
-
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
         uses: ./.github/actions/install-linux-tauri-deps
@@ -200,17 +195,12 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Build bundles
-        run: npm run tauri:build -- --bundles ${{ matrix.bundles }}
+      - name: Build
+        run: npm run ${{ matrix.build }}
 
-      # After the setup: this build replaces vela.exe with the portable one.
-      - name: Build portable
-        if: matrix.platform == 'windows'
-        run: npm run tauri:build:portable
-
-      - name: Build AppImage
+      - name: Bundle AppImage
         if: matrix.platform == 'linux'
-        run: npm run tauri:build:appimage
+        run: npm run tauri:bundle:appimage
 
       - name: Check AppImage media plugins
         if: matrix.platform == 'linux'
@@ -225,10 +215,12 @@ jobs:
           mkdir -p staged
           shopt -s nullglob
           bundle_dir=src-tauri/target/release/bundle
-          if [[ "$PLATFORM" == windows ]]; then
+          if [[ "$PLATFORM" == windows-portable ]]; then
+            7z a -tzip "staged/Vela-${VERSION}-windows-portable.zip" ./src-tauri/target/release/vela.exe > /dev/null
+            exit 0
+          elif [[ "$PLATFORM" == windows ]]; then
             bundles=("$bundle_dir"/nsis/*.exe)
             expected_count=1
-            7z a -tzip "staged/Vela-${VERSION}-windows-portable.zip" ./src-tauri/target/release/vela.exe > /dev/null
           else
             bundles=("$bundle_dir"/appimage/*.AppImage "$bundle_dir"/deb/*.deb "$bundle_dir"/rpm/*.rpm)
             expected_count=3

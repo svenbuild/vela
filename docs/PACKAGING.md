@@ -14,6 +14,8 @@ and run `npm ci` for the native bundles.
 
 Run `npm run tauri:build:linux` to build all three Linux bundles. The AppImage
 build uses a separate Tauri config so it gets a visible desktop entry.
+`tauri:build:linux` compiles once and then only bundles the AppImage with
+`npm run tauri:bundle:appimage`, which needs that finished build.
 Tauri places packages in `src-tauri/target/release/bundle/`. On Linux,
 [tauri.linux.conf.json](../src-tauri/tauri.linux.conf.json) names the packages
 `vela-file-manager` and keeps the binary at `/usr/bin/vela`, because another
@@ -36,6 +38,8 @@ for the FileManager1 service template.
 2. After the version bump lands on `main`, push the matching tag, such as `v1.0.0`.
    The [Release workflow](../.github/workflows/release.yml) creates a draft
    with the AppImage, deb, rpm, Windows installer, portable ZIP and `SHA256SUMS`.
+   The installer and the portable ZIP are built in parallel jobs, because the
+   portable config is compiled into `vela.exe`.
    The portable ZIP must contain `vela.exe` at its root. Both Windows builds
    embed the update helper. No separate helper download is required.
 3. Keep the release in draft until the workflow succeeds. The upload job
