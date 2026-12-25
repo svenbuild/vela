@@ -51,8 +51,7 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
         let needs_uninit = coinit_result.is_ok();
 
         if !is_directory {
-            if let Some(mut def_prog) = get_default_program(&association_types[0], &HashSet::new())
-            {
+            if let Some(mut def_prog) = get_default_program(&association_types[0]) {
                 def_prog.is_default = true;
                 seen_paths.insert(def_prog.name.to_lowercase());
                 seen_paths.insert(def_prog.path.to_lowercase());
@@ -284,10 +283,7 @@ unsafe fn pwstr_to_string(pwstr: PWSTR) -> Option<String> {
     pwstr_to_string_and_free(pwstr)
 }
 
-unsafe fn get_default_program(
-    extension: &str,
-    seen_paths: &HashSet<String>,
-) -> Option<AssociatedProgram> {
+unsafe fn get_default_program(extension: &str) -> Option<AssociatedProgram> {
     let mut buffer: Vec<u16> = vec![0; 1024];
     let mut size = buffer.len() as u32;
 
@@ -305,10 +301,6 @@ unsafe fn get_default_program(
         && size > 1
     {
         let exe_path = String::from_utf16_lossy(&buffer[..size as usize - 1]);
-
-        if seen_paths.contains(&exe_path.to_lowercase()) {
-            return None;
-        }
 
         // Types without an app report OpenWith.exe ("Pick an app"); that is no default.
         let exe = Path::new(&exe_path);

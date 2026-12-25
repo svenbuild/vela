@@ -47,10 +47,6 @@ enum PlatformIconError {
     Busy,
 }
 
-fn is_permanent_icon_failure(error: &PlatformIconError) -> bool {
-    matches!(error, PlatformIconError::Provider(FileIconError::Failed))
-}
-
 fn normalize_path_for_os(path: &str) -> PathBuf {
     #[cfg(windows)]
     {
@@ -229,13 +225,11 @@ fn is_shell_parsable_path(_path: &Path) -> bool {
     true
 }
 
-fn remember_unsupported_shell_icon_path(path: &Path) -> bool {
+fn remember_unsupported_shell_icon_path(path: &Path) {
     let path_key = path.to_string_lossy().to_ascii_lowercase();
-    let Ok(mut unsupported_paths) = UNSUPPORTED_SHELL_ICON_PATHS.lock() else {
-        return false;
-    };
-
-    unsupported_paths.insert(path_key)
+    if let Ok(mut unsupported_paths) = UNSUPPORTED_SHELL_ICON_PATHS.lock() {
+        unsupported_paths.insert(path_key);
+    }
 }
 
 fn is_remembered_unsupported_shell_icon_path(path: &Path) -> bool {
@@ -417,25 +411,15 @@ fn get_icon_data_url_uncached(path: &Path, size: u16) -> Result<String, String> 
     prepare_icon_list();
     let icon = match get_file_icon_for_platform(&shell_path, size) {
         Ok(icon) => icon,
-        Err(PlatformIconError::Provider(FileIconError::PathDoesNotExist)) => {
-            return Err("Path does not exist".to_string());
-        }
-        Err(PlatformIconError::Provider(FileIconError::NullIconSize)) => {
-            return Err("Invalid icon size".to_string());
-        }
-        #[cfg(target_os = "linux")]
-        Err(PlatformIconError::Busy) => {
-            return Err("The icon theme did not answer in time".to_string());
-        }
-        Err(error @ PlatformIconError::Provider(FileIconError::Failed)) => {
-            if is_permanent_icon_failure(&error) {
+        Err(error) => {
+            if matches!(error, PlatformIconError::Provider(FileIconError::Failed)) {
                 remember_unsupported_shell_icon_path(&shell_path);
+                log::debug!(
+                    "[shell-icon] get_file_icon failed path={} size={}",
+                    shell_path.display(),
+                    size,
+                );
             }
-            log::debug!(
-                "[shell-icon] get_file_icon failed path={} size={}",
-                shell_path.display(),
-                size,
-            );
             return Err("Failed to get icon".to_string());
         }
     };
@@ -728,16 +712,6 @@ pub(crate) fn system_icon(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_provider_failures_are_permanent() {
-        assert!(is_permanent_icon_failure(&PlatformIconError::Provider(
-            FileIconError::Failed
-        )));
-        assert!(!is_permanent_icon_failure(&PlatformIconError::Provider(
-            FileIconError::PathDoesNotExist
-        )));
-    }
 
     #[cfg(windows)]
     #[test]

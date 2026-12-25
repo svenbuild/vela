@@ -322,19 +322,6 @@ fn default_download_dir(
 }
 
 #[cfg(any(not(windows), test))]
-fn resolve_download_dir(
-    portable_app_dir: Option<&Path>,
-    default_download_dir: Option<PathBuf>,
-) -> Result<PathBuf, String> {
-    match portable_app_dir {
-        Some(app_dir) => Ok(app_dir.to_path_buf()),
-        None => {
-            default_download_dir.ok_or_else(|| "Could not resolve Downloads folder".to_string())
-        }
-    }
-}
-
-#[cfg(any(not(windows), test))]
 fn make_unique_path_in_dir(directory: &Path, file_name: &str) -> PathBuf {
     unique_path_with_index(&directory.join(file_name), 2, "download", None, Some(1000))
 }
@@ -746,17 +733,14 @@ pub async fn download_release_installer(
         checksums_url.ok_or_else(|| format!("The release has no {} file", CHECKSUMS_ASSET_NAME))?;
     let running_appimage = running_appimage_to_replace();
     let replaced_running_app = running_appimage.is_some();
-    // An AppImage whose folder is not writable falls back to Downloads, even when portable.
-    let portable_app_dir = crate::app_dirs::portable_mode()
-        .filter(|_| !cfg!(target_os = "linux"))
-        .map(|mode| mode.app_dir.as_path());
-    let safe_file_name = validate_download_file_name(&file_name, portable_app_dir.is_some())?;
+    let portable = cfg!(windows) && crate::app_dirs::portable_mode().is_some();
+    let safe_file_name = validate_download_file_name(&file_name, portable)?;
 
     #[cfg(windows)]
     let folder = {
         windows::validate_release(
             &app_handle.package_info().version,
-            portable_app_dir.is_some(),
+            portable,
             &safe_file_name,
             &download_url,
             &checksums_url,
@@ -769,10 +753,9 @@ pub async fn download_release_installer(
     let dest_path = match running_appimage {
         Some(appimage) => appimage,
         None => {
-            let download_dir = resolve_download_dir(
-                portable_app_dir,
-                default_download_dir(dirs::download_dir(), dirs::home_dir()),
-            )?;
+            // An AppImage whose folder is not writable falls back to Downloads, even when portable.
+            let download_dir = default_download_dir(dirs::download_dir(), dirs::home_dir())
+                .ok_or_else(|| "Could not resolve Downloads folder".to_string())?;
             if !download_dir.exists() {
                 fs::create_dir_all(&download_dir).map_err(|error| {
                     format!(
@@ -1174,22 +1157,6 @@ mod tests {
         assert!(validate_download_file_name("Vela-2.3.0-windows-portable.zip", true).is_ok());
         #[cfg(target_os = "linux")]
         assert!(validate_download_file_name("Vela-0.2.0-linux.AppImage", true).is_ok());
-    }
-
-    #[test]
-    fn resolve_download_dir_prefers_portable_app_dir() {
-        let portable_dir = Path::new("/portable/Vela");
-        let downloads_dir = PathBuf::from("/home/user/Downloads");
-
-        assert_eq!(
-            resolve_download_dir(Some(portable_dir), Some(downloads_dir.clone())).unwrap(),
-            portable_dir
-        );
-        assert_eq!(
-            resolve_download_dir(None, Some(downloads_dir.clone())).unwrap(),
-            downloads_dir
-        );
-        assert!(resolve_download_dir(None, None).is_err());
     }
 
     #[test]
