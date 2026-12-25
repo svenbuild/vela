@@ -36,6 +36,22 @@ function searchMatcher(query: string): (entryItem: DirEntry) => boolean {
   return entryItem => entryItem.name.toLowerCase().includes(normalizedQuery);
 }
 
+type SuggestionOptions = Parameters<typeof resolveAddressBarSuggestions>[0];
+
+function resolveSuggestions(
+  options: Pick<SuggestionOptions, 'query' | 'mode' | 'currentPath' | 'lookup'> & Partial<SuggestionOptions>,
+) {
+  return resolveAddressBarSuggestions({
+    directoryGroupLabel: 'Directory entries',
+    exactGroupLabel: 'Exact match',
+    resultsGroupLabel: 'Results',
+    entryModeGroups: [],
+    lastDirectoryEntries: [],
+    createSearchMatcher: searchMatcher,
+    ...options,
+  });
+}
+
 describe('address bar path parent detection', () => {
   it('treats windows drive letter roots as having no parent', () => {
     expect(addressBarPathHasNoParentDirectory('C:/')).toBe(true);
@@ -113,20 +129,14 @@ describe('address bar editor utils', () => {
       throw new Error('unexpected readDir path');
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: 'C:/',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('directory');
@@ -146,20 +156,14 @@ describe('address bar editor utils', () => {
       throw new Error('unexpected readDir path');
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '//wsl.localhost/Ubuntu-24.04',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('directory');
@@ -172,20 +176,14 @@ describe('address bar editor utils', () => {
   it('does not substitute current directory listings when a UNC parent listing fails', async () => {
     const readDir = vi.fn().mockRejectedValue(new Error('missing'));
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '//wsl.localhost/Ubuntu-24.04/missing',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn().mockRejectedValue(new Error('missing')),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('search');
@@ -208,20 +206,14 @@ describe('address bar editor utils', () => {
       throw new Error('missing');
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '/workspace/test',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('search');
@@ -245,20 +237,14 @@ describe('address bar editor utils', () => {
     });
     const getDirEntry = vi.fn();
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '/workspace/readme.md',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry,
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('search');
@@ -292,20 +278,15 @@ describe('address bar editor utils', () => {
       },
     ], 'Unknown tag');
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '',
       mode: 'entry',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
       entryModeGroups: [recentGroup, ...taggedGroups],
-      lastDirectoryEntries: [],
       lookup: {
         readDir: vi.fn(),
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('empty');
@@ -333,20 +314,15 @@ describe('address bar editor utils', () => {
       'Locations',
     );
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: 'down',
       mode: 'entry',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
       entryModeGroups: [recentGroup, userDirsGroup],
-      lastDirectoryEntries: [],
       lookup: {
         readDir: vi.fn(),
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('search');
@@ -369,21 +345,15 @@ describe('address bar editor utils', () => {
       throw new Error(`unexpected ${directoryPath}`);
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~/de',
       homeDir: '/home/user',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('search');
@@ -404,21 +374,15 @@ describe('address bar editor utils', () => {
       throw new Error(`unexpected ${directoryPath}`);
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~/',
       homeDir: '/home/user/',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(state.kind).toBe('directory');
@@ -438,21 +402,15 @@ describe('address bar editor utils', () => {
       throw new Error(`unexpected ${directoryPath}`);
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~\\de',
       homeDir: 'C:\\Users\\aleks\\',
       mode: 'path',
       currentPath: 'C:/Work',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(readDir).toHaveBeenCalledWith('C:/Users/aleks');
@@ -483,21 +441,15 @@ describe('address bar editor utils', () => {
         throw new Error(`unexpected ${directoryPath}`);
       });
 
-      const state = await resolveAddressBarSuggestions({
+      const state = await resolveSuggestions({
         query,
         homeDir: 'C:/Users/fault',
         mode: 'path',
         currentPath: 'C:/Work',
-        directoryGroupLabel: 'Directory entries',
-        exactGroupLabel: 'Exact match',
-        resultsGroupLabel: 'Results',
-        entryModeGroups: [],
-        lastDirectoryEntries: [],
         lookup: {
           readDir,
           getDirEntry,
         },
-        createSearchMatcher: searchMatcher,
       });
 
       expect(getDirEntry).toHaveBeenCalledWith('C:/Users/fault');
@@ -512,21 +464,15 @@ describe('address bar editor utils', () => {
     const readDir = vi.fn();
     const getDirEntry = vi.fn(async () => driveEntry);
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~',
       homeDir: 'C:/',
       mode: 'path',
       currentPath: 'C:/Work',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry,
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(getDirEntry).toHaveBeenCalledWith('C:/');
@@ -546,21 +492,15 @@ describe('address bar editor utils', () => {
       throw new Error(`unexpected ${directoryPath}`);
     });
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~',
       homeDir: 'C:/Users/fault',
       mode: 'path',
       currentPath: 'C:/Work',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn().mockRejectedValue(new Error('missing')),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(readDir).toHaveBeenCalledWith('C:/Users');
@@ -572,22 +512,16 @@ describe('address bar editor utils', () => {
     const readDir = vi.fn();
     const getDirEntry = vi.fn();
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~',
       homeDir: '/home/user',
       queryAlreadyExpanded: true,
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry,
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(readDir).not.toHaveBeenCalled();
@@ -599,21 +533,15 @@ describe('address bar editor utils', () => {
   it('does not turn an empty home into a root-relative path', async () => {
     const readDir = vi.fn().mockRejectedValue(new Error('missing'));
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~/Desktop',
       homeDir: '',
       mode: 'path',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn().mockRejectedValue(new Error('missing')),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(readDir.mock.calls.map(call => call[0])).not.toContain('/Desktop');
@@ -623,21 +551,15 @@ describe('address bar editor utils', () => {
   it('does not expand ~user', async () => {
     const readDir = vi.fn();
 
-    const state = await resolveAddressBarSuggestions({
+    const state = await resolveSuggestions({
       query: '~user',
       homeDir: '/home/user',
       mode: 'entry',
       currentPath: '/workspace',
-      directoryGroupLabel: 'Directory entries',
-      exactGroupLabel: 'Exact match',
-      resultsGroupLabel: 'Results',
-      entryModeGroups: [],
-      lastDirectoryEntries: [],
       lookup: {
         readDir,
         getDirEntry: vi.fn(),
       },
-      createSearchMatcher: searchMatcher,
     });
 
     expect(readDir).not.toHaveBeenCalled();

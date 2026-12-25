@@ -311,20 +311,19 @@ function directoryEntryForPath(path: string): DirEntry {
   });
 }
 
-function mockAddressBarInvoke(homeEntries: DirEntry[] = [], pathExists: boolean | Promise<boolean> = true) {
+function mockAddressBarInvoke(
+  listedEntries: DirEntry[] = [],
+  pathExists: boolean | Promise<boolean> = true,
+  listedPath = 'C:/Users/aleks',
+) {
   invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
     if (command === 'path_exists_with_timeout') {
       return pathExists;
     }
 
-    if (command === 'read_dir' && args?.path === 'C:/Users/aleks' && homeEntries.length > 0) {
-      return {
-        ...createDirContents('C:/Users/aleks'),
-        entries: homeEntries,
-        total_count: homeEntries.length,
-        dir_count: homeEntries.length,
-        file_count: 0,
-      };
+    // A share is read with a trailing slash
+    if (command === 'read_dir' && args?.path?.replace(/\/$/, '') === listedPath && listedEntries.length > 0) {
+      return createDirContents(listedPath, listedEntries);
     }
 
     if (command === 'read_dir') {
@@ -558,26 +557,7 @@ describe('address bar editor dialog', () => {
   });
 
   it('opens a typed share path on enter while its entries are listed', async () => {
-    invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
-      if (command === 'read_dir' && args?.path?.startsWith('//localhost/velatest')) {
-        return {
-          ...createDirContents('//localhost/velatest'),
-          entries: [directoryEntryForPath('//localhost/velatest/sub')],
-          total_count: 1,
-          dir_count: 1,
-        };
-      }
-
-      if (command === 'read_dir') {
-        return createDirContents(args?.path ?? '');
-      }
-
-      if (command === 'get_dir_entry_with_timeout') {
-        return directoryEntryForPath(args?.path ?? '');
-      }
-
-      return true;
-    });
+    mockAddressBarInvoke([directoryEntryForPath('//localhost/velatest/sub')], true, '//localhost/velatest');
 
     const wrapper = mountAddressBarEditor();
     await openEditor(wrapper, 'path');
