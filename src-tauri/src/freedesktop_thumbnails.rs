@@ -23,7 +23,7 @@ use once_cell::sync::Lazy;
 
 use crate::process_runner::{CapturedOutput, ProcessRunError};
 use crate::thumbnailer_home::Template;
-use crate::utils::open_regular_file;
+use crate::utils::{open_regular_file, unescape_mount_field};
 
 /// Folder name and largest edge of each size, smallest first.
 const SIZES: [(&str, u32); 4] = [
@@ -871,40 +871,21 @@ fn is_private_file_system(file_system: &str) -> bool {
     file_system == "ecryptfs" || file_system == "fuse" || file_system.starts_with("fuse.")
 }
 
-/// Mount points escape spaces and similar characters as `\040` (octal).
-fn unescape_mount_point(field: &str) -> PathBuf {
-    use std::os::unix::ffi::OsStringExt;
-    let bytes = field.as_bytes();
-    let mut unescaped = Vec::with_capacity(bytes.len());
-    let mut index = 0;
-    while index < bytes.len() {
-        let octal = bytes
-            .get(index + 1..index + 4)
-            .and_then(|digits| std::str::from_utf8(digits).ok())
-            .and_then(|digits| u8::from_str_radix(digits, 8).ok());
-        match (bytes[index], octal) {
-            (b'\\', Some(byte)) => {
-                unescaped.push(byte);
-                index += 4;
-            }
-            (byte, _) => {
-                unescaped.push(byte);
-                index += 1;
-            }
-        }
-    }
-    PathBuf::from(std::ffi::OsString::from_vec(unescaped))
-}
-
 /// Mount points of private file systems, from a `/proc/self/mounts` style text.
 fn private_mount_points(mounts: &str) -> Vec<PathBuf> {
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+
     mounts
         .lines()
         .filter_map(|line| {
             let mut fields = line.split(' ');
             let mount_point = fields.nth(1)?;
             let file_system = fields.next()?;
-            is_private_file_system(file_system).then(|| unescape_mount_point(mount_point))
+            is_private_file_system(file_system).then(|| {
+                PathBuf::from(OsString::from_vec(unescape_mount_field(
+                    mount_point.as_bytes(),
+                )))
+            })
         })
         .collect()
 }
