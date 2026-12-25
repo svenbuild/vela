@@ -18,8 +18,6 @@ import {
 } from '@/modules/navigator/components/info-panel/utils/animate-info-panel-size';
 import { readTokenPx } from '@/modules/glyph-palette';
 
-const layoutResetKey = ref(0);
-
 const isLayoutAnimating = ref(false);
 const isInfoPanelVisibilityAnimating = ref(false);
 const viewportWidthPx = ref(0);
@@ -145,8 +143,6 @@ export function useInfoPanelLayout() {
     return userSettingsStore.userSettings.navigator.infoPanel.previewHeightPx
       ?? defaultPreviewHeightPx();
   });
-
-  const layoutSizingKey = computed(() => layoutResetKey.value);
 
   async function persistWidthPx(pixels: number) {
     await userSettingsStore.set(
@@ -483,11 +479,6 @@ export function useInfoPanelLayout() {
     previewPanelRef.value = null;
   }
 
-  function requestLayoutReset() {
-    clearPanelRefs();
-    layoutResetKey.value += 1;
-  }
-
   watch(
     [
       viewportWidthPx,
@@ -555,8 +546,6 @@ export function useInfoPanelLayout() {
   }
 
   return {
-    layoutResetKey,
-    layoutSizingKey,
     isDynamicSize,
     hasCustomPanelSizes,
     isInfoPanelVisibilityAnimating,
@@ -573,7 +562,6 @@ export function useInfoPanelLayout() {
     handleInfoPanelWidthHandleDragging,
     handlePreviewHeightHandleDragging,
     clearPanelRefs,
-    requestLayoutReset,
     infoPanelLayout: INFO_PANEL_LAYOUT,
   };
 }

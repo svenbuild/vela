@@ -19,7 +19,6 @@ withDefaults(defineProps<{
 });
 
 const {
-  layoutSizingKey: infoPanelLayoutSizingKey,
   previewHeightDefault,
   setPreviewPanelRef,
   handlePreviewHeightHandleDragging,
@@ -30,7 +29,6 @@ const {
 
 <template>
   <ResizablePanelGroup
-    :key="`info-panel-preview-${infoPanelLayoutSizingKey}`"
     direction="vertical"
     class="info-panel-resizable-layout"
   >

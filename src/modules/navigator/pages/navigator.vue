@@ -210,7 +210,6 @@ function getDirectoryDirEntryFromTab(tab: Tab | null | undefined): DirEntry | nu
 
 const paneRefsMap = ref<Map<string, FileBrowserInstance>>(new Map());
 const {
-  layoutSizingKey: infoPanelLayoutSizingKey,
   setInfoPanelWidthPanelRef,
   handleInfoPanelWidthHandleDragging,
   resetLayout: resetInfoPanelLayout,
@@ -254,10 +253,6 @@ const infoPanelDefaultSize = ref(showInfoPanel.value ? infoPanelWidthDefault.val
 function syncInfoPanelDefaultSize() {
   infoPanelDefaultSize.value = showInfoPanel.value ? infoPanelWidthDefault.value : 0;
 }
-
-watch(infoPanelLayoutSizingKey, () => {
-  syncInfoPanelDefaultSize();
-}, { flush: 'sync' });
 
 watch(isSmallScreen, (smallScreen) => {
   if (smallScreen) {
@@ -1328,7 +1323,6 @@ onUnmounted(() => {
           @navigate="handleNavigationPanelNavigate"
         />
         <ResizablePanelGroup
-          :key="`info-panel-width-${infoPanelLayoutSizingKey}`"
           direction="horizontal"
           class="navigator-page__main-resizable"
           :class="{
