@@ -899,13 +899,11 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     system_integration::setup(app.handle());
     #[cfg(any(target_os = "linux", windows))]
     clipboard_watcher::ensure_clipboard_watcher(app.handle().clone());
-    startup_storage_bootstrap::migrate_legacy_user_storage_filenames(app.handle());
     startup_storage_bootstrap::recover_user_storage_files(
         app.handle(),
         app.state::<startup_storage_bootstrap::StartupStorageBootstrapState>()
             .inner(),
     );
-    startup_storage_bootstrap::migrate_legacy_virtual_paths(app.handle());
     // Repair can rewrite the user's real default-file-manager registry
     // integration, which lives outside the app folders, so isolated e2e runs skip it.
     #[cfg(windows)]

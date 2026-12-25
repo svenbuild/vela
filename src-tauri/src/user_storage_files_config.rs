@@ -10,7 +10,6 @@ use std::sync::OnceLock;
 pub struct UserStorageFilesConfig {
     pub user_data_dir_name: String,
     pub file_names: StorageFileNames,
-    pub legacy_file_names: LegacyStorageFileNames,
 }
 
 #[derive(Debug, Deserialize)]
@@ -20,12 +19,6 @@ pub struct StorageFileNames {
     pub workspaces: String,
     pub projects: String,
     pub user_stats: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LegacyStorageFileNames {
-    pub workspaces: String,
 }
 
 static USER_STORAGE_FILES_CONFIG: OnceLock<UserStorageFilesConfig> = OnceLock::new();

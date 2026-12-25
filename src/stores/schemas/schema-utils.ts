@@ -77,18 +77,6 @@ export function getBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
-export function clampIndex(value: number, maxIndex: number): number {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-
-  if (maxIndex < 0) {
-    return 0;
-  }
-
-  return Math.min(Math.max(0, Math.floor(value)), maxIndex);
-}
-
 export function collectNestedRecordPaths(schema: unknown): Set<string> {
   const keys = new Set<string>();
 

@@ -28,21 +28,6 @@ function storedTab(id: string) {
   };
 }
 
-const legacyWorkspace = {
-  id: 0,
-  isPrimary: true,
-  isCurrent: true,
-  name: 'primary',
-  actions: [],
-  currentTabGroupIndex: 0,
-  currentTabIndex: 0,
-  tabGroups: [
-    [storedTab('docs')],
-    [storedTab('left'), storedTab('right')],
-    [storedTab('music')],
-  ],
-};
-
 function getTabIds(workspace: Workspace): string[] {
   return workspace.panes.flatMap(pane => pane.tabs.map(tab => tab.id));
 }
@@ -69,78 +54,23 @@ function paneWorkspace(panes: unknown[], layout: unknown, focusedPaneId = '') {
 }
 
 describe('workspaces storage keys', () => {
-  it('reads old tab groups into panes and keeps all tabs', async () => {
-    const storage = createStorageAdapter({
-      [WORKSPACES_SCHEMA_VERSION_KEY]: 1,
-      workspaces: [legacyWorkspace],
-      currentTabGroupIndex: 1,
-    });
+  it('writes the panes with the schema version and reads them back', async () => {
+    const storage = createStorageAdapter({});
+    const [workspace] = parseWorkspaces([paneWorkspace([paneRecord('p1', ['docs', 'music'])], leaf('p1'), 'p1')])!;
 
     await migrateWorkspacesStorage(storage);
+    await writeStoredWorkspaces(storage, serializeWorkspaces([workspace]));
 
-    const [workspace] = (await readStoredWorkspaces(storage))!;
-    expect(workspace.panes.map(pane => pane.tabs.map(tab => tab.id))).toEqual([
-      ['docs', 'left', 'music'],
-      ['right'],
-    ]);
-    expect(workspace.panes[0].activeTabId).toBe('left');
-    expect(workspace.focusedPaneId).toBe(workspace.panes[0].id);
-    expect(workspace.layout).toMatchObject({
-      type: 'split',
-      direction: 'horizontal',
-    });
-    expect(workspace.panes[0].tabs[0]).not.toHaveProperty('paneWidth');
-  });
-
-  it('reads schema v0 files too', async () => {
-    const storage = createStorageAdapter({ workspaces: [legacyWorkspace] });
-
-    await migrateWorkspacesStorage(storage);
-
-    const [workspace] = (await readStoredWorkspaces(storage))!;
-    expect(workspace.panes.flatMap(pane => pane.tabs)).toHaveLength(4);
-  });
-
-  it('keeps the session of an older build: open in Vela, then the older build, then Vela again', async () => {
-    const storage = createStorageAdapter({
-      [WORKSPACES_SCHEMA_VERSION_KEY]: 1,
-      workspaces: [legacyWorkspace],
-      currentTabGroupIndex: 1,
-    });
-
-    await migrateWorkspacesStorage(storage);
-    const [paneSession] = (await readStoredWorkspaces(storage))!;
-    paneSession.panes[1].tabs.push({
-      ...paneSession.panes[1].tabs[0],
-      id: 'added-in-vela',
-    });
-    await writeStoredWorkspaces(storage, serializeWorkspaces([paneSession]));
-
-    // The older build finds its own data, and its schema version, untouched.
     expect(storage.values.get(WORKSPACES_SCHEMA_VERSION_KEY)).toBe(1);
-    expect(storage.values.get('workspaces')).toEqual([legacyWorkspace]);
-    expect(storage.values.get('currentTabGroupIndex')).toBe(1);
-
-    // The older build saves its own session under its own key.
-    storage.values.set('workspaces', [{
-      ...legacyWorkspace,
-      tabGroups: [[storedTab('older-build')]],
-    }]);
-    await migrateWorkspacesStorage(storage);
-
     const [reopened] = (await readStoredWorkspaces(storage))!;
-    expect(getTabIds(reopened)).toEqual(['docs', 'left', 'music', 'right', 'added-in-vela']);
+    expect(getTabIds(reopened)).toEqual(['docs', 'music']);
+    expect(reopened.focusedPaneId).toBe('p1');
   });
 
-  it('falls back to the tab groups when the pane data is unusable', async () => {
-    const storage = createStorageAdapter({
-      workspaces: [legacyWorkspace],
-      [PANE_WORKSPACES_KEY]: [paneWorkspace([], null)],
-    });
+  it('starts without a session when no saved pane is usable', async () => {
+    const storage = createStorageAdapter({ [PANE_WORKSPACES_KEY]: [paneWorkspace([], null)] });
 
-    const [workspace] = (await readStoredWorkspaces(storage))!;
-
-    expect(getTabIds(workspace)).toEqual(['docs', 'left', 'music', 'right']);
+    await expect(readStoredWorkspaces(storage)).resolves.toBeNull();
   });
 
   it('round-trips nested splits, sizes, active tabs and focus', () => {

@@ -15,13 +15,11 @@ import {
   closePane,
   findPane,
   getPaneOrder,
-  migrateTabGroupsToPanes,
   normalizeLayoutSizes,
   type PaneState,
 } from '@/stores/storage/pane-layout';
 import type { StorageAdapter } from './schema-utils';
 import {
-  clampIndex,
   getBoolean,
   getNumber,
   getString,
@@ -227,23 +225,6 @@ function parsePaneLayout(workspaceValue: Record<string, unknown>, seenIds: SeenI
   return paneState;
 }
 
-function parseLegacyTabGroups(workspaceValue: Record<string, unknown>, seenIds: SeenIds, currentTabGroupIndex?: number) {
-  const tabGroups = (Array.isArray(workspaceValue.tabGroups) ? workspaceValue.tabGroups : [])
-    .map(group => parseTabs(group, seenIds))
-    .filter(group => group.length > 0);
-
-  if (tabGroups.length === 0) {
-    return null;
-  }
-
-  const groupIndex = clampIndex(
-    currentTabGroupIndex ?? getNumber(workspaceValue.currentTabGroupIndex, 0),
-    tabGroups.length - 1,
-  );
-  const tabIndex = clampIndex(getNumber(workspaceValue.currentTabIndex, 0), tabGroups[groupIndex].length - 1);
-  return migrateTabGroupsToPanes(tabGroups, groupIndex, tabIndex);
-}
-
 function parseTabActions(actionsValue: unknown): TabAction[] {
   if (!Array.isArray(actionsValue)) {
     return [];
@@ -272,10 +253,7 @@ function parseTabActions(actionsValue: unknown): TabAction[] {
   return parsedActions;
 }
 
-export function parseWorkspaces(
-  workspacesValue: unknown,
-  legacyCurrentTabGroupIndex?: number,
-): Workspace[] | null {
+export function parseWorkspaces(workspacesValue: unknown): Workspace[] | null {
   if (!Array.isArray(workspacesValue) || workspacesValue.length === 0) {
     return null;
   }
@@ -288,9 +266,7 @@ export function parseWorkspaces(
       continue;
     }
 
-    const isCurrent = getBoolean(workspaceValue.isCurrent, false);
-    const paneLayout = parsePaneLayout(workspaceValue, seenIds)
-      ?? parseLegacyTabGroups(workspaceValue, seenIds, isCurrent ? legacyCurrentTabGroupIndex : undefined);
+    const paneLayout = parsePaneLayout(workspaceValue, seenIds);
 
     if (!paneLayout) {
       continue;
@@ -299,7 +275,7 @@ export function parseWorkspaces(
     parsedWorkspaces.push({
       id: getNumber(workspaceValue.id, 0),
       isPrimary: getBoolean(workspaceValue.isPrimary, false),
-      isCurrent,
+      isCurrent: getBoolean(workspaceValue.isCurrent, false),
       name: getString(workspaceValue.name, 'primary'),
       actions: parseTabActions(workspaceValue.actions),
       ...paneLayout,
@@ -352,21 +328,12 @@ export function serializeWorkspaces(workspaces: Workspace[]) {
   }));
 }
 
-// Panes are stored under their own key. The old tab groups under `workspaces` are only read,
-// as long as no pane data exists, so an older build still finds its own session.
 export function parseStoredWorkspaces(record: Record<string, unknown>): Workspace[] | null {
-  const legacyCurrentTabGroupIndex = typeof record.currentTabGroupIndex === 'number'
-    ? record.currentTabGroupIndex
-    : undefined;
-
-  return parseWorkspaces(record[PANE_WORKSPACES_KEY])
-    ?? parseWorkspaces(record.workspaces, legacyCurrentTabGroupIndex);
+  return parseWorkspaces(record[PANE_WORKSPACES_KEY]);
 }
 
 export async function readStoredWorkspaces(storage: StorageAdapter): Promise<Workspace[] | null> {
-  const keys = [PANE_WORKSPACES_KEY, 'workspaces', 'currentTabGroupIndex'];
-  const values = await Promise.all(keys.map(key => storage.get<unknown>(key)));
-  return parseStoredWorkspaces(Object.fromEntries(keys.map((key, index) => [key, values[index]])));
+  return parseWorkspaces(await storage.get<unknown>(PANE_WORKSPACES_KEY));
 }
 
 export async function writeStoredWorkspaces(storage: StorageAdapter, workspaces: ReturnType<typeof serializeWorkspaces>) {

@@ -7,7 +7,3 @@ export const homeBannerStorageKeys = {
   mediaId: 'homeBannerMediaId',
   positions: 'homeBannerPositions',
 } as const;
-
-export const legacyBackgroundStorageKeys = {
-  customMedia: 'homeBannerCustomMedia',
-} as const;

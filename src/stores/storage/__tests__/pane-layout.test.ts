@@ -16,7 +16,6 @@ import {
   getPaneOrder,
   getSplitChildIds,
   getTabInsertIndex,
-  migrateTabGroupsToPanes,
   moveTab,
   moveTabToSplit,
   normalizeSplitSizes,
@@ -341,36 +340,5 @@ describe('split sizes', () => {
     expect(setSplitSizes(layout, 'root', ['pane:a', 'pane:b', 'pane:c'], [46, 31, 23])).toBe(false);
     expect(setSplitSizes(layout, 'root', ['pane:a', 'pane:c', 'pane:b'], [20, 40, 40])).toBe(true);
     expect(layout).toMatchObject({ sizes: [20, 40, 40] });
-  });
-});
-
-describe('migration from old tab groups', () => {
-  it('keeps every tab: first tabs in pane 1, second tabs of split groups in pane 2', () => {
-    const result = migrateTabGroupsToPanes([
-      [createTabNamedById('one')],
-      [createTabNamedById('left'), createTabNamedById('right')],
-      [createTabNamedById('three')],
-    ], 1, 1);
-
-    expect(result.panes.map(pane => pane.tabs.map(tab => tab.id))).toEqual([
-      ['one', 'left', 'three'],
-      ['right'],
-    ]);
-    expect(result.panes[0].activeTabId).toBe('left');
-    expect(result.panes[1].activeTabId).toBe('right');
-    expect(result.focusedPaneId).toBe(result.panes[1].id);
-    expect(result.layout).toMatchObject({
-      type: 'split',
-      direction: 'horizontal',
-      sizes: [50, 50],
-    });
-  });
-
-  it('makes a single pane when no group was split', () => {
-    const result = migrateTabGroupsToPanes([[createTabNamedById('one')], [createTabNamedById('two')]], 1, 0);
-
-    expect(result.panes).toHaveLength(1);
-    expect(result.panes[0].activeTabId).toBe('two');
-    expect(result.layout).toEqual(leaf(result.panes[0].id));
   });
 });

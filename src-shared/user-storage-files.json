@@ -6,8 +6,5 @@
     "projects": "projects.json",
     "userStats": "user-stats.json",
     "lifetimeStats": "lifetime-stats.json"
-  },
-  "legacyFileNames": {
-    "workspaces": "workspaces.json"
   }
 }
