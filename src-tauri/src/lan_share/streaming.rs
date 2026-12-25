@@ -20,9 +20,13 @@ pub(super) fn lan_bytes_sent() -> u64 {
     LAN_BYTES_SENT.load(Ordering::Relaxed)
 }
 
+/// How much of a file is read at a time.
+const FILE_CHUNK_BYTES: usize = 64 * 1024;
+
 /// Counts each chunk as it is handed to the connection, so a cut-off download counts what went out.
 fn file_body(reader: impl AsyncRead + Send + 'static, count_sent: bool) -> Body {
-    let stream = ReaderStream::new(reader);
+    // The default of 4 KB asks the disk 50,000 times for a file of 200 MB.
+    let stream = ReaderStream::with_capacity(reader, FILE_CHUNK_BYTES);
     if !count_sent {
         return Body::from_stream(stream);
     }
@@ -379,6 +383,34 @@ mod tests {
 
         // Other tests may serve files at the same time.
         assert!(lan_bytes_sent() - before >= 5100);
+    }
+
+    #[tokio::test]
+    async fn large_files_and_ranges_are_sent_in_large_chunks() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("video.mp4");
+        let bytes: Vec<u8> = (0..3 * FILE_CHUNK_BYTES + 100)
+            .map(|index| (index % 251) as u8)
+            .collect();
+        std::fs::write(&path, &bytes).unwrap();
+        let mut range = HeaderMap::new();
+        range.insert(header::RANGE, HeaderValue::from_static("bytes=1000-150999"));
+
+        for (headers, expected) in [
+            (HeaderMap::new(), &bytes[..]),
+            (range, &bytes[1000..151_000]),
+        ] {
+            let response = stream_file_response(&path, &headers, false).await;
+            let chunks: Vec<_> = response
+                .into_body()
+                .into_data_stream()
+                .try_collect()
+                .await
+                .unwrap();
+            assert_eq!(chunks.concat(), expected);
+            // A read may return less than a full piece, so the number of pieces is not fixed.
+            assert!(chunks.iter().any(|chunk| chunk.len() == FILE_CHUNK_BYTES));
+        }
     }
 
     #[tokio::test]
