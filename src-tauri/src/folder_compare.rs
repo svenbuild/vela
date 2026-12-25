@@ -551,12 +551,10 @@ mod tests {
     fn write(path: PathBuf, content: &[u8], seconds: u64) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, content).unwrap();
-        File::options()
-            .write(true)
-            .open(&path)
-            .unwrap()
-            .set_modified(UNIX_EPOCH + Duration::from_secs(BASE_TIME + seconds))
-            .unwrap();
+        crate::file_operations::tests::set_modified(
+            &path,
+            UNIX_EPOCH + Duration::from_secs(BASE_TIME + seconds),
+        );
     }
 
     fn batches(left: &Path, right: &Path, options: CompareOptions) -> Vec<FolderCompareBatch> {

@@ -665,12 +665,7 @@ mod tests {
             .timestamp()
             .try_into()
             .unwrap();
-        fs::OpenOptions::new()
-            .write(true)
-            .open(&source)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
+        crate::file_operations::tests::set_modified(&source, modified);
 
         let destination = temp.path().join("notes.zip");
         let zip_path = create_archive_from_sources_with_sink(

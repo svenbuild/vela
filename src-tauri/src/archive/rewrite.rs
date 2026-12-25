@@ -1053,12 +1053,7 @@ mod tests {
         let two_hours_ago =
             std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 60 * 60);
         for path in [&old, &other] {
-            fs::File::options()
-                .write(true)
-                .open(path)
-                .unwrap()
-                .set_modified(two_hours_ago)
-                .unwrap();
+            crate::file_operations::tests::set_modified(path, two_hours_ago);
         }
 
         remove_stale_temp_files(temp.path(), ".vela-a.zip-");

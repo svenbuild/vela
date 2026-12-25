@@ -59,12 +59,7 @@ fn make_source_tree(root: &Path) -> PathBuf {
     fs::create_dir_all(source.join("sub")).unwrap();
     fs::create_dir_all(source.join("empty")).unwrap();
     fs::write(source.join("a.txt"), b"alpha").unwrap();
-    fs::File::options()
-        .write(true)
-        .open(source.join("a.txt"))
-        .unwrap()
-        .set_modified(old_time())
-        .unwrap();
+    crate::file_operations::tests::set_modified(&source.join("a.txt"), old_time());
     fs::write(source.join("zero.txt"), b"").unwrap();
     let binary: Vec<u8> = (0..100_000u32).map(|value| (value % 251) as u8).collect();
     fs::write(source.join("sub").join("b.bin"), binary).unwrap();

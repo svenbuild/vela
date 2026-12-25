@@ -3191,7 +3191,7 @@ pub async fn get_path_identities(paths: Vec<String>) -> Vec<Option<u64>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::fs::File;
     use std::io::Write;
@@ -3219,6 +3219,15 @@ mod tests {
         }
 
         File::create(path).unwrap().write_all(contents).unwrap();
+    }
+
+    pub(crate) fn set_modified(path: &Path, time: SystemTime) {
+        File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(time)
+            .unwrap();
     }
 
     fn read_file(path: &Path) -> Vec<u8> {
@@ -4776,12 +4785,7 @@ mod tests {
         let source = temp.path().join("old.txt");
         write_file(&source, b"content");
         let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_600_000_000);
-        File::options()
-            .write(true)
-            .open(&source)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
+        set_modified(&source, modified);
         let destination = temp.path().join("destination");
         fs::create_dir(&destination).unwrap();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -4939,12 +4943,7 @@ mod tests {
         // Keep the old file alive, so the new one cannot reuse its inode.
         fs::rename(&swapped, temp.path().join("old-swapped.txt")).unwrap();
         write_file(&swapped, b"one");
-        File::options()
-            .write(true)
-            .open(&swapped)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
+        set_modified(&swapped, modified);
         // A copy that is gone from the target keeps its source.
         fs::remove_file(target.join("lost.txt")).unwrap();
 
@@ -5278,20 +5277,13 @@ mod tests {
         let folder = temp.path().join("folder");
         let file = folder.join("sub").join("a.txt");
         write_file(&file, b"one");
-        let set_modified = |seconds: u64| {
-            File::options()
-                .write(true)
-                .open(&file)
-                .unwrap()
-                .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
-                .unwrap();
-        };
-        set_modified(1_600_000_000);
+        let time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+        set_modified(&file, time);
         let before = path_fingerprint(&folder).unwrap();
         assert_eq!((before.entries, before.size), (2, 3));
 
         write_file(&file, b"two");
-        set_modified(1_600_000_100);
+        set_modified(&file, time + Duration::from_secs(100));
 
         assert_ne!(path_fingerprint(&folder), Some(before));
     }
@@ -5395,12 +5387,7 @@ mod tests {
         write_file(&file, b"one");
         write_file(&other, b"one");
         let modified = fs::metadata(&file).unwrap().modified().unwrap();
-        File::options()
-            .write(true)
-            .open(&other)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
+        set_modified(&other, modified);
         let before = path_fingerprint(&file).unwrap();
 
         fs::rename(&other, &file).unwrap();
@@ -5416,12 +5403,7 @@ mod tests {
         write_file(&original, b"one");
         write_file(&copy, b"one");
         let modified = fs::metadata(&original).unwrap().modified().unwrap();
-        File::options()
-            .write(true)
-            .open(&copy)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
+        set_modified(&copy, modified);
 
         let original = path_fingerprint(&original).unwrap();
         let copy = path_fingerprint(&copy).unwrap();

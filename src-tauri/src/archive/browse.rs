@@ -970,9 +970,10 @@ pub(crate) mod tests {
         assert!(Arc::ptr_eq(&first, &index_of(&zip).unwrap()));
 
         write_zip(&zip, &[("one.txt", b"1"), ("two.txt", b"22")]);
-        let file = fs::File::options().write(true).open(&zip).unwrap();
-        file.set_modified(SystemTime::now() + std::time::Duration::from_secs(5))
-            .unwrap();
+        crate::file_operations::tests::set_modified(
+            &zip,
+            SystemTime::now() + std::time::Duration::from_secs(5),
+        );
         let second = index_of(&zip).unwrap();
         assert!(!Arc::ptr_eq(&first, &second));
         assert_eq!(second.children(Path::new("")).count(), 2);
