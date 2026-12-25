@@ -61,8 +61,6 @@ export interface FileOperationResult {
   copied_count?: number;
   failed_count?: number;
   skipped_count?: number;
-  /** Files, links and newly created directories checked by a verified copy. */
-  verified_count?: number;
   moved_paths?: MovedPathPair[];
 }
 
@@ -370,22 +368,15 @@ export const useClipboardStore = defineStore('clipboard', () => {
     }
   }
 
-  function setClipboardImage(
-    imageInfo: SystemClipboardImageInfo,
-    origin: Exclude<ClipboardOrigin, ''> = 'external',
-    source?: ClipboardSourceContext | null,
-  ) {
+  function setClipboardImage(imageInfo: SystemClipboardImageInfo) {
     clipboardIdentity = { token: imageInfo.clipboardSequence?.toString() };
     const isSameImage = clipboardImage.value !== null && isSameClipboardImage(clipboardImage.value, imageInfo);
-    const normalizedSource = normalizeClipboardSourceContext(source);
 
     clipboardType.value = 'copy';
     clipboardItems.value = [];
     clipboardImage.value = { ...imageInfo };
-    clipboardOrigin.value = origin;
-    clipboardSource.value = origin === 'internal'
-      ? null
-      : (normalizedSource ?? (isSameImage ? clipboardSource.value : null));
+    clipboardOrigin.value = 'external';
+    clipboardSource.value = isSameImage ? clipboardSource.value : null;
   }
 
   async function syncToSystemClipboard(): Promise<void> {

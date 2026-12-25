@@ -25,6 +25,7 @@ vi.mock('@/components/ui/toaster', () => ({
 vi.mock('@/utils/operation-toast', () => ({ showOperationToast: vi.fn() }));
 vi.mock('@/stores/storage/lifetime-stats-hooks', () => ({ recordLifetimeStat: vi.fn() }));
 
+import { i18n } from '@/localization';
 import { getMovedPathsForToast, useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { showOperationToast } from '@/utils/operation-toast';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
@@ -155,6 +156,7 @@ describe('abort signal', () => {
 describe('finished job', () => {
   it('requests verification and includes the comparison in the progress', async () => {
     setActivePinia(createPinia());
+    const translate = vi.spyOn(i18n.global, 't');
     mocks.invoke.mockClear();
     const job = useCopyMoveJobsStore().startJob('copy', ['/a'], '/target', null, undefined, {
       label: 'copy',
@@ -192,7 +194,9 @@ describe('finished job', () => {
         verifiedCount: 1,
       },
     });
-    expect((await job).verified_count).toBe(1);
+    await job;
+    expect(translate).toHaveBeenCalledWith('fileWorkflows.verified', { count: 1 });
+    expect(showOperationToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'fileWorkflows.verified' }));
   });
 
   it('keeps undo without a success notification for each compared folder', async () => {
