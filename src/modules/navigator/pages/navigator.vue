@@ -53,6 +53,7 @@ import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/compo
 import { InfoPanel, InfoPanelDrawer } from '@/modules/navigator/components/info-panel';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
+import { useShownInfoPanelEntry } from '@/modules/navigator/components/info-panel/composables/use-shown-info-panel-entry';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
 import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import { addNetworkLocationDialogOpen } from '@/modules/navigator/components/navigation-panel/network-connections';
@@ -343,8 +344,7 @@ const infoPanelEntry = computed(() => {
   return currentDirEntry.value;
 });
 
-// The closed pane stays built. Without an entry it loads no preview and no details for every selected file.
-const shownInfoPanelEntry = computed(() => (showInfoPanel.value ? infoPanelEntry.value : null));
+const shownInfoPanelEntry = useShownInfoPanelEntry(infoPanelEntry, showInfoPanel);
 
 const isSplitView = computed(() => workspacesStore.paneCount > 1);
 

@@ -241,6 +241,7 @@ function getLinkStatusDisplay(entry: DirEntry): string {
 }
 
 // Kept until the clock ticks or the format changes: a change of one row builds all visible rows again.
+const MAX_KEPT_DATES = 2000;
 const dateFormatKey = computed(() => JSON.stringify([locale.value, userSettingsStore.userSettings.dateTime]));
 const dateDisplays = computed(() => {
   void [listModifiedClock.value, dateFormatKey.value];
@@ -271,6 +272,11 @@ function getDateDisplay(timestamp: number): FileBrowserListDateDisplay {
     absolute,
     showHoverSwap: timestamp > 0 && primary !== absolute,
   };
+
+  // Without relative dates the clock stands still and would never empty it.
+  if (dateDisplays.value.size >= MAX_KEPT_DATES) {
+    dateDisplays.value.clear();
+  }
 
   dateDisplays.value.set(timestamp, display);
   return display;
