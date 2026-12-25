@@ -28,7 +28,6 @@ interface FileBrowserVirtualRowBase {
 export interface FileBrowserListVirtualRow extends FileBrowserVirtualRowBase {
   type: 'list-entry';
   entry: DirEntry;
-  entryIndex: number;
 }
 
 export interface FileBrowserListSectionVirtualRow extends FileBrowserVirtualRowBase, FileBrowserSectionLabel {
@@ -48,7 +47,6 @@ export interface FileBrowserGridItemsVirtualRow extends FileBrowserVirtualRowBas
   contentPaddingTop: number;
   stickyHeaderSize: number;
   entries: DirEntry[];
-  rowIndex: number;
 }
 
 export type FileBrowserVirtualRow

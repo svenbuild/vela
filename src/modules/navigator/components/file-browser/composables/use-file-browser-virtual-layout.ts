@@ -189,7 +189,6 @@ export function resolveViewportContentWidth(viewport: HTMLElement): number {
 function appendListEntryRow(
   rows: FileBrowserVirtualRow[],
   entry: DirEntry,
-  entryIndex: number,
   offset: number,
   entryHeight: number,
   entryDescription?: (entry: DirEntry) => string | undefined,
@@ -199,7 +198,6 @@ function appendListEntryRow(
     type: 'list-entry',
     key: `list:${entry.path}`,
     entry,
-    entryIndex,
     start: offset,
     size,
   };
@@ -216,7 +214,6 @@ function createListRows(
 ): FileBrowserVirtualRow[] {
   const rows: FileBrowserVirtualRow[] = [];
   let offset = 0;
-  let entryIndex = 0;
 
   for (const section of getFileBrowserEntrySections(entries, grouping)) {
     if (section.showHeader) {
@@ -236,8 +233,7 @@ function createListRows(
     }
 
     for (const entry of section.entries) {
-      offset = appendListEntryRow(rows, entry, entryIndex, offset, entryHeight, entryDescription);
-      entryIndex += 1;
+      offset = appendListEntryRow(rows, entry, offset, entryHeight, entryDescription);
     }
   }
 
@@ -321,7 +317,6 @@ function createGridSectionRows(
       contentPaddingTop,
       stickyHeaderSize,
       entries: rowEntries,
-      rowIndex,
       start: offset,
       size,
     });
@@ -397,7 +392,6 @@ function createListColumns(
       contentPaddingTop: FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP,
       stickyHeaderSize: 0,
       entries: columnEntries,
-      rowIndex: columnIndex,
       start: columnIndex * columnPitch,
       size: columnPitch,
     });
