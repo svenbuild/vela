@@ -2821,13 +2821,6 @@ fn finish_temporary_rename(
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CaseOnlyListingDecision {
-    SameFile,
-    SeparateEntry,
-    ListingFailed,
-}
-
 fn source_entry_name<'a>(
     directory_names: &'a [OsString],
     source_name: &OsStr,
@@ -2864,24 +2857,13 @@ fn separate_exact_new_name_exists(
     })
 }
 
-fn decide_case_only_from_listing(
+/// For two names that differ only in letter case. A folder that cannot be read counts as "no".
+fn listing_shows_same_file(
     listed_names: Option<&[OsString]>,
     source_name: &OsStr,
     new_name: &OsStr,
-) -> CaseOnlyListingDecision {
-    if source_name == new_name || !names_equal_case_insensitive(source_name, new_name) {
-        return CaseOnlyListingDecision::SeparateEntry;
-    }
-
-    let Some(names) = listed_names else {
-        return CaseOnlyListingDecision::ListingFailed;
-    };
-
-    if separate_exact_new_name_exists(names, source_name, new_name) {
-        CaseOnlyListingDecision::SeparateEntry
-    } else {
-        CaseOnlyListingDecision::SameFile
-    }
+) -> bool {
+    listed_names.is_some_and(|names| !separate_exact_new_name_exists(names, source_name, new_name))
 }
 
 fn case_only_destination_is_same_file(source: &Path, dest: &Path) -> bool {
@@ -2903,10 +2885,7 @@ fn case_only_destination_is_same_file(source: &Path, dest: &Path) -> bool {
 
     let listed_names = read_directory_names(parent).ok();
 
-    match decide_case_only_from_listing(listed_names.as_deref(), source_name, new_name) {
-        CaseOnlyListingDecision::SameFile => true,
-        CaseOnlyListingDecision::SeparateEntry | CaseOnlyListingDecision::ListingFailed => false,
-    }
+    listing_shows_same_file(listed_names.as_deref(), source_name, new_name)
 }
 
 fn destination_blocks_rename(source: &Path, dest: &Path) -> bool {
@@ -4385,18 +4364,15 @@ mod tests {
         let notes = vec![os("notes.txt")];
         let uber = vec![os("Über")];
 
-        assert_eq!(
-            decide_case_only_from_listing(Some(&notes), &os("notes.txt"), &os("Notes.txt")),
-            CaseOnlyListingDecision::SameFile
-        );
-        assert_eq!(
-            decide_case_only_from_listing(Some(&uber), &os("Über"), &os("über")),
-            CaseOnlyListingDecision::SameFile
-        );
-        assert!(!separate_exact_new_name_exists(
-            &notes,
+        assert!(listing_shows_same_file(
+            Some(&notes),
             &os("notes.txt"),
-            &os("Notes.txt"),
+            &os("Notes.txt")
+        ));
+        assert!(listing_shows_same_file(
+            Some(&uber),
+            &os("Über"),
+            &os("über")
         ));
     }
 
@@ -4404,14 +4380,10 @@ mod tests {
     fn case_only_listing_allows_the_stored_name_when_it_is_already_the_target_case() {
         let names = vec![os("Notes.txt")];
 
-        assert_eq!(
-            decide_case_only_from_listing(Some(&names), &os("notes.txt"), &os("Notes.txt")),
-            CaseOnlyListingDecision::SameFile
-        );
-        assert!(!separate_exact_new_name_exists(
-            &names,
+        assert!(listing_shows_same_file(
+            Some(&names),
             &os("notes.txt"),
-            &os("Notes.txt"),
+            &os("Notes.txt")
         ));
     }
 
@@ -4419,27 +4391,26 @@ mod tests {
     fn case_only_listing_rejects_a_separate_exact_name() {
         let names = vec![os("file.txt"), os("File.txt")];
 
-        assert_eq!(
-            decide_case_only_from_listing(Some(&names), &os("file.txt"), &os("File.txt")),
-            CaseOnlyListingDecision::SeparateEntry
-        );
-        assert!(separate_exact_new_name_exists(
-            &names,
+        assert!(!listing_shows_same_file(
+            Some(&names),
             &os("file.txt"),
-            &os("File.txt"),
+            &os("File.txt")
         ));
-        assert_eq!(
-            decide_case_only_from_listing(Some(&names), &os("notes.txt"), &os("other.txt"),),
-            CaseOnlyListingDecision::SeparateEntry
-        );
+        // Names that differ in more than their case are never the same file.
+        let temp = tempdir().unwrap();
+        assert!(!case_only_destination_is_same_file(
+            &temp.path().join("notes.txt"),
+            &temp.path().join("other.txt")
+        ));
     }
 
     #[test]
     fn case_only_listing_refuses_when_the_directory_cannot_be_read() {
-        assert_eq!(
-            decide_case_only_from_listing(None, &os("notes.txt"), &os("Notes.txt")),
-            CaseOnlyListingDecision::ListingFailed
-        );
+        assert!(!listing_shows_same_file(
+            None,
+            &os("notes.txt"),
+            &os("Notes.txt")
+        ));
     }
 
     #[test]
