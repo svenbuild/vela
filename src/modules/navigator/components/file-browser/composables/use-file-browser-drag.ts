@@ -46,7 +46,6 @@ export function useFileBrowserDrag(options: {
   let mouseDownEntry: DirEntry | null = null;
   let mouseDownX = 0;
   let mouseDownY = 0;
-  let thresholdReached = false;
   let isMouseDown = false;
 
   const isDragging = computed(() => dragSession.dragState.value.isActive);
@@ -63,7 +62,6 @@ export function useFileBrowserDrag(options: {
     mouseDownEntry = entry;
     mouseDownX = event.clientX;
     mouseDownY = event.clientY;
-    thresholdReached = false;
     isMouseDown = true;
     blockTextSelection();
 
@@ -77,17 +75,12 @@ export function useFileBrowserDrag(options: {
     const deltaX = Math.abs(event.clientX - mouseDownX);
     const deltaY = Math.abs(event.clientY - mouseDownY);
 
-    if (!thresholdReached) {
-      if (
-        deltaX > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD
-        || deltaY > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD
-      ) {
-        thresholdReached = true;
-        startDrag(mouseDownEntry, event);
-        cleanupMouseActivation();
-      }
-
-      return;
+    if (
+      deltaX > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD
+      || deltaY > UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD
+    ) {
+      startDrag(mouseDownEntry, event);
+      cleanupMouseActivation();
     }
   }
 
@@ -122,7 +115,6 @@ export function useFileBrowserDrag(options: {
   function cleanupMouseActivation() {
     isMouseDown = false;
     mouseDownEntry = null;
-    thresholdReached = false;
 
     window.removeEventListener('mousemove', handleDragMouseMove);
     window.removeEventListener('mouseup', handleDragMouseUp);
