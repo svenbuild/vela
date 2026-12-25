@@ -42,10 +42,6 @@ export interface BadgeState {
   value: number;
   /** Tiers reached, 0 = locked. */
   tier: number;
-  /** Threshold of the next tier, null at the top tier. */
-  next: number | null;
-  /** 0 to 1 from the last reached threshold to the next one; 1 at the top tier. */
-  progress: number;
 }
 
 const MB = 1024 ** 2;
@@ -117,15 +113,11 @@ export const BADGES: BadgeDefinition[] = [
 export function evaluateBadge(badgeDefinition: BadgeDefinition, context: BadgeContext): BadgeState {
   const value = badgeDefinition.metric(context);
   const tier = badgeDefinition.tiers.filter(threshold => value >= threshold).length;
-  const next = badgeDefinition.tiers[tier] ?? null;
-  const previous = tier > 0 ? badgeDefinition.tiers[tier - 1] : 0;
 
   return {
     badge: badgeDefinition,
     value,
     tier,
-    next,
-    progress: next === null ? 1 : Math.min(1, Math.max(0, (value - previous) / (next - previous))),
   };
 }
 

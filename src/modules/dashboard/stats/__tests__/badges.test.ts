@@ -33,30 +33,24 @@ describe('badges', () => {
     expect(BADGES.every(badge => badge.icon.endsWith('Icon'))).toBe(true);
   });
 
-  it('is locked with progress toward the first tier', () => {
+  it('is locked below the first tier', () => {
     const badgeContext = context();
     badgeContext.stats.totals.counters.copyJobs = 5;
     expect(stateOf(badgeContext, 'copyJobs')).toMatchObject({
       value: 5,
       tier: 0,
-      next: 10,
-      progress: 0.5,
     });
   });
 
-  it('measures progress from the last tier to the next', () => {
+  it('counts every tier that is reached', () => {
     const badgeContext = context();
     badgeContext.stats.totals.counters.copyJobs = 55;
     expect(stateOf(badgeContext, 'copyJobs')).toMatchObject({
       tier: 1,
-      next: 100,
-      progress: 0.5,
     });
     badgeContext.stats.totals.counters.copyJobs = 5000;
     expect(stateOf(badgeContext, 'copyJobs')).toMatchObject({
       tier: 3,
-      next: null,
-      progress: 1,
     });
   });
 

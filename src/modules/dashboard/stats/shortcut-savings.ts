@@ -57,19 +57,9 @@ export const POINTER_SHORTCUT_IDS: ReadonlySet<string> = new Set<ShortcutId>([
   'closePane',
 ]);
 
-export interface ShortcutSaving {
-  id: string;
-  keyboard: number;
-  pointer: number;
-  costMs: number;
-  savedMs: number;
-  couldSaveMs: number;
-}
-
 export interface ShortcutSavings {
   savedMs: number;
   couldSaveMs: number;
-  shortcuts: ShortcutSaving[];
 }
 
 function median(values: number[]): number {
@@ -107,10 +97,6 @@ export function computeShortcutSavings(
     .map(([id, usage]) => {
       const costMs = getPointerCostMs(shortcuts, id);
       return {
-        id,
-        keyboard: usage.keyboard,
-        pointer: usage.pointer,
-        costMs,
         savedMs: usage.keyboard * costMs,
         couldSaveMs: hasBinding(id) ? usage.pointer * costMs : 0,
       };
@@ -119,6 +105,5 @@ export function computeShortcutSavings(
   return {
     savedMs: savings.reduce((sum, saving) => sum + saving.savedMs, 0),
     couldSaveMs: savings.reduce((sum, saving) => sum + saving.couldSaveMs, 0),
-    shortcuts: savings.sort((a, b) => b.savedMs + b.couldSaveMs - a.savedMs - a.couldSaveMs),
   };
 }

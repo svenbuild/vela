@@ -51,6 +51,5 @@ describe('shortcut savings', () => {
     }, id => id !== 'paste');
     expect(savings.savedMs).toBe(10 * DEFAULT_POINTER_MS);
     expect(savings.couldSaveMs).toBe(2 * DEFAULT_POINTER_MS);
-    expect(savings.shortcuts.map(saving => saving.id)).toEqual(['copy', 'paste']);
   });
 });
