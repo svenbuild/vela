@@ -495,40 +495,22 @@ pub async fn start_archive_job(
 
         let _ = emit_progress.await;
 
-        let finished = match work_result {
-            Ok(Ok(result_path)) => ArchiveJobFinishedPayload {
-                job_id: job_id_done.clone(),
-                success: true,
-                cancelled: false,
-                error: None,
-                result_path,
-            },
-            Ok(Err(message)) => {
-                if message == ARCHIVE_JOB_CANCELLED {
-                    ArchiveJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: false,
-                        cancelled: true,
-                        error: None,
-                        result_path: None,
-                    }
-                } else {
-                    ArchiveJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: false,
-                        cancelled: false,
-                        error: Some(message),
-                        result_path: None,
-                    }
-                }
-            }
-            Err(join_error) => ArchiveJobFinishedPayload {
-                job_id: job_id_done.clone(),
-                success: false,
-                cancelled: false,
-                error: Some(format!("Archive task failed: {}", join_error)),
-                result_path: None,
-            },
+        let (cancelled, error, result_path) = match work_result {
+            Ok(Ok(result_path)) => (false, None, result_path),
+            Ok(Err(message)) if message == ARCHIVE_JOB_CANCELLED => (true, None, None),
+            Ok(Err(message)) => (false, Some(message), None),
+            Err(join_error) => (
+                false,
+                Some(format!("Archive task failed: {}", join_error)),
+                None,
+            ),
+        };
+        let finished = ArchiveJobFinishedPayload {
+            job_id: job_id_done.clone(),
+            success: !cancelled && error.is_none(),
+            cancelled,
+            error,
+            result_path,
         };
 
         let _ = app_done.emit("archive-job-finished", &finished);
