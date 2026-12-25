@@ -24,7 +24,7 @@ import 'dayjs/locale/zh-cn';
 import 'dayjs/locale/vi';
 import 'dayjs/locale/sl';
 
-import { dayjsLocaleMapping, intlLocaleMapping, type AppLocale } from '@/localization/data';
+import { toDayjsLocale, toIntlLocale, type AppLocale } from '@/localization/data';
 import type { DateTime } from '@/types/user-settings';
 
 dayjs.extend(dayjsCustomParseFormat);
@@ -39,16 +39,11 @@ export function formatDateTime(date: Date, format: string, locale: AppLocale = '
   }
 
   try {
-    const dayjsLocale = dayjsLocaleMapping[locale] || 'en';
-    return dayjs(date).locale(dayjsLocale).format(format);
+    return dayjs(date).locale(toDayjsLocale(locale)).format(format);
   }
   catch {
     return '';
   }
-}
-
-function toIntlLocale(appLocale: string): string {
-  return intlLocaleMapping[appLocale as AppLocale] ?? appLocale;
 }
 
 // WebKitGTK reports "C" as the language under LANG=C and C.UTF-8, and Intl throws on it.

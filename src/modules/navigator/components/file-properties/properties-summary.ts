@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { intlLocaleMapping, type AppLocale } from '@/localization/data';
+import { toIntlLocale, type AppLocale } from '@/localization/data';
 import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
 import { formatBytes } from '@/utils/format-bytes';
 import type { PropertiesMetadata } from '@/utils/file-properties';
@@ -53,6 +53,6 @@ export function summarizeProperties(
 export function formatPropertySize(bytes: number, locale: AppLocale) {
   return {
     display: formatBytes(bytes),
-    exactBytes: bytes >= 1024 ? new Intl.NumberFormat(intlLocaleMapping[locale]).format(bytes) : null,
+    exactBytes: bytes >= 1024 ? new Intl.NumberFormat(toIntlLocale(locale)).format(bytes) : null,
   };
 }

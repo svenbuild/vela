@@ -157,42 +157,25 @@ export function getLanguage(locale: string) {
 
 export type AppLocale = (typeof languages)[number]['locale'];
 
-export const dayjsLocaleMapping: Record<AppLocale, string> = {
-  en: 'en',
-  ru: 'ru',
-  es: 'es',
-  de: 'de',
-  fr: 'fr',
-  tr: 'tr',
-  ja: 'ja',
-  fa: 'fa',
+/** The dayjs name of a language, where it is not the code of the language itself. */
+const dayjsLocaleMapping: Record<AppLocale, string> = {
   ch: 'zh-cn',
-  vi: 'vi',
-  it: 'it',
-  pt: 'pt',
-  sl: 'sl',
-  hi: 'hi',
-  ur: 'ur',
-  he: 'he',
   hy: 'hy-am',
 };
 
-export const intlLocaleMapping: Record<AppLocale, string> = {
-  en: 'en',
-  ru: 'ru',
-  es: 'es',
-  de: 'de',
-  fr: 'fr',
-  tr: 'tr',
-  ja: 'ja',
-  fa: 'fa',
+/** The same for Intl. */
+const intlLocaleMapping: Record<AppLocale, string> = {
   ch: 'zh-CN',
-  vi: 'vi',
-  it: 'it',
-  pt: 'pt',
-  sl: 'sl',
   hi: 'hi-IN',
   ur: 'ur-PK',
   he: 'he-IL',
   hy: 'hy-AM',
 };
+
+export function toDayjsLocale(locale: AppLocale): string {
+  return dayjsLocaleMapping[locale] ?? locale;
+}
+
+export function toIntlLocale(locale: AppLocale): string {
+  return intlLocaleMapping[locale] ?? locale;
+}
