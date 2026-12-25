@@ -74,7 +74,6 @@ function handleClick() {
   background-color: var(--vela-s2);
   color: var(--vela-fg);
   cursor: pointer;
-  gap: 0;
   grid-template-columns: var(--vela-home-quick-access-height) 1fr;
   padding-inline-end: var(--vela-pad-panel);
   text-align: start;
@@ -95,7 +94,6 @@ function handleClick() {
   display: flex;
   width: var(--vela-home-quick-access-height);
   height: 100%;
-  flex-shrink: 0;
   align-items: center;
   justify-content: center;
 }
@@ -107,7 +105,6 @@ function handleClick() {
 .user-directory-card__content {
   display: flex;
   min-width: 0;
-  flex: 1;
   flex-direction: column;
 }
 

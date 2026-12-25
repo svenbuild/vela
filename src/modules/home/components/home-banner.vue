@@ -729,7 +729,6 @@ function preventPopoverClose(event: Event) {
 .home-banner__media-container {
   position: absolute;
   overflow: hidden;
-  width: 45%;
   height: 100%;
   inset-inline-end: 0;
 }
@@ -760,9 +759,7 @@ function preventPopoverClose(event: Event) {
 .home-banner__media {
   width: 100%;
   height: 100%;
-  object-fit: cover;
   pointer-events: none;
-  transition: opacity var(--vela-dur-slow) var(--vela-ease);
 }
 
 .home-banner__clock {

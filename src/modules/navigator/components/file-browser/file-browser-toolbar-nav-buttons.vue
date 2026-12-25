@@ -286,10 +286,6 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
   gap: var(--vela-space-2);
 }
 
-.file-browser-toolbar-nav-buttons--expanded {
-  display: flex;
-}
-
 .file-browser-toolbar-nav-buttons--collapsed {
   display: none;
 }

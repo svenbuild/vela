@@ -309,7 +309,6 @@ async function handleRemove(clickEvent: MouseEvent) {
   width: 56px;
   height: 56px;
   flex-direction: column;
-  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: var(--vela-space-1);
@@ -332,7 +331,6 @@ async function handleRemove(clickEvent: MouseEvent) {
 .drive-card__content {
   display: flex;
   min-width: 0;
-  flex: 1;
   flex-direction: column;
   padding: var(--vela-space-4) 0;
   gap: var(--vela-space-2);

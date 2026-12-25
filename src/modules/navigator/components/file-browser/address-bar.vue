@@ -240,18 +240,12 @@ onUnmounted(() => {
           :align="'start'"
           class="address-bar__menu"
         >
-          <DropdownMenuItem
-            class="address-bar__menu-item-with-shortcut"
-            @select="copyPathToClipboard"
-          >
+          <DropdownMenuItem @select="copyPathToClipboard">
             <CopyIcon :size="16" />
             <span>{{ t('settings.addressBar.copyPathToClipboard') }}</span>
             <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('copyCurrentDirectoryPath') }}</ContextMenuShortcut>
           </DropdownMenuItem>
-          <DropdownMenuItem
-            class="address-bar__menu-item-with-shortcut"
-            @select="openCopiedPath"
-          >
+          <DropdownMenuItem @select="openCopiedPath">
             <ClipboardPasteIcon :size="16" />
             <span>{{ t('settings.addressBar.openCopiedPath') }}</span>
             <ContextMenuShortcut>{{ openCopiedPathShortcutLabel }}</ContextMenuShortcut>
@@ -510,11 +504,6 @@ onUnmounted(() => {
 
 .address-bar__menu .vela-ui-dropdown-menu-item {
   gap: var(--vela-space-4);
-}
-
-.address-bar__menu-item-with-shortcut {
-  display: flex;
-  align-items: center;
 }
 
 .address-bar__separator-menu.vela-ui-dropdown-menu-content {

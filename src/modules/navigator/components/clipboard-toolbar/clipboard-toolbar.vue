@@ -427,10 +427,6 @@ watch(() => clipboardStore.itemCount, (count) => {
   gap: 6px;
 }
 
-.clipboard-toolbar__actions--expanded {
-  display: flex;
-}
-
 .clipboard-toolbar__actions--collapsed {
   display: none;
 }

@@ -219,10 +219,6 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
   padding-bottom: 2px;
   backdrop-filter: blur(var(--backdrop-filter-blur));
   background-color: hsl(var(--background-3));
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: uppercase;
 }
 
 .file-browser-grid-view__sticky-section-overlay {
@@ -237,10 +233,6 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
   padding-bottom: 2px;
   backdrop-filter: blur(var(--backdrop-filter-blur));
   background-color: hsl(var(--background-3));
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: uppercase;
 }
 
 .file-browser-grid-view__list-column {

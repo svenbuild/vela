@@ -315,12 +315,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
 
 .quick-access-list__scroll {
   min-height: 0;
-  max-height: var(--quick-access-list-max-height, none);
   flex: 1 1 auto;
-}
-
-.quick-access-list__scroll :deep(.vela-ui-scroll-area__viewport) {
-  max-height: var(--quick-access-list-max-height, none);
 }
 
 .quick-access-list__content {

@@ -156,7 +156,6 @@ function handleClick() {
   flex-direction: column;
   align-items: stretch;
   padding: 16px 16px 8px;
-  gap: 12px;
 }
 
 .entry-card:hover {

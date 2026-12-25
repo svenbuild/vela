@@ -1668,7 +1668,6 @@ defineExpose({
   display: flex;
   height: 20px;
   align-items: center;
-  border-radius: var(--radius-sm);
   gap: 2px;
 }
 

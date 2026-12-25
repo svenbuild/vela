@@ -1862,51 +1862,6 @@ onUnmounted(() => {
   text-align: center;
 }
 
-@media (prefers-color-scheme: dark) {
-  .quick-view {
-    background: hsl(var(--background, 0 0% 10%));
-  }
-
-  .quick-view__text-area {
-    background: hsl(var(--background, 0 0% 10%));
-    color: hsl(var(--foreground, 0 0% 95%));
-  }
-
-  .quick-view__text-toolbar {
-    border-bottom-color: hsl(var(--border, 0 0% 20%));
-  }
-
-  .quick-view__text-split-pane--source {
-    border-right-color: hsl(var(--border, 0 0% 20%));
-  }
-
-  .quick-view__strip {
-    border-top-color: hsl(var(--border, 0 0% 20%));
-    background: hsl(var(--background, 0 0% 10%) / 95%);
-  }
-
-  .quick-view__thumb {
-    background: hsl(var(--muted, 0 0% 18%));
-  }
-
-  .quick-view__thumb-unsaved-badge {
-    box-shadow: 0 0 0 2px hsl(var(--background, 0 0% 10%));
-  }
-
-  .quick-view__hint {
-    background: hsl(var(--background, 0 0% 10%) / 90%);
-  }
-
-  .quick-view__markdown-preview {
-    color: hsl(var(--foreground, 0 0% 95%));
-  }
-}
-
-@media (prefers-color-scheme: dark) and (width <= 720px) {
-  .quick-view__text-split-pane--source {
-    border-bottom-color: hsl(var(--border, 0 0% 20%));
-  }
-}
 </style>
 
 <style>

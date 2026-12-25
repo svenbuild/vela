@@ -148,10 +148,8 @@ function handleViewportScroll(event: Event) {
   --file-browser-grid-section-header-height: calc(8px + 2px + 1rem + 16px);
   --file-browser-grid-section-header-bleed: 1px;
   --file-browser-list-column-gap: 16px;
-  --file-browser-list-side-gutter: 0;
   --file-browser-list-columns-button-width: 36px;
   --file-browser-scrollbar-gutter: 0;
-  --file-browser-list-columns: minmax(300px, 1fr) minmax(70px, 90px) minmax(50px, 100px) minmax(60px, 160px) minmax(120px, 160px) minmax(140px, 180px) minmax(90px, 130px) minmax(50px, 80px) minmax(90px, 120px);
 }
 
 .file-browser__content--grid {

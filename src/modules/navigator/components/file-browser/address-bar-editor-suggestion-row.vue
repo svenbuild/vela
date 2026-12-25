@@ -211,10 +211,6 @@ function handleRemoveRecentClick(event: MouseEvent) {
   flex: 1 1 0;
 }
 
-.address-bar-editor-suggestion-row__name-content:not(.address-bar-editor-suggestion-row__name-content--solo-name) .address-bar-editor-suggestion-row__name-text {
-  flex: 0 1 auto;
-}
-
 .address-bar-editor-suggestion-row__name-path {
   overflow: hidden;
   min-width: 0;

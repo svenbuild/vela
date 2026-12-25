@@ -292,7 +292,6 @@ async function confirmDeleteTag() {
 @media (width <= 768px) {
   .dashboard-tag-sidebar {
     position: static;
-    overflow: hidden;
     max-height: none;
   }
 
@@ -303,8 +302,6 @@ async function confirmDeleteTag() {
   .dashboard-tag-sidebar__list {
     overflow: auto hidden;
     width: 100%;
-    min-width: 0;
-    max-width: 100%;
     flex-flow: row nowrap;
     justify-content: flex-start;
     scrollbar-color: hsl(var(--border)) transparent;

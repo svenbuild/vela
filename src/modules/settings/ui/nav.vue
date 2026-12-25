@@ -51,7 +51,6 @@ const settingsStore = useSettingsStore();
     position: static;
     max-height: none;
     padding-right: 0;
-    border-right: none;
     overflow-y: visible;
   }
 }
