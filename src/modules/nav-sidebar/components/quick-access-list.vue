@@ -25,7 +25,12 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import type { QuickAccessSectionId } from '@/types/user-settings';
 import type { FavoriteItem, TaggedItem } from '@/types/user-stats';
-import { getOrphanedTaggedItems, getTaggedSections, ORPHANED_TAG_ID } from '@/utils/tagged-sections';
+import {
+  createOrphanedTagSection,
+  getOrphanedTaggedItems,
+  getTaggedSections,
+  isOrphanedTagId,
+} from '@/utils/tagged-sections';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 import { openDashboardTagged } from '@/utils/open-dashboard-tagged';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
@@ -63,18 +68,18 @@ const favoriteItems = computed(() => userStatsStore.favorites);
 const taggedItems = computed(() => userStatsStore.taggedItems);
 const tags = computed(() => userStatsStore.tags);
 
-const tagGroups = computed(() => getTaggedSections(tags.value, taggedItems.value));
+// Items whose tags no longer exist come last, in a group of their own
+const tagGroups = computed(() => {
+  const groups = getTaggedSections(tags.value, taggedItems.value);
+  const orphanedItems = getOrphanedTaggedItems(tags.value, taggedItems.value);
 
-const orphanedTaggedItems = computed(() => {
-  return getOrphanedTaggedItems(tags.value, taggedItems.value);
+  return orphanedItems.length > 0
+    ? [...groups, createOrphanedTagSection(orphanedItems, t('quickAccess.unknownTagGroup'))]
+    : groups;
 });
 
 const totalTaggedItemCount = computed(() => {
   return new Set(taggedItems.value.map(item => item.path)).size;
-});
-
-const hasTaggedSectionContent = computed(() => {
-  return tagGroups.value.length > 0 || orphanedTaggedItems.value.length > 0;
 });
 
 const favoritesOpen = computed({
@@ -225,7 +230,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
               :title="t('quickAccess.tagged')"
               :count="totalTaggedItemCount"
               :empty-text="t('quickAccess.emptyTagged')"
-              :is-empty="!hasTaggedSectionContent"
+              :is-empty="tagGroups.length === 0"
             >
               <div
                 v-for="group in tagGroups"
@@ -240,40 +245,14 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                 >
                   <span
                     class="quick-access-list__tag-dot"
-                    :style="{ backgroundColor: group.tag.color }"
+                    :class="{ 'quick-access-list__tag-dot--muted': isOrphanedTagId(group.tag.id) }"
+                    :style="isOrphanedTagId(group.tag.id) ? undefined : { backgroundColor: group.tag.color }"
                   />
                   <span class="quick-access-list__tag-name">{{ group.tag.name }}</span>
                   <span class="quick-access-list__tag-count">{{ group.items.length }}</span>
                 </button>
                 <SortableList
                   :items="group.items"
-                  :get-key="getItemKey"
-                  @set="handleTaggedItemsReorder"
-                >
-                  <template #item="{ item }">
-                    <QuickAccessEntry
-                      v-bind="getTaggedEntryProps(item)"
-                      @open="openTaggedItem(item)"
-                    />
-                  </template>
-                </SortableList>
-              </div>
-              <div
-                v-if="orphanedTaggedItems.length > 0"
-                class="quick-access-list__tag-group"
-              >
-                <button
-                  type="button"
-                  class="quick-access-list__tag-subtitle"
-                  :disabled="!opensTags"
-                  @click="openTagInDashboard(ORPHANED_TAG_ID)"
-                >
-                  <span class="quick-access-list__tag-dot quick-access-list__tag-dot--muted" />
-                  <span class="quick-access-list__tag-name">{{ t('quickAccess.unknownTagGroup') }}</span>
-                  <span class="quick-access-list__tag-count">{{ orphanedTaggedItems.length }}</span>
-                </button>
-                <SortableList
-                  :items="orphanedTaggedItems"
                   :get-key="getItemKey"
                   @set="handleTaggedItemsReorder"
                 >
