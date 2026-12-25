@@ -9,6 +9,9 @@ the heading format `## [version] - date`.
 - Files that another program creates or changes in the open folder show after
   about 0.1 seconds instead of 0.8, also while a download or another program
   keeps writing. While you edit a name, the list waits.
+- Linux: copying and moving files to a network folder takes a fraction of the
+  time, copying from it about half. A cancel on a slow connection works within
+  about a second.
 - The file list shows sooner after the start.
 - Thumbnails fade in as quickly as everything else and follow the animation
   speed setting.
