@@ -120,6 +120,7 @@ fn every_format_round_trips_and_is_detected_without_its_name() {
 
         let dest = temp.path().join(format!("extracted-{:?}", format));
         extract(&renamed, &dest).unwrap();
+        assert_eq!(fs::read_dir(&dest).unwrap().count(), 1, "{:?}", format);
         let names = |tree: Vec<(String, Vec<u8>)>| -> Vec<String> {
             tree.into_iter().map(|(name, _)| name).collect()
         };

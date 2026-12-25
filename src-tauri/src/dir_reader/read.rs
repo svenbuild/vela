@@ -1729,6 +1729,10 @@ mod tests {
         #[cfg(not(unix))]
         assert_eq!(names, vec![".hidden-child", "child"]);
         assert_eq!(contents.total_count, names.len());
+        assert!(contents
+            .entries
+            .iter()
+            .all(|entry| entry.is_dir && !entry.is_file));
     }
 
     #[test]

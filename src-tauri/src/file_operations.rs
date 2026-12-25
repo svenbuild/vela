@@ -4231,6 +4231,7 @@ pub(crate) mod tests {
             &os("Über"),
             &os("über")
         ));
+        assert!(names_equal_case_insensitive(&os("Über"), &os("über")));
     }
 
     #[test]

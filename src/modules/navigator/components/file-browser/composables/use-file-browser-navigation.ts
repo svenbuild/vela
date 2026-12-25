@@ -82,10 +82,18 @@ function logDirWatcherDiag(message: string, details?: Record<string, unknown>) {
 }
 
 function buildDirContentsFromEntries(path: string, entries: DirEntry[]): DirContents {
+  let totalCount = 0;
+
+  for (const entry of entries) {
+    if (entry.is_dir || entry.is_file) {
+      totalCount += 1;
+    }
+  }
+
   return {
     path,
     entries,
-    total_count: entries.filter(entry => entry.is_dir || entry.is_file).length,
+    total_count: totalCount,
     opened_directory_times: {
       modified_time: 0,
       accessed_time: 0,
