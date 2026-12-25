@@ -1,7 +1,7 @@
-/* How the popover, the select list and the combobox list open */
+/* How the popover, the select list and the combobox list open; the popover sets --slide-blur to 0 */
 @keyframes vela-ui-slide-from-top {
   from {
-    filter: blur(4px);
+    filter: blur(var(--slide-blur, 4px));
     transform: translateY(-1rem) scaleY(0.98);
   }
 
@@ -13,7 +13,7 @@
 
 @keyframes vela-ui-slide-from-bottom {
   from {
-    filter: blur(4px);
+    filter: blur(var(--slide-blur, 4px));
     transform: translateY(1rem) scaleY(0.98);
   }
 
@@ -25,7 +25,7 @@
 
 @keyframes vela-ui-slide-from-left {
   from {
-    filter: blur(4px);
+    filter: blur(var(--slide-blur, 4px));
     transform: translateX(-1rem) scaleY(0.98);
   }
 
@@ -37,7 +37,7 @@
 
 @keyframes vela-ui-slide-from-right {
   from {
-    filter: blur(4px);
+    filter: blur(var(--slide-blur, 4px));
     transform: translateX(1rem) scaleY(0.98);
   }
 

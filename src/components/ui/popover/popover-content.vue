@@ -61,6 +61,8 @@ function handleCloseAutoFocus(event: Event) {
 
 <style>
 .vela-ui-popover-content {
+  --slide-blur: 0px;
+
   z-index: 50;
   width: 18rem;
   padding: var(--vela-space-5);

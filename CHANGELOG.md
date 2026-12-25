@@ -55,6 +55,10 @@ the heading format `## [version] - date`.
   one.
 - LAN share: going back in the media view after opening a folder with fewer files
   no longer leaves the view empty.
+- The settings that pause the banner and background videos when Vela is not used
+  for a minute work now. They only paused them in a minimized window.
+- Windows: the file picker shows hidden files when the app asks for them.
+- Popovers open without a blur, as intended.
 - Windows: a command of another program in the context menu that fails shows its
   error, and dropped attachments named like a device (NUL, CON.txt) get a usable
   name.
