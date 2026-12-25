@@ -6,9 +6,6 @@ import type { Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { FileBrowserGridDirection, ScrollToFileBrowserPath } from './use-file-browser-virtual-layout';
 
-const ROW_TOLERANCE_PX = 30;
-const OVERLAP_TOLERANCE_PX = 2;
-
 export function useFileBrowserKeyboardNavigation(options: {
   /** The entries in display order (groups applied) and the position of each path in it. */
   orderedEntries: Ref<DirEntry[]>;
@@ -35,28 +32,6 @@ export function useFileBrowserKeyboardNavigation(options: {
   openEntries: (entries: DirEntry[]) => void;
   entriesContainerRef: Ref<HTMLElement | null>;
 }) {
-  function getAllEntryElements(): HTMLElement[] {
-    const container = options.entriesContainerRef.value;
-
-    if (!container) return [];
-
-    return Array.from(container.querySelectorAll<HTMLElement>('[data-entry-path]'));
-  }
-
-  function getEntryElement(path: string): HTMLElement | null {
-    const virtualEntryElement = options.getEntryElement?.(path);
-
-    if (virtualEntryElement) {
-      return virtualEntryElement;
-    }
-
-    const container = options.entriesContainerRef.value;
-
-    if (!container) return null;
-
-    return container.querySelector<HTMLElement>(`[data-entry-path="${CSS.escape(path)}"]`);
-  }
-
   function getFocusedEntry(): DirEntry | null {
     if (options.focusedEntry.value) {
       return options.focusedEntry.value;
@@ -68,11 +43,6 @@ export function useFileBrowserKeyboardNavigation(options: {
 
     const selected = options.selectedEntries.value;
     return selected.length > 0 ? selected[selected.length - 1] : null;
-  }
-
-  function findEntryByPath(path: string): DirEntry | undefined {
-    const index = options.orderedEntryIndexByPath.value.get(path);
-    return index === undefined ? undefined : options.orderedEntries.value[index];
   }
 
   function cancelPendingNavigation() {
@@ -144,73 +114,6 @@ export function useFileBrowserKeyboardNavigation(options: {
 
     if (virtualTargetEntry) {
       applyNavigationTarget(virtualTargetEntry, extendSelection);
-      return;
-    }
-
-    const currentElement = getEntryElement(focusedEntry.path);
-
-    if (!currentElement) return;
-
-    const currentRect = currentElement.getBoundingClientRect();
-    const currentCenterX = currentRect.left + currentRect.width / 2;
-    const allElements = getAllEntryElements();
-
-    let nearestRowCenterY: number | null = null;
-
-    for (const element of allElements) {
-      if (element === currentElement) continue;
-
-      const rect = element.getBoundingClientRect();
-      const centerY = rect.top + rect.height / 2;
-
-      if (direction === 'down') {
-        if (rect.top >= currentRect.bottom - OVERLAP_TOLERANCE_PX) {
-          if (nearestRowCenterY === null || centerY < nearestRowCenterY) {
-            nearestRowCenterY = centerY;
-          }
-        }
-      }
-      else {
-        if (rect.bottom <= currentRect.top + OVERLAP_TOLERANCE_PX) {
-          if (nearestRowCenterY === null || centerY > nearestRowCenterY) {
-            nearestRowCenterY = centerY;
-          }
-        }
-      }
-    }
-
-    if (nearestRowCenterY === null) return;
-
-    let bestEntry: DirEntry | null = null;
-    let bestHorizontalDist = Infinity;
-
-    for (const element of allElements) {
-      if (element === currentElement) continue;
-
-      const rect = element.getBoundingClientRect();
-      const centerY = rect.top + rect.height / 2;
-
-      if (Math.abs(centerY - nearestRowCenterY) > ROW_TOLERANCE_PX) continue;
-
-      const centerX = rect.left + rect.width / 2;
-      const horizontalDist = Math.abs(centerX - currentCenterX);
-
-      if (horizontalDist < bestHorizontalDist) {
-        bestHorizontalDist = horizontalDist;
-        const path = element.dataset.entryPath;
-
-        if (path) {
-          const entry = findEntryByPath(path);
-
-          if (entry) {
-            bestEntry = entry;
-          }
-        }
-      }
-    }
-
-    if (bestEntry) {
-      applyNavigationTarget(bestEntry, extendSelection);
     }
   }
 
