@@ -302,7 +302,7 @@ export function useInit() {
     }
 
     const startupRoute = resolveStartupRouteLocation(
-      userSettingsStore.userSettings.startupPage ?? 'home',
+      userSettingsStore.userSettings.startupPage,
       userSettingsStore.userSettings.lastRoute,
     );
 
@@ -332,12 +332,11 @@ export function useInit() {
     appLaunchArgsUnlisten = null;
   }
 
-  function runInBackground(task: () => Promise<void>, errorMessage: string) {
+  // A failed step is already logged by traceInitStep.
+  function runInBackground(stepLabel: string, task: () => Promise<unknown>) {
     const backgroundTask: Promise<void> = new Promise<void>((resolve) => {
       setTimeout(() => {
-        task().catch((error) => {
-          console.error(errorMessage, error);
-        }).finally(resolve);
+        traceInitStep(stepLabel, task).catch(() => {}).finally(resolve);
       }, 0);
     }).finally(() => {
       backgroundTasks.delete(backgroundTask);
@@ -349,19 +348,6 @@ export function useInit() {
 
   async function awaitBackgroundTasks() {
     await Promise.allSettled([...backgroundTasks]);
-  }
-
-  function runInBackgroundWithTrace(
-    stepLabel: string,
-    task: () => Promise<unknown>,
-    errorMessage: string,
-  ) {
-    return runInBackground(
-      () => traceInitStep(stepLabel, task)
-        .then(() => undefined)
-        .catch(() => undefined),
-      errorMessage,
-    );
   }
 
   async function init() {
@@ -396,7 +382,9 @@ export function useInit() {
     if (isMainWindow) {
       watch(
         () => userSettingsStore.userSettings.allowMultipleWindows,
-        enabled => void invoke('set_allow_multiple_windows', { enabled }).catch(() => {}),
+        enabled => void invoke('set_allow_multiple_windows', { enabled }).catch((error) => {
+          console.error('Failed to apply the setting for several windows:', error);
+        }),
         { immediate: true },
       );
     }
@@ -494,18 +482,17 @@ export function useInit() {
     }
 
     // The first file list does not wait for the window listeners and global shortcuts below.
-    runInBackgroundWithTrace('background:preloadNavigatorRoute', async () => {
+    runInBackground('background:preloadNavigatorRoute', async () => {
       preloadNavigatorRoute();
-    }, 'Failed to preload navigator route:');
+    });
 
-    const startupTabsRestored = runInBackgroundWithTrace('background:restoreStartupTabs', async () => {
+    const startupTabsRestored = runInBackground('background:restoreStartupTabs', async () => {
       if (isFileDialogWindow) {
         return;
       }
 
       if (!loadedInitialTab) {
         await (initialTabRequest ?? loadInitialTab());
-        loadedInitialTab = true;
       }
 
       if (isBrowserWindow && initialLaunchContext && !openedInitialLaunchTargets) {
@@ -532,7 +519,7 @@ export function useInit() {
           await openLaunchTargets(request.targets);
         });
       }
-    }, 'Failed to restore startup tabs:');
+    });
 
     await traceInitStep(
       'appWindowStore.initMainWindowStateListeners',
@@ -540,10 +527,9 @@ export function useInit() {
     );
 
     if (isMainWindow) {
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:showStartupStorageRecoveryNotice',
         () => showStartupStorageRecoveryNotice(),
-        'Failed to show the storage recovery notice:',
       );
     }
 
@@ -554,7 +540,7 @@ export function useInit() {
     disableWebViewFeatures(isBrowserWindow);
 
     if (isMainWindow) {
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:applyLaunchAtStartupPreference',
         async () => {
           // Isolated e2e runs start with default settings; syncing them would
@@ -565,61 +551,52 @@ export function useInit() {
 
           await applyLaunchAtStartupPreference(userSettingsStore.userSettings.launchAtStartup);
         },
-        'Failed to apply launch at startup preference:',
       );
     }
 
     if (isMainWindow) {
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:userStats.runDeferredMaintenance',
         () => userStatsStore.runDeferredMaintenance(),
-        'Failed to run deferred user stats maintenance:',
       );
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:lifetimeStats.listenForOtherWindows',
         () => listenForLifetimeStatsOfOtherWindows(),
-        'Failed to listen for lifetime stats of further windows:',
       );
     }
 
     if (isBrowserWindow) {
       // A further window loads the stats only to show them
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:lifetimeStats.init',
         () => lifetimeStatsStore.init(),
-        'Failed to load lifetime stats:',
       );
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:terminals.init',
         () => terminalsStore.init(),
-        'Failed to initialize terminals:',
       );
     }
 
-    runInBackgroundWithTrace(
+    runInBackground(
       'background:archiveJobs.ensureEventListeners',
       () => archiveJobsStore.ensureEventListeners(),
-      'Failed to initialize archive jobs:',
     );
-    runInBackgroundWithTrace(
+    runInBackground(
       'background:deleteJobs.ensureEventListeners',
       () => deleteJobsStore.ensureEventListeners(),
-      'Failed to initialize delete jobs:',
     );
-    runInBackgroundWithTrace(
+    runInBackground(
       'background:copyMoveJobs.ensureEventListeners',
       () => copyMoveJobsStore.ensureEventListeners(),
-      'Failed to initialize copy and move jobs:',
     );
-    runInBackgroundWithTrace(
+    runInBackground(
       'background:quickView.ensureMainWindowDisplayedPathListener',
       () => quickViewStore.ensureMainWindowDisplayedPathListener(),
-      'Failed to initialize quick view listener:',
     );
 
     if (isMainWindow) {
       // Creating a window blocks the main thread, and with it every call of the first file list.
-      runInBackground(async () => {
+      runInBackground('background:prelaunchHiddenWindows', async () => {
         await Promise.race([
           startupTabsRestored.then(waitForNextPaint),
           new Promise(resolve => setTimeout(resolve, HIDDEN_WINDOWS_MAX_DELAY_MS)),
@@ -629,26 +606,23 @@ export function useInit() {
           () => prelaunchConfiguredAuxiliaryWindows(),
         ).catch(() => {});
         await traceInitStep('background:fileDialog.prelaunch', () => prelaunchFileDialogWindow());
-      }, 'Failed to prelaunch the hidden windows:');
-      runInBackgroundWithTrace(
+      });
+      runInBackground(
         'background:auxiliaryWindows.setupLifecycle',
         async () => {
           auxiliaryWindowLifecycleUnlisten = await setupAuxiliaryWindowLifecycle();
         },
-        'Failed to set up auxiliary window lifecycle:',
       );
     }
 
     if (isMainWindow) {
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:appUpdater.initAutoCheck',
         () => initAutoCheck(),
-        'Failed to initialize app updater:',
       );
-      runInBackgroundWithTrace(
+      runInBackground(
         'background:changelog.checkAndShow',
         () => checkAndShowChangelog(),
-        'Failed to check changelog:',
       );
     }
   }
