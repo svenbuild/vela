@@ -16,9 +16,7 @@ use super::types::{
     SystemClipboardImageInfo, SystemClipboardImagePasteResult, SystemClipboardSavedImage,
 };
 #[cfg(target_os = "windows")]
-use super::windows::{
-    is_valid_png_bytes, windows_open_clipboard, with_windows_clipboard, MAX_CLIPBOARD_PNG_BYTES,
-};
+use super::windows::{is_valid_png_bytes, with_open_clipboard, MAX_CLIPBOARD_PNG_BYTES};
 
 struct ClipboardImageBytes {
     width: u32,
@@ -337,29 +335,18 @@ fn windows_read_clipboard_dib_image_info(
 
 #[cfg(target_os = "windows")]
 fn windows_read_clipboard_image_info() -> Result<Option<SystemClipboardImageInfo>, String> {
-    with_windows_clipboard(windows_read_clipboard_image_info_inner)
-}
-
-#[cfg(target_os = "windows")]
-fn windows_read_clipboard_image_info_inner() -> Result<Option<SystemClipboardImageInfo>, String> {
-    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardSequenceNumber};
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
 
     const CF_DIB: u32 = 8;
     const CF_DIBV5: u32 = 17;
 
-    unsafe {
-        windows_open_clipboard()?;
-        let clipboard_sequence = Some(GetClipboardSequenceNumber());
-        let clipboard_result =
-            match windows_read_clipboard_dib_image_info(CF_DIBV5, clipboard_sequence) {
-                Ok(Some(image_info)) => Ok(Some(image_info)),
-                Ok(None) | Err(_) => {
-                    windows_read_clipboard_dib_image_info(CF_DIB, clipboard_sequence)
-                }
-            };
-        let _ = CloseClipboard();
-        clipboard_result
-    }
+    with_open_clipboard(None, || {
+        let clipboard_sequence = Some(unsafe { GetClipboardSequenceNumber() });
+        match windows_read_clipboard_dib_image_info(CF_DIBV5, clipboard_sequence) {
+            Ok(Some(image_info)) => Ok(Some(image_info)),
+            Ok(None) | Err(_) => windows_read_clipboard_dib_image_info(CF_DIB, clipboard_sequence),
+        }
+    })
 }
 
 #[cfg(target_os = "windows")]
@@ -397,42 +384,30 @@ unsafe fn windows_read_clipboard_format_bytes(format: u32) -> Result<Option<Vec<
 fn windows_save_system_clipboard_png(
     destination_file: &Path,
 ) -> Result<Option<SystemClipboardSavedImage>, String> {
-    with_windows_clipboard(|| windows_save_system_clipboard_png_inner(destination_file))
-}
-
-#[cfg(target_os = "windows")]
-fn windows_save_system_clipboard_png_inner(
-    destination_file: &Path,
-) -> Result<Option<SystemClipboardSavedImage>, String> {
     use windows::core::w;
-    use windows::Win32::System::DataExchange::{CloseClipboard, RegisterClipboardFormatW};
+    use windows::Win32::System::DataExchange::RegisterClipboardFormatW;
 
-    unsafe {
-        windows_open_clipboard()?;
-        let clipboard_result = (|| {
-            let png_formats = [
-                RegisterClipboardFormatW(w!("PNG")),
-                RegisterClipboardFormatW(w!("image/png")),
-            ];
+    with_open_clipboard(None, || unsafe {
+        let png_formats = [
+            RegisterClipboardFormatW(w!("PNG")),
+            RegisterClipboardFormatW(w!("image/png")),
+        ];
 
-            for format in png_formats {
-                if let Some(bytes) = windows_read_clipboard_format_bytes(format)? {
-                    if bytes.len() > MAX_CLIPBOARD_PNG_BYTES || !is_valid_png_bytes(&bytes) {
-                        continue;
-                    }
-
-                    fs::write(destination_file, &bytes).map_err(|error| error.to_string())?;
-
-                    return Ok(Some(SystemClipboardSavedImage {
-                        path: destination_file.to_string_lossy().into_owned(),
-                        size_bytes: bytes.len() as u64,
-                    }));
+        for format in png_formats {
+            if let Some(bytes) = windows_read_clipboard_format_bytes(format)? {
+                if bytes.len() > MAX_CLIPBOARD_PNG_BYTES || !is_valid_png_bytes(&bytes) {
+                    continue;
                 }
-            }
 
-            Ok(None)
-        })();
-        let _ = CloseClipboard();
-        clipboard_result
-    }
+                fs::write(destination_file, &bytes).map_err(|error| error.to_string())?;
+
+                return Ok(Some(SystemClipboardSavedImage {
+                    path: destination_file.to_string_lossy().into_owned(),
+                    size_bytes: bytes.len() as u64,
+                }));
+            }
+        }
+
+        Ok(None)
+    })
 }

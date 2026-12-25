@@ -45,10 +45,6 @@ pub(super) fn with_open_clipboard<T>(
     })
 }
 
-pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
-    open_clipboard_with_owner(None)
-}
-
 pub(crate) unsafe fn open_clipboard_with_owner(
     owner: Option<windows::Win32::Foundation::HWND>,
 ) -> Result<(), String> {
