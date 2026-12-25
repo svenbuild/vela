@@ -223,45 +223,15 @@ function shouldIgnorePhysicalCodeForCaptureTracking(event: KeyboardEvent): boole
 
 function updateCaptureDisplayLabel() {
   const event = lastCaptureKeyboardEvent.value;
-  const nonModifierCodes = [...pressedPhysicalCodes].filter(
-    code => !isModifierPhysicalKeyCode(code),
-  );
+  const hasMainKey = [...pressedPhysicalCodes].some(code => !isModifierPhysicalKeyCode(code));
 
-  if (nonModifierCodes.length > 0) {
-    if (!event) {
-      captureDisplayLabel.value = recordedKeys.value
-        ? formatShortcutKeys(recordedKeys.value)
-        : '';
-      return;
-    }
-
+  // The pressed keys while there is a main key, or only modifiers and nothing recorded yet
+  if (event && (hasMainKey || (pressedPhysicalCodes.size > 0 && !recordedKeys.value))) {
     captureDisplayLabel.value = formatCaptureChordLabel(pressedPhysicalCodes, event);
     return;
   }
 
-  if (pressedPhysicalCodes.size > 0) {
-    if (!event) {
-      captureDisplayLabel.value = recordedKeys.value
-        ? formatShortcutKeys(recordedKeys.value)
-        : '';
-      return;
-    }
-
-    if (recordedKeys.value) {
-      captureDisplayLabel.value = formatShortcutKeys(recordedKeys.value);
-      return;
-    }
-
-    captureDisplayLabel.value = formatCaptureChordLabel(pressedPhysicalCodes, event);
-    return;
-  }
-
-  if (recordedKeys.value) {
-    captureDisplayLabel.value = formatShortcutKeys(recordedKeys.value);
-    return;
-  }
-
-  captureDisplayLabel.value = '';
+  captureDisplayLabel.value = recordedKeys.value ? formatShortcutKeys(recordedKeys.value) : '';
 }
 
 function resetCaptureKeyTracking() {
