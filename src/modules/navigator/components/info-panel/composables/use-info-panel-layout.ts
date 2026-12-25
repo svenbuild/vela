@@ -329,6 +329,19 @@ export function useInfoPanelLayout() {
     await userSettingsStore.set('navigator.infoPanel.dynamicSize', false);
   }
 
+  function animateBothPanels(width: number, previewHeight: number) {
+    return animatePanelSizes([
+      {
+        panel: infoPanelWidthPanelRef.value,
+        targetSize: width,
+      },
+      {
+        panel: previewPanelRef.value,
+        targetSize: previewHeight,
+      },
+    ]);
+  }
+
   async function freezeLayoutAsStatic() {
     const width = infoPanelWidthPanelRef.value?.getSize();
     const preview = previewPanelRef.value?.getSize();
@@ -351,16 +364,7 @@ export function useInfoPanelLayout() {
       await userSettingsStore.set('navigator.infoPanel.dynamicSize', true);
       await nextTick();
 
-      await animatePanelSizes([
-        {
-          panel: infoPanelWidthPanelRef.value,
-          targetSize: getDynamicInfoPanelWidthPx(),
-        },
-        {
-          panel: previewPanelRef.value,
-          targetSize: getDynamicPreviewHeightPx(),
-        },
-      ]);
+      await animateBothPanels(getDynamicInfoPanelWidthPx(), getDynamicPreviewHeightPx());
     }
     finally {
       endLayoutAnimation(animationGeneration);
@@ -376,16 +380,7 @@ export function useInfoPanelLayout() {
         await userSettingsStore.set('navigator.infoPanel.dynamicSize', false);
         await nextTick();
 
-        await animatePanelSizes([
-          {
-            panel: infoPanelWidthPanelRef.value,
-            targetSize: width,
-          },
-          {
-            panel: previewPanelRef.value,
-            targetSize: preview,
-          },
-        ]);
+        await animateBothPanels(width, preview);
       }
       finally {
         endLayoutAnimation(animationGeneration);
@@ -421,29 +416,11 @@ export function useInfoPanelLayout() {
       await nextTick();
 
       if (isDynamicSize.value) {
-        await animatePanelSizes([
-          {
-            panel: infoPanelWidthPanelRef.value,
-            targetSize: getDynamicInfoPanelWidthPx(),
-          },
-          {
-            panel: previewPanelRef.value,
-            targetSize: getDynamicPreviewHeightPx(),
-          },
-        ]);
+        await animateBothPanels(getDynamicInfoPanelWidthPx(), getDynamicPreviewHeightPx());
         return;
       }
 
-      await animatePanelSizes([
-        {
-          panel: infoPanelWidthPanelRef.value,
-          targetSize: defaultWidthPx(),
-        },
-        {
-          panel: previewPanelRef.value,
-          targetSize: defaultPreviewHeightPx(),
-        },
-      ]);
+      await animateBothPanels(defaultWidthPx(), defaultPreviewHeightPx());
     }
     finally {
       endLayoutAnimation(animationGeneration);
