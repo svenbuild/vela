@@ -3,13 +3,14 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use std::fs;
-use std::io::Write;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use super::browse::tests::write_zip;
 use super::compress::create_archive_from_sources_with_sink;
 use super::extract::{
-    extract_archive_to_directory_with_options, list_extract_conflicts, ExtractOptions, RootFolder,
+    extract_archive_to_directory_with_options, list_extract_conflicts, EntrySelection,
+    ExtractOptions, RootFolder,
 };
 use super::format::ArchiveFormat;
 use super::jobs::{
@@ -655,6 +656,86 @@ fn too_deep_or_too_long_paths_are_refused_and_deep_ones_below_work() {
     assert_eq!(fs::read(dest.join(&name)).unwrap(), b"deep");
 }
 
+/// Renames the last, one block long entry and keeps the length, time and inode of the archive.
+fn rename_last_entry_unnoticed(tar_path: &Path, name: &str) {
+    let modified = fs::metadata(tar_path).unwrap().modified().unwrap();
+    let mut entry = Vec::new();
+    let mut builder = tar::Builder::new(&mut entry);
+    append_raw_tar_entry(&mut builder, name, tar::EntryType::Regular, None, b"x");
+    builder.finish().unwrap();
+    drop(builder);
+    let mut file = fs::File::options().write(true).open(tar_path).unwrap();
+    file.seek(SeekFrom::End(-(entry.len() as i64))).unwrap();
+    file.write_all(&entry).unwrap();
+    file.set_modified(modified).unwrap();
+}
+
+/// A tar with the files `a.txt`, `b.txt` and `c.txt`.
+fn write_three_file_tar(tar_path: &Path) {
+    write_raw_tar(
+        tar_path,
+        &[
+            ("a.txt", tar::EntryType::Regular, None, b"a"),
+            ("b.txt", tar::EntryType::Regular, None, b"b"),
+            ("c.txt", tar::EntryType::Regular, None, b"c"),
+        ],
+    );
+}
+
+/// Unpacks one file like opening it in the file list does.
+fn extract_one(archive: &Path, name: &str, sink: Option<&ProgressSink>) -> Result<(), String> {
+    let selection = EntrySelection {
+        parent: PathBuf::new(),
+        items: vec![PathBuf::from(name)],
+    };
+    let dest = tempfile::tempdir().unwrap();
+    extract_archive_to_directory_with_options(
+        archive,
+        dest.path(),
+        options(None, RootFolder::Select(&selection), sink),
+    )?;
+    assert!(dest.path().join(name).exists());
+    Ok(())
+}
+
+#[test]
+fn opening_tar_files_one_after_another_lists_the_archive_once() {
+    let temp = tempfile::tempdir().unwrap();
+    let tar_path = temp.path().join("three.tar");
+    write_three_file_tar(&tar_path);
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        extract_one(&tar_path, name, None).unwrap();
+    }
+
+    // Only a list kept from the last file can disagree with the archive, and only once.
+    rename_last_entry_unnoticed(&tar_path, "d.txt");
+    let error = extract_one(&tar_path, "a.txt", None).unwrap_err();
+    assert!(error.contains("changed"), "{error}");
+    extract_one(&tar_path, "d.txt", None).unwrap();
+}
+
+#[test]
+fn a_tar_list_is_not_kept_after_a_cancel_or_a_full_extraction() {
+    let temp = tempfile::tempdir().unwrap();
+    let (sink, cancel) = ProgressSink::for_test();
+    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+
+    let cancelled = temp.path().join("cancelled.tar");
+    write_three_file_tar(&cancelled);
+    extract_one(&cancelled, "a.txt", None).unwrap();
+    let error = extract_one(&cancelled, "a.txt", Some(&sink)).unwrap_err();
+    assert_eq!(error, ARCHIVE_JOB_CANCELLED);
+    rename_last_entry_unnoticed(&cancelled, "d.txt");
+    extract_one(&cancelled, "d.txt", None).unwrap();
+
+    let full = temp.path().join("full.tar");
+    write_three_file_tar(&full);
+    extract_one(&full, "a.txt", None).unwrap();
+    extract(&full, &temp.path().join("dest")).unwrap();
+    rename_last_entry_unnoticed(&full, "d.txt");
+    extract_one(&full, "d.txt", None).unwrap();
+}
+
 #[test]
 fn tar_extraction_notices_an_archive_that_changed_after_the_check() {
     let temp = tempfile::tempdir().unwrap();
@@ -663,16 +744,7 @@ fn tar_extraction_notices_an_archive_that_changed_after_the_check() {
     super::tar_archive::plan(&tar_path, ArchiveFormat::Tar, None, true).unwrap();
 
     // Same length, time and inode: the remembered plan is used, and does not match.
-    let modified = fs::metadata(&tar_path).unwrap().modified().unwrap();
-    let mut changed = Vec::new();
-    let mut builder = tar::Builder::new(&mut changed);
-    append_raw_tar_entry(&mut builder, "b.txt", tar::EntryType::Regular, None, b"b");
-    builder.finish().unwrap();
-    drop(builder);
-    let mut file = fs::File::options().write(true).open(&tar_path).unwrap();
-    file.write_all(&changed).unwrap();
-    file.set_modified(modified).unwrap();
-    drop(file);
+    rename_last_entry_unnoticed(&tar_path, "b.txt");
 
     let dest = temp.path().join("dest");
     let error = extract(&tar_path, &dest).unwrap_err();

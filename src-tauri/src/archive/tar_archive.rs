@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use super::block_io::BlockWriter;
-use super::extract::{copy_with_periodic_cancel, CancellableReader, ExtractOptions};
+use super::extract::{copy_with_periodic_cancel, CancellableReader, ExtractOptions, RootFolder};
 use super::extract_output::{
     finish_plan, safe_entry_path, EntryWriter, PlanBuilder, PlannedEntry, MAX_ARCHIVE_ENTRIES,
     MAX_DECODER_MEMORY_KB,
@@ -220,10 +220,10 @@ impl PlanKey {
     }
 }
 
-/// The plans of the last conflict checks, one per archive. Reading a compressed tar means
-/// decompressing all of it, so the extraction that follows the check reuses this instead of
-/// reading it again. The extraction compares every entry with it, so a changed archive is
-/// noticed.
+/// The plans of the last conflict checks and of the last extractions of single entries, one per
+/// archive. Reading a compressed tar means decompressing all of it, so the next extraction
+/// reuses this instead of reading it again. The extraction compares every entry with it, so a
+/// changed archive is noticed.
 static REMEMBERED_PLANS: Mutex<Vec<(PlanKey, Vec<PlannedEntry>)>> = Mutex::new(Vec::new());
 const MAX_REMEMBERED_PLANS: usize = 8;
 
@@ -233,6 +233,16 @@ fn take_remembered_plan(key: &PlanKey) -> Option<Vec<PlannedEntry>> {
         .iter()
         .position(|(remembered_key, _)| remembered_key == key)?;
     Some(remembered.remove(index).1)
+}
+
+fn remember_plan(key: PlanKey, entries: Vec<PlannedEntry>) {
+    if let Ok(mut remembered) = REMEMBERED_PLANS.lock() {
+        remembered.retain(|(remembered_key, _)| *remembered_key != key);
+        if remembered.len() == MAX_REMEMBERED_PLANS {
+            remembered.remove(0);
+        }
+        remembered.push((key, entries));
+    }
 }
 
 /// Lists the entries. With `remember`, the plan is kept for the next call for the same file.
@@ -258,11 +268,8 @@ pub fn plan(
             builder.into_entries()?
         }
     };
-    if let (true, Some(key), Ok(mut remembered)) = (remember, key, REMEMBERED_PLANS.lock()) {
-        if remembered.len() == MAX_REMEMBERED_PLANS {
-            remembered.remove(0);
-        }
-        remembered.push((key, entries.clone()));
+    if let (true, Some(key)) = (remember, key) {
+        remember_plan(key, entries.clone());
     }
     Ok(entries)
 }
@@ -273,6 +280,7 @@ pub fn extract(
     dest_dir: &Path,
     options: ExtractOptions<'_>,
 ) -> Result<(), String> {
+    let key = PlanKey::of(path);
     let planned = plan(path, format, options.sink, false)?;
     let mut writer = EntryWriter::start(
         path,
@@ -357,7 +365,13 @@ pub fn extract(
         return Err(ARCHIVE_CHANGED.to_string());
     }
 
-    writer.commit()
+    writer.commit()?;
+    // Files are often opened from an archive one after another. The plan is only kept after a
+    // success, so an archive that changed unnoticed fails once and is then read anew.
+    if let (RootFolder::Select(_), Some(key)) = (options.root_folder, key) {
+        remember_plan(key, planned);
+    }
+    Ok(())
 }
 
 /// Copies every entry that `new_path` keeps into `builder`, under its new path. Hard links

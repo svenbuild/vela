@@ -20,6 +20,8 @@ the heading format `## [version] - date`.
 - Quick View uses the thumbnails of the file list for its picture strip instead
   of reading every photo of the folder again. In network folders the photo and
   the strip show much sooner.
+- Opening several files one after another from a .tar.gz, .tar.xz or similar
+  archive reads the archive once per file instead of twice.
 
 ## [1.2.2] - 2026-12-25
 
