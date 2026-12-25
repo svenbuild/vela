@@ -763,7 +763,14 @@ async function removeRecentHistoryRow(suggestion: AddressBarSuggestion, rowIndex
   await refreshSuggestions(query.value, 'preserve');
 }
 
-const debouncedRefreshSuggestions = useDebounceFn(refreshSuggestions, SUGGESTION_DEBOUNCE_MS);
+let isTypedSearchWaiting = false;
+
+const debouncedRefreshSuggestions = useDebounceFn(() => {
+  if (isTypedSearchWaiting) {
+    isTypedSearchWaiting = false;
+    void refreshSuggestions();
+  }
+}, SUGGESTION_DEBOUNCE_MS);
 
 watch(flatNavigableRowCount, (count) => {
   if (count === 0) {
@@ -777,17 +784,20 @@ watch(flatNavigableRowCount, (count) => {
   }
 });
 
-watch(query, (value) => {
+// Runs at once, while the suppress flag of the code that sets the query still holds.
+watch(query, () => {
   if (!isOpen.value) return;
-
-  if (suppressDebouncedSuggestionsOnQueryMutation.value) {
-    return;
-  }
 
   selectedIndex.value = -1;
   selectionPickedByUser.value = false;
-  debouncedRefreshSuggestions(value);
-});
+
+  // Code that sets the text searches on its own, which replaces a typed search that still waits.
+  isTypedSearchWaiting = !suppressDebouncedSuggestionsOnQueryMutation.value;
+
+  if (isTypedSearchWaiting) {
+    debouncedRefreshSuggestions();
+  }
+}, { flush: 'sync' });
 
 watch(isOpen, (open) => {
   if (open) {

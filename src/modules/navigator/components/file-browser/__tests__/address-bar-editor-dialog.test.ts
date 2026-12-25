@@ -665,6 +665,58 @@ describe('address bar editor dialog', () => {
     wrapper.unmount();
   });
 
+  it('keeps a row picked right after going up a folder', async () => {
+    mockAddressBarInvoke([
+      directoryEntryForPath('C:/Users/aleks/backup'),
+      directoryEntryForPath('C:/Users/aleks/u'),
+    ]);
+    enableAddressBarHistoryShortcuts();
+
+    const wrapper = mountAddressBarEditor('C:/Users/aleks/u');
+    await openEditor(wrapper, 'path');
+    const input = wrapper.get('input');
+    await input.trigger('keydown', {
+      key: 'ArrowUp',
+      altKey: true,
+    });
+    await flushPromises();
+    await input.trigger('keydown', { key: 'ArrowDown' });
+
+    function picked() {
+      return wrapper.find('[data-selected="true"]').text();
+    }
+
+    expect(picked()).toBe('u');
+
+    await waitForSuggestionDebounce();
+    expect(picked()).toBe('u');
+    wrapper.unmount();
+  });
+
+  it('drops a typed search that still waits when going up', async () => {
+    mockAddressBarInvoke([
+      directoryEntryForPath('C:/Users/aleks/backup'),
+      directoryEntryForPath('C:/Users/aleks/u'),
+    ]);
+    enableAddressBarHistoryShortcuts();
+
+    const wrapper = mountAddressBarEditor();
+    await openEditor(wrapper, 'path');
+    const input = wrapper.get('input');
+    await input.setValue('C:/Users/aleks/u/');
+    await input.trigger('keydown', {
+      key: 'ArrowUp',
+      altKey: true,
+    });
+    await flushPromises();
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    await waitForSuggestionDebounce();
+
+    expect((input.element as HTMLInputElement).value).toBe('C:/Users/aleks/');
+    expect(wrapper.find('[data-selected="true"]').text()).toBe('u');
+    wrapper.unmount();
+  });
+
   it('rewrites ~/de to an absolute directory on tab', async () => {
     mockAddressBarInvoke([directoryEntryForPath('C:/Users/aleks/Desktop')]);
     enableAddressBarHistoryShortcuts();
