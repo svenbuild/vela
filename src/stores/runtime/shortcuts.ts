@@ -1306,32 +1306,10 @@ function mainKeyFromPhysicalCode(code: string): string {
     Slash: '/',
     Backquote: '`',
     IntlBackslash: '\\',
-    ArrowUp: 'ArrowUp',
-    ArrowDown: 'ArrowDown',
-    ArrowLeft: 'ArrowLeft',
-    ArrowRight: 'ArrowRight',
-    Enter: 'Enter',
-    Escape: 'Escape',
-    Tab: 'Tab',
-    Backspace: 'Backspace',
-    Delete: 'Delete',
-    Insert: 'Insert',
-    Home: 'Home',
-    End: 'End',
-    PageUp: 'PageUp',
-    PageDown: 'PageDown',
-    CapsLock: 'CapsLock',
-    ContextMenu: 'ContextMenu',
-    Pause: 'Pause',
-    ScrollLock: 'ScrollLock',
-    PrintScreen: 'PrintScreen',
-    NumLock: 'NumLock',
   };
 
   const mapped = codeToKey[code];
   if (mapped !== undefined) return mapped;
-
-  if (/^F([1-9]|1[0-2])$/.test(code)) return code;
 
   return code;
 }
@@ -1607,22 +1585,13 @@ export function formatConditionsLabel(conditions: ShortcutConditions): string {
   if (conditions.inputFieldIsActive === false) {
     conditionLabels.push('!inputFocused');
   }
-  else if (conditions.inputFieldIsActive === true) {
-    conditionLabels.push('inputFocused');
-  }
 
   if (conditions.dialogIsOpened === false) {
     conditionLabels.push('!dialogOpen');
   }
-  else if (conditions.dialogIsOpened === true) {
-    conditionLabels.push('dialogOpen');
-  }
 
   if (conditions.dirItemIsSelected === true) {
     conditionLabels.push('itemSelected');
-  }
-  else if (conditions.dirItemIsSelected === false) {
-    conditionLabels.push('!itemSelected');
   }
 
   return conditionLabels.join(' && ') || '';
