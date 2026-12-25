@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-25
+
 - The details pane shows the new number of items when another program adds or
   removes files in the open folder and nothing is selected.
 - LAN share: a browser that already has a photo no longer downloads it again when
