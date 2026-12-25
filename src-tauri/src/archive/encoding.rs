@@ -42,6 +42,19 @@ pub const ZIP_ENTRY_ENCODING_CANDIDATES: &[&str] = &[
     "macintosh",
 ];
 
+/// The upper half of code page 437, which `encoding_rs` does not have.
+const IBM437_UPPER: &str = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀α\u{df}ΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u{a0}";
+
+fn decode_ibm437(raw: &[u8]) -> String {
+    let upper: Vec<char> = IBM437_UPPER.chars().collect();
+    raw.iter()
+        .map(|&byte| match byte.checked_sub(0x80) {
+            Some(index) => upper[usize::from(index)],
+            None => char::from(byte),
+        })
+        .collect()
+}
+
 fn is_zip_password_required(error: &ZipError) -> bool {
     matches!(
         error,
@@ -112,9 +125,13 @@ pub fn decode_zip_entry_path_str(raw: &[u8], encoding: &str) -> Result<String, S
         return Err("Zip entry name contains null bytes".to_string());
     }
 
-    let enc = Encoding::for_label(encoding.as_bytes())
-        .ok_or_else(|| format!("Unknown encoding: {}", encoding))?;
-    let (decoded, _encoding, _had_errors) = enc.decode(raw);
+    let decoded = if encoding == "IBM437" {
+        decode_ibm437(raw).into()
+    } else {
+        let enc = Encoding::for_label(encoding.as_bytes())
+            .ok_or_else(|| format!("Unknown encoding: {}", encoding))?;
+        enc.decode(raw).0
+    };
     let cleaned = decoded
         .trim_start_matches(['/', '\\'])
         .trim_start_matches("./");
@@ -283,5 +300,21 @@ mod tests {
         let raw = [0x82, 0xa0, b'.', b't', b'x', b't'];
         let decoded = decode_zip_entry_path_str(&raw, "shift_jis").unwrap();
         assert_eq!(decoded, "あ.txt");
+    }
+
+    #[test]
+    fn every_offered_encoding_decodes_names() {
+        for label in ZIP_ENTRY_ENCODING_CANDIDATES {
+            assert_eq!(
+                decode_zip_entry_path_str(b"dir/a.txt", label).as_deref(),
+                Ok("dir/a.txt"),
+                "{label}"
+            );
+        }
+        let raw = [b'M', 0x81, b'l', b'l', 0xe1, 0xff];
+        assert_eq!(
+            decode_zip_entry_path_str(&raw, "IBM437").as_deref(),
+            Ok("Müll\u{df}\u{a0}")
+        );
     }
 }
