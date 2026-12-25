@@ -27,7 +27,6 @@ export const COMPONENT_COLOR_ROLES: Record<string, PaletteRole> = {
   '--background': 's1',
   '--background-2': 's1',
   '--background-3': 's1',
-  '--window-toolbar': 'bg',
   '--foreground': 'fg',
   '--card': 's1',
   '--card-foreground': 'fg',
@@ -39,7 +38,6 @@ export const COMPONENT_COLOR_ROLES: Record<string, PaletteRole> = {
   '--secondary-foreground': 'fg',
   '--accent': 's2',
   '--accent-foreground': 'fg',
-  '--input': 's2',
   '--border': 's3',
   '--icon': 'grey',
   '--primary': 'fg',
@@ -52,8 +50,6 @@ export const COMPONENT_COLOR_ROLES: Record<string, PaletteRole> = {
   '--dangerous': 'red',
   '--drive-progress-color-green': 'fg',
   '--drive-progress-color-red': 'red',
-  '--light': 'fg',
-  '--dark': 'bg',
 };
 
 /** sRGB channels as the HSL triplet the component variables use (`hsl(var(--x) / a)`). */
