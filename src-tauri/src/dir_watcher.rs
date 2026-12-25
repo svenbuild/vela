@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::watch;
 
@@ -157,33 +157,38 @@ fn complete_watcher_registration(
     }
 }
 
+/// Volume and creation time. Not the inode number: some network file systems give out new ones for
+/// the same folder.
+type DirectoryIdentity = (u64, Option<SystemTime>);
+
 #[cfg(unix)]
-fn directory_volume_id(path: &Path) -> Option<u64> {
+fn directory_identity(path: &Path) -> Option<DirectoryIdentity> {
     use std::os::unix::fs::MetadataExt;
 
     std::fs::metadata(path)
         .ok()
         .filter(|metadata| metadata.is_dir())
-        .map(|metadata| metadata.dev())
+        .map(|metadata| (metadata.dev(), metadata.created().ok()))
 }
 
 #[cfg(not(unix))]
-fn directory_volume_id(path: &Path) -> Option<u64> {
-    path.is_dir().then_some(0)
+fn directory_identity(path: &Path) -> Option<DirectoryIdentity> {
+    path.is_dir().then_some((0, None))
 }
 
 /// The watcher backends send no event when a drive is unmounted or ejected, so this notices that
-/// the folder is gone or belongs to another volume.
+/// the folder is gone or belongs to another volume. On Linux the watch also ends when the folder is
+/// deleted, so a new folder at the same path needs a new watch.
 struct VolumeMonitor {
     path: PathBuf,
-    volume_id: Option<u64>,
+    identity: Option<DirectoryIdentity>,
     last_check: Instant,
 }
 
 impl VolumeMonitor {
     fn new(path: PathBuf) -> Self {
         Self {
-            volume_id: directory_volume_id(&path),
+            identity: directory_identity(&path),
             path,
             last_check: Instant::now(),
         }
@@ -194,15 +199,15 @@ impl VolumeMonitor {
     }
 
     fn check_changed(&mut self) -> bool {
-        let volume_id = directory_volume_id(&self.path);
-        let changed = volume_id != self.volume_id;
-        self.volume_id = volume_id;
+        let identity = directory_identity(&self.path);
+        let changed = identity != self.identity;
+        self.identity = identity;
         self.last_check = Instant::now();
         changed
     }
 
     fn is_available(&self) -> bool {
-        self.volume_id.is_some()
+        self.identity.is_some()
     }
 }
 
@@ -211,6 +216,10 @@ fn is_relevant_event(kind: &EventKind) -> bool {
         kind,
         EventKind::Create(_) | EventKind::Remove(_) | EventKind::Modify(_)
     )
+}
+
+fn watched_folder_removed(event: &notify::Event, folder: &Path) -> bool {
+    matches!(event.kind, EventKind::Remove(_)) && event.paths.iter().any(|path| path == folder)
 }
 
 fn event_kind_to_string(kind: &EventKind) -> &'static str {
@@ -338,6 +347,9 @@ fn run_watcher_loop(
                 if !is_relevant_event(&event.kind) {
                     continue;
                 }
+
+                // The watch ended with the folder. A new one may already be at its path.
+                resumed |= watched_folder_removed(&event, &volume_monitor.path);
 
                 let now = Instant::now();
                 let should_emit = last_emit_time
@@ -768,6 +780,53 @@ mod tests {
         assert!(watchers["/folder"].registration.is_some());
         assert!(complete_watcher_registration(&mut watchers, "/folder", new_id, Ok(())).is_ok());
         assert!(watchers["/folder"].registration.is_none());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replacing_the_watched_folder_reports_its_removal() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("open");
+        let next = temp.path().join("next");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::create_dir(&next).unwrap();
+        let (send, receive) = std::sync::mpsc::channel();
+        let (mut watcher, _closed) = new_watcher(move |event| {
+            let _ = send.send(event);
+        })
+        .unwrap();
+        watcher.watch(&folder, RecursiveMode::NonRecursive).unwrap();
+
+        std::fs::rename(&next, &folder).unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut removed = false;
+        while !removed {
+            let left = deadline.saturating_duration_since(Instant::now());
+            let event = receive.recv_timeout(left).unwrap().unwrap();
+            removed = watched_folder_removed(&event, &folder);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn volume_monitor_notices_a_folder_replaced_between_two_checks() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("build");
+        std::fs::create_dir(&folder).unwrap();
+        if std::fs::metadata(&folder).unwrap().created().is_err() {
+            return; // This file system does not keep creation times.
+        }
+        let mut monitor = VolumeMonitor::new(folder.clone());
+        std::fs::write(folder.join("a.txt"), "a").unwrap();
+        assert!(!monitor.check_changed());
+
+        std::fs::remove_dir_all(&folder).unwrap();
+        std::thread::sleep(Duration::from_millis(20));
+        std::fs::create_dir(&folder).unwrap();
+        assert!(monitor.check_changed());
+        assert!(monitor.is_available());
+        assert!(!monitor.check_changed());
     }
 
     #[test]
