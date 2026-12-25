@@ -194,10 +194,6 @@
     "emptyFrequentDescription": "Elemente, die du häufig öffnest, werden hier automatisch angezeigt.",
     "emptyHistory": "Kein aktueller Verlauf",
     "emptyHistoryDescription": "Deine zuletzt geöffneten Dateien und Ordner werden hier angezeigt.",
-    "justNow": "Gerade eben",
-    "minutesAgo": "vor {n} Min. | vor {n} Min. | vor {n} Min. | vor {n} Min.",
-    "hoursAgo": "vor {n} Std. | vor {n} Std. | vor {n} Std. | vor {n} Std.",
-    "daysAgo": "vor {n} Tag | vor {n} Tagen | vor {n} Tagen | vor {n} Tagen",
     "openedCount": "{n} Mal geöffnet | {n} Mal geöffnet | {n} Mal geöffnet | {n} Mal geöffnet",
     "actions": {
       "openContainingFolder": "Übergeordneten Ordner öffnen",

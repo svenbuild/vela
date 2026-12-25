@@ -194,10 +194,6 @@
     "emptyFrequentDescription": "Les éléments que vous ouvrez fréquemment apparaîtront ici automatiquement.",
     "emptyHistory": "Aucun historique récent",
     "emptyHistoryDescription": "Vos fichiers et dossiers récemment ouverts apparaîtront ici.",
-    "justNow": "À l'instant",
-    "minutesAgo": "il y a {n} min | il y a {n} min | il y a {n} min | il y a {n} min",
-    "hoursAgo": "il y a {n} heure | il y a {n} heures | il y a {n} heures | il y a {n} heures",
-    "daysAgo": "il y a {n} jour | il y a {n} jours | il y a {n} jours | il y a {n} jours",
     "openedCount": "Ouvert {n} fois | Ouvert {n} fois | Ouvert {n} fois | Ouvert {n} fois",
     "actions": {
       "openContainingFolder": "Ouvrir le dossier parent",

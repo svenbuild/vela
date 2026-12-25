@@ -13,10 +13,10 @@
   "minutes": "минут",
   "relativeTime": {
     "justNow": "Только что",
-    "secondsAgo": "0 сек назад | 1 сек назад | {n} сек назад | {n} сек назад",
-    "minutesAgo": "0 мин назад | 1 мин назад | {n} мин назад | {n} мин назад",
-    "hoursAgo": "0 часов назад | 1 час назад | {n} часа назад | {n} часов назад",
-    "daysAgo": "0 дней назад | 1 день назад | {n} дня назад | {n} дней назад"
+    "secondsAgo": "0 сек назад | {n} сек назад | {n} сек назад | {n} сек назад",
+    "minutesAgo": "0 мин назад | {n} мин назад | {n} мин назад | {n} мин назад",
+    "hoursAgo": "0 часов назад | {n} час назад | {n} часа назад | {n} часов назад",
+    "daysAgo": "0 дней назад | {n} день назад | {n} дня назад | {n} дней назад"
   },
   "calculatedAgo": "Посчитано {time}",
   "calculatedJustNow": "Посчитано только что",
@@ -160,7 +160,7 @@
       "pending": "Ожидание",
       "cancelling": "Отмена…"
     },
-    "toolbarActiveCount": "0 операций | 1 операция | {n} операций | {n} операций",
+    "toolbarActiveCount": "0 операций | {n} операция | {n} операций | {n} операций",
     "paused": "Пауза",
     "pause": "Приостановить",
     "resume": "Продолжить",
@@ -227,11 +227,7 @@
     "emptyFrequentDescription": "Элементы, которые вы часто открываете, появятся здесь автоматически.",
     "emptyHistory": "История пуста",
     "emptyHistoryDescription": "Ваши недавно открытые файлы и папки появятся здесь.",
-    "justNow": "Только что",
-    "minutesAgo": "{n} мин. назад | {n} мин. назад | {n} мин. назад | {n} мин. назад",
-    "hoursAgo": "{n} ч. назад | {n} ч. назад | {n} ч. назад | {n} ч. назад",
-    "daysAgo": "{n} д. назад | {n} д. назад | {n} д. назад | {n} д. назад",
-    "openedCount": "Открыто {n} раз | Открыто {n} раз | Открыто {n} раз | Открыто {n} раз",
+    "openedCount": "Открыто {n} раз | Открыто {n} раз | Открыто {n} раза | Открыто {n} раз",
     "actions": {
       "openContainingFolder": "Открыть расположение",
       "clearAll": "Убрать все из этого списка",
@@ -294,7 +290,7 @@
         "timeSaved": "Time saved with shortcuts",
         "couldSave": "Could have saved"
       },
-      "times": "{n} times | once | {n} times | {n} times",
+      "times": "{n} раз | {n} раз | {n} раза | {n} раз",
       "levels": "{n} levels | {n} level | {n} levels | {n} levels",
       "items": "{n} items | {n} item | {n} items | {n} items",
       "tagUnused": "unused",
@@ -389,7 +385,7 @@
         },
         "trashEmptied": {
           "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "description": "Очистить корзину {goal} раз. | Очистить корзину {goal} раз. | Очистить корзину {goal} раза. | Очистить корзину {goal} раз."
         },
         "favorites": {
           "name": "Collector",
@@ -433,7 +429,7 @@
         },
         "paletteOpens": {
           "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "description": "Открыть палитру команд {goal} раз. | Открыть палитру команд {goal} раз. | Открыть палитру команд {goal} раза. | Открыть палитру команд {goal} раз."
         },
         "streak": {
           "name": "On fire",
@@ -453,23 +449,23 @@
         },
         "searches": {
           "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "description": "Выполнить поиск {goal} раз. | Выполнить поиск {goal} раз. | Выполнить поиск {goal} раза. | Выполнить поиск {goal} раз."
         },
         "quickViews": {
           "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "description": "Открыть быстрый просмотр {goal} раз. | Открыть быстрый просмотр {goal} раз. | Открыть быстрый просмотр {goal} раза. | Открыть быстрый просмотр {goal} раз."
         },
         "terminals": {
           "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "description": "Открыть терминал {goal} раз. | Открыть терминал {goal} раз. | Открыть терминал {goal} раза. | Открыть терминал {goal} раз."
         },
         "lanShares": {
           "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "description": "Поделиться по локальной сети {goal} раз. | Поделиться по локальной сети {goal} раз. | Поделиться по локальной сети {goal} раза. | Поделиться по локальной сети {goal} раз."
         },
         "undos": {
           "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "description": "Отменить действие {goal} раз. | Отменить действие {goal} раз. | Отменить действие {goal} раза. | Отменить действие {goal} раз."
         },
         "nightOwl": {
           "name": "Night owl",
@@ -509,7 +505,7 @@
       "slideOf": "{current} / {total}",
       "intro": {
         "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
+        "line": "No active days. Still, here we are. | {days} active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
         "hint": "Click or press Right to go on"
       },
       "bytes": {
@@ -1045,8 +1041,8 @@
   "drag": {
     "moveItems": "Переместить {count} элемент(ов)",
     "copyItems": "Копировать {count} элемент(ов)",
-    "dropToCopyItems": "Перетащите для копирования 0 элементов | Перетащите для копирования 1 элемента | Перетащите для копирования {n} элементов | Перетащите для копирования {n} элементов",
-    "dropToMoveItems": "Перетащите для перемещения 0 элементов | Перетащите для перемещения 1 элемента | Перетащите для перемещения {n} элементов | Перетащите для перемещения {n} элементов",
+    "dropToCopyItems": "Перетащите для копирования 0 элементов | Перетащите для копирования {n} элемента | Перетащите для копирования {n} элементов | Перетащите для копирования {n} элементов",
+    "dropToMoveItems": "Перетащите для перемещения 0 элементов | Перетащите для перемещения {n} элемента | Перетащите для перемещения {n} элементов | Перетащите для перемещения {n} элементов",
     "modifierHint": "Ctrl для копирования, Shift для перемещения, Ctrl+Shift для создания ссылок",
     "linkItems": "Создать ссылки для {count} эл.",
     "dropToLinkItems": "Отпустите, чтобы создать ссылки для {n} эл."
@@ -1207,19 +1203,19 @@
     "errorDeleteItems": "Ошибка: удалить элементы",
     "copied": "Скопировано",
     "skippedAll": "Все элементы пропущены",
-    "skippedCount": "0 элементов пропущено | 1 элемент пропущен | {n} элементов пропущено | {n} элементов пропущено",
+    "skippedCount": "0 элементов пропущено | {n} элемент пропущен | {n} элементов пропущено | {n} элементов пропущено",
     "renamed": "Переименовано",
     "trashedNItems": "В корзину перемещено 0 элементов | В корзину перемещён {n} элемент | В корзину перемещено {n} элемента | В корзину перемещено {n} элементов",
     "deletedNItems": "Удалено 0 элементов | Удалён {n} элемент | Удалено {n} элемента | Удалено {n} элементов",
-    "removedFromFavorites": "Удалено 0 элементов из избранного | Удалено 1 элемент из избранного | Удалено {n} элементов из избранного | Удалено {n} элементов из избранного",
-    "addedToFavorites": "Добавлено 0 элементов в избранное | Добавлено 1 элемент в избранное | Добавлено {n} элементов в избранное | Добавлено {n} элементов в избранное",
+    "removedFromFavorites": "Удалено 0 элементов из избранного | Удалено {n} элемент из избранного | Удалено {n} элементов из избранного | Удалено {n} элементов из избранного",
+    "addedToFavorites": "Добавлено 0 элементов в избранное | Добавлено {n} элемент в избранное | Добавлено {n} элементов в избранное | Добавлено {n} элементов в избранное",
     "noUpdatesAvailable": "Нет доступных обновлений",
     "viewRelease": "Открыть релиз",
     "downloadInstallerFailed": "Не удалось скачать установщик",
     "updateAvailable": "Доступно обновление",
     "updateDownloaded": "Обновление загружено",
     "printViewFileIsNotSupported": "Печать: файл не поддерживается",
-    "createdNLinks": "Создано 0 ссылок | Создана 1 ссылка | Создано {n} ссылки | Создано {n} ссылок",
+    "createdNLinks": "Создано 0 ссылок | Создана {n} ссылка | Создано {n} ссылки | Создано {n} ссылок",
     "createdNOfNLinks": "Создано ссылок: {created} из {total}",
     "linkCreationPartialFailureDescription": "Не удалось создать ссылок: {count}. Первая ошибка: {error}",
     "storageRestoredFromBackup": "Сохраненные данные восстановлены из резервной копии",
@@ -1316,7 +1312,7 @@
   "openFile": "Открыть файл",
   "done": "Готово",
   "inProgress": "В ходе выполнения",
-  "item": "0 элементов | 1 элемент | {n} элементов | {n} элементов",
+  "item": "0 элементов | {n} элемент | {n} элементов | {n} элементов",
   "items": "Элементы",
   "size": "Размер",
   "fileSize": "Размер файла",
@@ -1438,7 +1434,7 @@
   "conflict": "Конфликт",
   "conflictDialog": {
     "title": "Конфликт файла",
-    "description": "0 элементов с таким же именем уже существуют в папке назначения | 1 элемент с таким же именем уже существует в папке назначения | {n} элемента с таким же именем уже существуют в папке назначения | {n} элементов с таким же именем уже существуют в папке назначения",
+    "description": "0 элементов с таким же именем уже существуют в папке назначения | {n} элемент с таким же именем уже существует в папке назначения | {n} элемента с таким же именем уже существуют в папке назначения | {n} элементов с таким же именем уже существуют в папке назначения",
     "sourceSize": "Источник: {size}",
     "destinationSize": "Существующий: {size}",
     "replace": "Заменить",
@@ -1451,16 +1447,16 @@
     "actionForItem": "Действие для этого конфликта",
     "replaceOverview": "В месте назначения ничего не будет заменено | В месте назначения будет заменён {n} элемент | В месте назначения будут заменены {n} элемента | В месте назначения будут заменены {n} элементов",
     "checkingConflicts": "Проверка конфликтов…",
-    "skipIdenticalFiles": "Пропустить {n} файл с тем же размером и датой | Пропустить {n} файла с тем же размером и датой | Пропустить {n} файла с тем же размером и датой | Пропустить {n} файлов с тем же размером и датой",
+    "skipIdenticalFiles": "Пропустить {n} файлов с тем же размером и датой | Пропустить {n} файл с тем же размером и датой | Пропустить {n} файла с тем же размером и датой | Пропустить {n} файлов с тем же размером и датой",
     "newer": "Новее"
   },
   "topLevelConflictDialog": {
     "title": "Элементы уже существуют",
-    "description": "0 элементов с такими именами уже существуют в этой папке. | 1 элемент с таким именем уже существует в этой папке. | {n} элемента с такими именами уже существуют в этой папке. | {n} элементов с такими именами уже существуют в этой папке.",
+    "description": "0 элементов с такими именами уже существуют в этой папке. | {n} элемент с таким именем уже существует в этой папке. | {n} элемента с такими именами уже существуют в этой папке. | {n} элементов с такими именами уже существуют в этой папке.",
     "hint": "«Оставить оба» добавляет элементы с номером, например «имя (2)». «Объединить» соединяет папки и спрашивает о каждом файле, который есть в обеих.",
     "rename": "Переименовать",
     "merge": "Объединить",
-    "moreItems": "+ еще {count} элемент | + еще {count} элемента | + еще {count} элемента | + еще {count} элементов"
+    "moreItems": "+ еще {count} элементов | + еще {count} элемент | + еще {count} элемента | + еще {count} элементов"
   },
   "command": "Команда",
   "keybinding": "Сочетание клавиш",
@@ -1501,8 +1497,8 @@
     "infoPanelPreviewQuickViewHint": "Или нажмите {shortcut}, чтобы открыть в быстром просмотре",
     "itemCount": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
     "itemCountShort": "{count} эл.",
-    "fileCount": "0 файлов | 1 файл | {count} файла | {count} файлов",
-    "directoryCount": "0 папок | 1 папка | {count} папки | {count} папок",
+    "fileCount": "0 файлов | {count} файл | {count} файла | {count} файлов",
+    "directoryCount": "0 папок | {count} папка | {count} папки | {count} папок",
     "itemsTotal": "{count} элементов | {count} элемент | {count} элемента | {count} элементов",
     "showingFiltered": "{total} элементов ({hidden} скрытых)",
     "selectedItems": "{count} элементов выбрано | {count} элемент выбран | {count} элемента выбрано | {count} элементов выбрано",
@@ -1528,7 +1524,7 @@
     "removeFromClipboard": "Убрать из буфера обмена",
     "preparedForCopying": "Подготовлено для копирования",
     "preparedForMoving": "Подготовлено для перемещения",
-    "itemsPrepared": "0 элементов | 1 элемент | {count} элемента | {count} элементов",
+    "itemsPrepared": "0 элементов | {count} элемент | {count} элемента | {count} элементов",
     "discardClipboard": "Убрать",
     "copiedInAnotherApp": "Скопировано в другом приложении",
     "cutInAnotherApp": "Вырезано в другом приложении",
@@ -1979,7 +1975,7 @@
     "replaceAction": "Заменить сохранённый вид",
     "removeAction": "Удалить проект",
     "duplicate": "Проект с таким названием уже существует.",
-    "missing": "Одна папка пропущена, так как она недоступна. | Пропущено недоступных папок: {count}.",
+    "missing": "Пропущено недоступных папок: {count}. | Пропущено недоступных папок: {count}.",
     "viewUnavailable": "Не удалось открыть этот вид. Текущий вид по-прежнему открыт.",
     "loadFailed": "Не удалось загрузить сохранённые проекты.",
     "failed": "Не удалось выполнить операцию с проектом.",

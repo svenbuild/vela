@@ -194,11 +194,7 @@
     "emptyFrequentDescription": "Itens que você abre frequentemente aparecerão aqui automaticamente.",
     "emptyHistory": "Sem histórico recente",
     "emptyHistoryDescription": "Seus arquivos e pastas abertos recentemente aparecerão aqui.",
-    "justNow": "Agora mesmo",
-    "minutesAgo": "há {n} min | há {n} min | há {n} min | há {n} min",
-    "hoursAgo": "há {n} hora | há {n} horas | há {n} horas | há {n} horas",
-    "daysAgo": "há {n} dia | há {n} dias | há {n} dias | há {n} dias",
-    "openedCount": "Aberto {n} vez | Aberto {n} vezes | Aberto {n} vezes | Aberto {n} vezes",
+    "openedCount": "Aberto {n} vezes | Aberto {n} vez | Aberto {n} vezes | Aberto {n} vezes",
     "actions": {
       "openContainingFolder": "Abrir pasta que contém",
       "clearAll": "Remover tudo desta lista",

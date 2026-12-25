@@ -194,10 +194,6 @@
     "emptyFrequentDescription": "Sık açtığınız öğeler burada otomatik olarak görünecek.",
     "emptyHistory": "Yakın geçmiş yok",
     "emptyHistoryDescription": "Son açtığınız dosya ve klasörler burada görünecek.",
-    "justNow": "Az önce",
-    "minutesAgo": "{n} dk önce | {n} dk önce | {n} dk önce | {n} dk önce",
-    "hoursAgo": "{n} saat önce | {n} saat önce | {n} saat önce | {n} saat önce",
-    "daysAgo": "{n} gün önce | {n} gün önce | {n} gün önce | {n} gün önce",
     "openedCount": "{n} kez açıldı | {n} kez açıldı | {n} kez açıldı | {n} kez açıldı",
     "actions": {
       "openContainingFolder": "İçeren klasörü aç",

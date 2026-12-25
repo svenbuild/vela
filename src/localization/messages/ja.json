@@ -194,10 +194,6 @@
     "emptyFrequentDescription": "頻繁に開くアイテムは自動的にここに表示されます。",
     "emptyHistory": "最近の履歴はありません",
     "emptyHistoryDescription": "最近開いたファイルとフォルダーがここに表示されます。",
-    "justNow": "たった今",
-    "minutesAgo": "{n}分前 | {n}分前 | {n}分前 | {n}分前",
-    "hoursAgo": "{n}時間前 | {n}時間前 | {n}時間前 | {n}時間前",
-    "daysAgo": "{n}日前 | {n}日前 | {n}日前 | {n}日前",
     "openedCount": "{n}回開いた | {n}回開いた | {n}回開いた | {n}回開いた",
     "actions": {
       "openContainingFolder": "保存先フォルダーを開く",

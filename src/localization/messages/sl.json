@@ -13,10 +13,10 @@
   "minutes": "minut",
   "relativeTime": {
     "justNow": "Sedaj",
-    "secondsAgo": "0 s nazaj | 1 s nazaj | {n} s nazaj | {n} s nazaj",
-    "minutesAgo": "0 min nazaj | 1 min nazaj | {n} min nazaj | {n} min nazaj",
-    "hoursAgo": "0 ur nazaj | 1 ura nazaj | {n} ur nazaj | {n} ur nazaj",
-    "daysAgo": "0 dni nazaj | 1 dan nazaj | {n} dni nazaj | {n} dni nazaj"
+    "secondsAgo": "0 s nazaj | {n} s nazaj | {n} s nazaj | {n} s nazaj",
+    "minutesAgo": "0 min nazaj | {n} min nazaj | {n} min nazaj | {n} min nazaj",
+    "hoursAgo": "0 ur nazaj | {n} ura nazaj | {n} ur nazaj | {n} ur nazaj",
+    "daysAgo": "0 dni nazaj | {n} dan nazaj | {n} dni nazaj | {n} dni nazaj"
   },
   "calculatedAgo": "Izračunano {time}",
   "calculatedJustNow": "Izračunano pravkar",
@@ -160,7 +160,7 @@
       "pending": "V čakanju",
       "cancelling": "Preklic…"
     },
-    "toolbarActiveCount": "0 opravil | 1 opravilo | {n} opravil | {n} opravil",
+    "toolbarActiveCount": "0 opravil | {n} opravilo | {n} opravil | {n} opravil",
     "paused": "Začasno ustavljeno",
     "pause": "Začasno ustavi",
     "resume": "Nadaljuj",
@@ -227,10 +227,6 @@
     "emptyFrequentDescription": "Predmeti, ki jih pogosto odpirate, se bodo samodejno prikazali tukaj.",
     "emptyHistory": "Ni nedavne zgodovine",
     "emptyHistoryDescription": "Vaše nedavno odprte datoteke in mape se bodo tukaj prikazale.",
-    "justNow": "Takoj",
-    "minutesAgo": "{n} min nazaj | {n} min nazaj | {n} min nazaj | {n} min nazaj",
-    "hoursAgo": "{n} ura nazaj | {n} ur nazaj | {n} ur nazaj | {n} ur nazaj",
-    "daysAgo": "{n} dan nazaj | {n} dni nazaj | {n} dni nazaj | {n} dni nazaj",
     "openedCount": "Odprto {n} krat | Odprto {n} krat | Odprto {n} krat | Odprto {n} krat",
     "actions": {
       "openContainingFolder": "Odpri vsebujočo mapo",
@@ -294,7 +290,7 @@
         "timeSaved": "Time saved with shortcuts",
         "couldSave": "Could have saved"
       },
-      "times": "{n} times | once | {n} times | {n} times",
+      "times": "{n}-krat | {n}-krat | {n}-krat | {n}-krat",
       "levels": "{n} levels | {n} level | {n} levels | {n} levels",
       "items": "{n} items | {n} item | {n} items | {n} items",
       "tagUnused": "unused",
@@ -389,7 +385,7 @@
         },
         "trashEmptied": {
           "name": "Clean slate",
-          "description": "Empty the trash {goal} times. | Empty the trash once. | Empty the trash {goal} times. | Empty the trash {goal} times."
+          "description": "Izprazni koš {goal}-krat. | Izprazni koš {goal}-krat. | Izprazni koš {goal}-krat. | Izprazni koš {goal}-krat."
         },
         "favorites": {
           "name": "Collector",
@@ -433,7 +429,7 @@
         },
         "paletteOpens": {
           "name": "Commander",
-          "description": "Open the command palette {goal} times. | Open the command palette once. | Open the command palette {goal} times. | Open the command palette {goal} times."
+          "description": "Odpri ukazno paleto {goal}-krat. | Odpri ukazno paleto {goal}-krat. | Odpri ukazno paleto {goal}-krat. | Odpri ukazno paleto {goal}-krat."
         },
         "streak": {
           "name": "On fire",
@@ -453,23 +449,23 @@
         },
         "searches": {
           "name": "Seeker",
-          "description": "Search {goal} times. | Search once. | Search {goal} times. | Search {goal} times."
+          "description": "Išči {goal}-krat. | Išči {goal}-krat. | Išči {goal}-krat. | Išči {goal}-krat."
         },
         "quickViews": {
           "name": "Quick look",
-          "description": "Open Quick View {goal} times. | Open Quick View once. | Open Quick View {goal} times. | Open Quick View {goal} times."
+          "description": "Odpri hitri pregled {goal}-krat. | Odpri hitri pregled {goal}-krat. | Odpri hitri pregled {goal}-krat. | Odpri hitri pregled {goal}-krat."
         },
         "terminals": {
           "name": "Hacker",
-          "description": "Open a terminal {goal} times. | Open a terminal once. | Open a terminal {goal} times. | Open a terminal {goal} times."
+          "description": "Odpri terminal {goal}-krat. | Odpri terminal {goal}-krat. | Odpri terminal {goal}-krat. | Odpri terminal {goal}-krat."
         },
         "lanShares": {
           "name": "Good neighbor",
-          "description": "Share over the LAN {goal} times. | Share over the LAN once. | Share over the LAN {goal} times. | Share over the LAN {goal} times."
+          "description": "Deli prek LAN {goal}-krat. | Deli prek LAN {goal}-krat. | Deli prek LAN {goal}-krat. | Deli prek LAN {goal}-krat."
         },
         "undos": {
           "name": "Time traveler",
-          "description": "Undo {goal} times. | Undo once. | Undo {goal} times. | Undo {goal} times."
+          "description": "Razveljavi {goal}-krat. | Razveljavi {goal}-krat. | Razveljavi {goal}-krat. | Razveljavi {goal}-krat."
         },
         "nightOwl": {
           "name": "Night owl",
@@ -509,7 +505,7 @@
       "slideOf": "{current} / {total}",
       "intro": {
         "label": "Your year in Vela",
-        "line": "No active days. Still, here we are. | 1 active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
+        "line": "No active days. Still, here we are. | {days} active day. Let us look back. | {days} active days. Let us look back. | {days} active days. Let us look back.",
         "hint": "Click or press Right to go on"
       },
       "bytes": {
@@ -1045,8 +1041,8 @@
   "drag": {
     "moveItems": "Premakni {count} element(ov)",
     "copyItems": "Kopiraj {count} element(ov)",
-    "dropToCopyItems": "Spustite za kopiranje 0 elementov | Spustite za kopiranje 1 elementa | Spustite za kopiranje {n} elementov | Spustite za kopiranje {n} elementov",
-    "dropToMoveItems": "Spustite za premik 0 elementov | Spustite za premik 1 elementa | Spustite za premik {n} elementov | Spustite za premik {n} elementov",
+    "dropToCopyItems": "Spustite za kopiranje 0 elementov | Spustite za kopiranje {n} elementa | Spustite za kopiranje {n} elementov | Spustite za kopiranje {n} elementov",
+    "dropToMoveItems": "Spustite za premik 0 elementov | Spustite za premik {n} elementa | Spustite za premik {n} elementov | Spustite za premik {n} elementov",
     "modifierHint": "Ctrl za kopiranje, Shift za premikanje, Ctrl+Shift za ustvarjanje povezav",
     "linkItems": "Ustvari povezave za {count} elementov",
     "dropToLinkItems": "Spusti za ustvarjanje povezav za {n} elementov"
@@ -1207,19 +1203,19 @@
     "errorDeleteItems": "Napaka: brisanje predmetov",
     "copied": "Kopirano",
     "skippedAll": "Vsi elementi preskočeni",
-    "skippedCount": "0 elementov preskočeno | 1 element preskočen | {n} elementov preskočeno | {n} elementov preskočeno",
+    "skippedCount": "0 elementov preskočeno | {n} element preskočen | {n} elementov preskočeno | {n} elementov preskočeno",
     "renamed": "Preimenovano",
     "trashedNItems": "V koš premaknjenih 0 predmetov | V koš premaknjen {n} predmet | V koš premaknjeni {n} predmeti | V koš premaknjenih {n} predmetov",
     "deletedNItems": "Izbrisanih 0 predmetov | Izbrisan {n} predmet | Izbrisani {n} predmeti | Izbrisanih {n} predmetov",
-    "removedFromFavorites": "Odstranjeno 0 predmetov iz priljubljenih | Odstranjeno 1 predmet iz priljubljenih | Odstranjeno {n} predmetov iz priljubljenih | Odstranjeno {n} predmetov iz priljubljenih",
-    "addedToFavorites": "Dodano 0 predmetov v priljubljene | Dodano 1 predmet v priljubljene | Dodano {n} predmetov v priljubljene | Dodano {n} predmetov v priljubljene",
+    "removedFromFavorites": "Odstranjeno 0 predmetov iz priljubljenih | Odstranjeno {n} predmet iz priljubljenih | Odstranjeno {n} predmetov iz priljubljenih | Odstranjeno {n} predmetov iz priljubljenih",
+    "addedToFavorites": "Dodano 0 predmetov v priljubljene | Dodano {n} predmet v priljubljene | Dodano {n} predmetov v priljubljene | Dodano {n} predmetov v priljubljene",
     "noUpdatesAvailable": "Nobene posodobitve na voljo",
     "viewRelease": "Ogled izdaje",
     "downloadInstallerFailed": "Namestitvenega programa ni bilo mogoče prenesti",
     "updateAvailable": "Posodobitev je na voljo",
     "updateDownloaded": "Posodobitev je bila prenesena",
     "printViewFileIsNotSupported": "Tiskanje: datoteka ni podprta",
-    "createdNLinks": "Ustvarjenih 0 povezav | Ustvarjena 1 povezava | Ustvarjene {n} povezave | Ustvarjenih {n} povezav",
+    "createdNLinks": "Ustvarjenih 0 povezav | Ustvarjena {n} povezava | Ustvarjene {n} povezave | Ustvarjenih {n} povezav",
     "createdNOfNLinks": "Ustvarjenih {created} od {total} povezav",
     "linkCreationPartialFailureDescription": "{count} povezav ni uspelo. Prva napaka: {error}",
     "storageRestoredFromBackup": "Shranjeni podatki so bili obnovljeni iz varnostne kopije",
@@ -1316,7 +1312,7 @@
   "openFile": "Odpri datoteko",
   "done": "Končano",
   "inProgress": "V teku",
-  "item": "0 predmetov | 1 predmet | {n} predmetov | {n} predmetov",
+  "item": "0 predmetov | {n} predmet | {n} predmetov | {n} predmetov",
   "items": "predmeti",
   "size": "Velikost",
   "fileSize": "Velikost datoteke",
@@ -1438,7 +1434,7 @@
   "conflict": "Spor",
   "conflictDialog": {
     "title": "Spor datoteke",
-    "description": "0 elementov z enakim imenom že obstaja na cilju | 1 element z enakim imenom že obstaja na cilju | {n} elementa z enakim imenom že obstajata na cilju | {n} elementov z enakim imenom že obstaja na cilju",
+    "description": "0 elementov z enakim imenom že obstaja na cilju | {n} element z enakim imenom že obstaja na cilju | {n} elementa z enakim imenom že obstajata na cilju | {n} elementov z enakim imenom že obstaja na cilju",
     "sourceSize": "Izvor: {size}",
     "destinationSize": "Obstoječe: {size}",
     "replace": "Zamenjaj",
@@ -1451,16 +1447,16 @@
     "actionForItem": "Dejanje za ta spor",
     "replaceOverview": "Na cilju ne bo nič zamenjano | Na cilju bo zamenjan {n} predmet | Na cilju bodo zamenjani {n} predmeti | Na cilju bo zamenjanih {n} predmetov",
     "checkingConflicts": "Preverjanje sporov …",
-    "skipIdenticalFiles": "Preskoči {n} datoteko z enako velikostjo in datumom | Preskoči {n} datoteki z enako velikostjo in datumom | Preskoči {n} datoteke z enako velikostjo in datumom | Preskoči {n} datotek z enako velikostjo in datumom",
+    "skipIdenticalFiles": "Preskoči {n} datotek z enako velikostjo in datumom | Preskoči {n} datoteko z enako velikostjo in datumom | Preskoči {n} datoteke z enako velikostjo in datumom | Preskoči {n} datotek z enako velikostjo in datumom",
     "newer": "Novejše"
   },
   "topLevelConflictDialog": {
     "title": "Predmeti že obstajajo",
-    "description": "0 predmetov s temi imeni že obstaja v tej mapi. | 1 predmet s tem imenom že obstaja v tej mapi. | {n} predmeta s temi imeni že obstajata v tej mapi. | {n} predmetov s temi imeni že obstaja v tej mapi.",
+    "description": "0 predmetov s temi imeni že obstaja v tej mapi. | {n} predmet s tem imenom že obstaja v tej mapi. | {n} predmeta s temi imeni že obstajata v tej mapi. | {n} predmetov s temi imeni že obstaja v tej mapi.",
     "hint": "Obdrži oboje doda elemente s številko, na primer „ime (2)“. Združi združi mapi in vpraša za vsako datoteko, ki obstaja v obeh.",
     "rename": "Preimenuj",
     "merge": "Združi",
-    "moreItems": "+ še {count} predmet | + še {count} predmeta | + še {count} predmeti | + še {count} predmetov"
+    "moreItems": "+ še {count} predmetov | + še {count} predmet | + še {count} predmeti | + še {count} predmetov"
   },
   "command": "Ukaz",
   "keybinding": "Tipkovna bližnjica",
@@ -1501,8 +1497,8 @@
     "infoPanelPreviewQuickViewHint": "Ali pritisnite {shortcut}, da jo odprete v hitrem ogledu",
     "itemCount": "{count} predmetov | {count} predmet | {count} predmeti | {count} predmetov",
     "itemCountShort": "{count} pr.",
-    "fileCount": "0 datotek | 1 datoteka | {count} datotek | {count} datotek",
-    "directoryCount": "0 map | 1 mapa | {count} map | {count} map",
+    "fileCount": "0 datotek | {count} datoteka | {count} datotek | {count} datotek",
+    "directoryCount": "0 map | {count} mapa | {count} map | {count} map",
     "itemsTotal": "{count} predmetov | {count} predmet | {count} predmeti | {count} predmetov",
     "showingFiltered": "{total} predmetov ({hidden} skritih)",
     "selectedItems": "{count} izbranih predmetov | {count} izbran predmet | {count} izbrani predmeti | {count} izbranih predmetov",
@@ -1528,7 +1524,7 @@
     "removeFromClipboard": "Odstrani iz odložišča",
     "preparedForCopying": "Pripravljeno za kopiranje",
     "preparedForMoving": "Pripravljeno za premikanje",
-    "itemsPrepared": "0 predmetov | 1 predmet | {count} predmeti | {count} predmetov",
+    "itemsPrepared": "0 predmetov | {count} predmet | {count} predmeti | {count} predmetov",
     "discardClipboard": "Zavrzi",
     "copiedInAnotherApp": "Kopirano v drugi aplikaciji",
     "cutInAnotherApp": "Izrezano v drugi aplikaciji",
@@ -1979,7 +1975,7 @@
     "replaceAction": "Zamenjaj shranjeni pogled",
     "removeAction": "Odstrani projekt",
     "duplicate": "Projekt s tem imenom že obstaja.",
-    "missing": "Ena mapa je bila preskočena, ker ni bila dostopna. | Število preskočenih nedostopnih map: {count}.",
+    "missing": "Število preskočenih nedostopnih map: {count}. | Število preskočenih nedostopnih map: {count}.",
     "viewUnavailable": "Tega pogleda ni bilo mogoče odpreti. Trenutni pogled je še vedno odprt.",
     "loadFailed": "Shranjenih projektov ni bilo mogoče naložiti.",
     "failed": "Postopka za ta projekt ni bilo mogoče dokončati.",

@@ -2,15 +2,20 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+// The forms of a text: zero, one, few, many. A text with two forms has only one and many, like English.
 function ru(choice: number, choicesLength: number) {
+  const teen = choice % 100 > 10 && choice % 100 < 20;
+  const isOne = !teen && choice % 10 === 1;
+
+  if (choicesLength === 2) {
+    return isOne ? 0 : 1;
+  }
+
   if (choice === 0) {
     return 0;
   }
 
-  const teen = choice > 10 && choice < 20;
-  const endsWithOne = choice % 10 === 1;
-
-  if (!teen && endsWithOne) {
+  if (isOne) {
     return 1;
   }
 
@@ -22,18 +27,21 @@ function ru(choice: number, choicesLength: number) {
 }
 
 function sl(choice: number, choicesLength: number) {
+  const isOne = choice % 100 === 1;
+
+  if (choicesLength === 2) {
+    return isOne ? 0 : 1;
+  }
+
   if (choice === 0) {
     return 0;
   }
 
-  const teen = choice > 10 && choice < 20;
-  const endsWithOne = choice % 10 === 1;
-
-  if (!teen && endsWithOne) {
+  if (isOne) {
     return 1;
   }
 
-  if (!teen && choice % 10 >= 2 && choice % 10 <= 4) {
+  if (choice % 100 >= 2 && choice % 100 <= 4) {
     return 2;
   }
 

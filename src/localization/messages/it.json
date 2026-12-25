@@ -194,11 +194,7 @@
     "emptyFrequentDescription": "Gli elementi che apri frequentemente appariranno qui automaticamente.",
     "emptyHistory": "Nessuna cronologia recente",
     "emptyHistoryDescription": "I tuoi file e cartelle aperti di recente appariranno qui.",
-    "justNow": "Proprio ora",
-    "minutesAgo": "{n} min fa | {n} min fa | {n} min fa | {n} min fa",
-    "hoursAgo": "{n} ora fa | {n} ore fa | {n} ore fa | {n} ore fa",
-    "daysAgo": "{n} giorno fa | {n} giorni fa | {n} giorni fa | {n} giorni fa",
-    "openedCount": "Aperto {n} volta | Aperto {n} volte | Aperto {n} volte | Aperto {n} volte",
+    "openedCount": "Aperto {n} volte | Aperto {n} volta | Aperto {n} volte | Aperto {n} volte",
     "actions": {
       "openContainingFolder": "Apri cartella contenitore",
       "clearAll": "Rimuovi tutto da questa lista",

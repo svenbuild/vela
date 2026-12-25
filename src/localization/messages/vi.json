@@ -194,10 +194,6 @@
     "emptyFrequentDescription": "Các mục bạn mở thường xuyên sẽ tự động xuất hiện ở đây.",
     "emptyHistory": "Không có lịch sử gần đây",
     "emptyHistoryDescription": "Các tệp và thư mục bạn đã mở gần đây sẽ xuất hiện ở đây.",
-    "justNow": "Vừa xong",
-    "minutesAgo": "{n} phút trước | {n} phút trước | {n} phút trước | {n} phút trước",
-    "hoursAgo": "{n} giờ trước | {n} giờ trước | {n} giờ trước | {n} giờ trước",
-    "daysAgo": "{n} ngày trước | {n} ngày trước | {n} ngày trước | {n} ngày trước",
     "openedCount": "Đã mở {n} lần | Đã mở {n} lần | Đã mở {n} lần | Đã mở {n} lần",
     "actions": {
       "openContainingFolder": "Mở thư mục chứa",
