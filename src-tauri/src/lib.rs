@@ -725,7 +725,6 @@ pub fn run() {
             file_operations::get_path_fingerprints,
             file_operations::get_path_identities,
             delete_job::recycle_bin_unavailable_paths,
-            delete_job::restore_trashed_items,
             delete_job::start_delete_job,
             delete_job::cancel_delete_job,
             folder_compare::start_folder_compare,
@@ -758,7 +757,6 @@ pub fn run() {
             system_integration::start_trash_watcher,
             #[cfg(any(target_os = "linux", windows))]
             system_integration::stop_trash_watcher,
-            system_integration::trash_item_count,
             system_integration::restore_trash_items,
             system_integration::purge_trash_items,
             dir_reader::get_drive_lists,

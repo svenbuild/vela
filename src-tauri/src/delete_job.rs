@@ -2,9 +2,6 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-#[cfg(any(target_os = "linux", windows))]
-use crate::system_integration::restore_paths;
-use crate::system_integration::TrashMutationResult;
 use crate::utils::{
     delete_path_to_trash, minimize_delete_paths, normalize_path, path_entry_exists,
     remove_dir_or_file,
@@ -219,70 +216,6 @@ pub(crate) fn original_path_key(path: &Path) -> String {
     }
 }
 
-#[cfg(any(target_os = "linux", windows))]
-pub(crate) fn select_trashed_items<T>(
-    trashed_items: Vec<T>,
-    paths: &[String],
-    describe: impl Fn(&T) -> Option<(std::path::PathBuf, i64)>,
-) -> Result<Vec<T>, String> {
-    let wanted_keys: std::collections::HashSet<String> = paths
-        .iter()
-        .map(|path| original_path_key(Path::new(path)))
-        .collect();
-    let mut newest_items: HashMap<String, (T, i64)> = HashMap::new();
-
-    for item in trashed_items {
-        let Some((original, order)) = describe(&item) else {
-            continue;
-        };
-        let key = original_path_key(&original);
-
-        if !wanted_keys.contains(&key) {
-            continue;
-        }
-
-        let is_newest = newest_items
-            .get(&key)
-            .is_none_or(|(_, current)| order > *current);
-
-        if is_newest {
-            newest_items.insert(key, (item, order));
-        }
-    }
-
-    paths
-        .iter()
-        .map(|path| {
-            newest_items
-                .remove(&original_path_key(Path::new(path)))
-                .map(|(item, _)| item)
-                .ok_or_else(|| format!("Not found in the trash: {}", path))
-        })
-        .collect()
-}
-
-#[tauri::command]
-pub async fn restore_trashed_items(
-    app: AppHandle,
-    paths: Vec<String>,
-) -> Result<Vec<TrashMutationResult>, String> {
-    #[cfg(any(target_os = "linux", windows))]
-    {
-        let result = tokio::task::spawn_blocking(move || restore_paths(paths))
-            .await
-            .map_err(|error| format!("Restore task failed: {error}"))?;
-        if result.is_ok() {
-            crate::system_integration::notify_mutation(&app);
-        }
-        result
-    }
-    #[cfg(not(any(target_os = "linux", windows)))]
-    {
-        let _ = (app, paths);
-        Err("Restoring from the trash is unsupported on this platform".into())
-    }
-}
-
 #[tauri::command]
 pub async fn start_delete_job(
     app: AppHandle,
@@ -427,54 +360,6 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
     use tokio::sync::mpsc::unbounded_channel;
-
-    #[test]
-    fn restore_selects_the_newest_trashed_item_for_each_path() {
-        use std::path::PathBuf;
-
-        let temp = tempfile::tempdir().unwrap();
-        let original_parent = temp.path().to_path_buf();
-        let trashed_item = |id: &str, name: &str, time_deleted: i64| {
-            let info_path: PathBuf = temp.path().join(id);
-            fs::write(&info_path, b"info").unwrap();
-            fs::File::options()
-                .write(true)
-                .open(&info_path)
-                .unwrap()
-                .set_modified(
-                    std::time::UNIX_EPOCH + std::time::Duration::from_secs(time_deleted as u64),
-                )
-                .unwrap();
-            trash::TrashItem {
-                id: info_path.into_os_string(),
-                name: name.into(),
-                original_parent: original_parent.clone(),
-                time_deleted,
-            }
-        };
-        let items = vec![
-            trashed_item("old", "a.txt", 100),
-            trashed_item("new", "a.txt", 200),
-            trashed_item("other", "b.txt", 300),
-        ];
-        let wanted = original_parent
-            .join("a.txt")
-            .to_string_lossy()
-            .replace('\\', "/");
-
-        let selected = super::select_trashed_items(items, &[wanted], |item| {
-            Some((item.original_path(), item.time_deleted))
-        })
-        .unwrap();
-        assert_eq!(selected.len(), 1);
-        assert_eq!(selected[0].time_deleted, 200);
-
-        let missing = original_parent.join("c.txt").to_string_lossy().to_string();
-        assert!(
-            super::select_trashed_items::<trash::TrashItem>(Vec::new(), &[missing], |_| None)
-                .is_err()
-        );
-    }
 
     #[tokio::test(start_paused = true)]
     async fn progress_is_throttled_and_the_last_update_is_always_sent() {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{check_restore_destination, restore_batch, TrashEntry, TrashMutationResult, CHANGED};
+use super::{check_restore_destination, TrashEntry, TrashMutationResult, CHANGED};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use std::{
     collections::{HashMap, HashSet},
@@ -174,14 +174,6 @@ fn restore(id: String, item: TrashItem) -> TrashMutationResult {
             message: format!("{}: {error}", original.display()),
         },
     }
-}
-
-pub(crate) fn restore_paths(paths: Vec<String>) -> Result<Vec<TrashMutationResult>, String> {
-    let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
-    let items = crate::delete_job::select_trashed_items(list()?, &paths, |item| {
-        Some((item.original_path(), item.time_deleted))
-    })?;
-    restore_batch(paths, items, restore)
 }
 
 pub(super) fn mutate(
@@ -392,10 +384,6 @@ fn purge(
             TrashMutationResult::Error { id, message }
         })
         .collect())
-}
-
-pub(super) fn count() -> Result<usize, String> {
-    list().map(|items| items.len())
 }
 
 pub(crate) const TRASH_POLL_INTERVAL: Duration = Duration::from_secs(30);

@@ -510,7 +510,6 @@ fn info_name(name: &OsStr) -> OsString {
 struct TrashInfo {
     original_path: PathBuf,
     deletion_date: Option<i64>,
-    modified: i64,
     identity: FileIdentity,
 }
 
@@ -570,10 +569,6 @@ fn read_info(path: &Path, top: &Path) -> Option<TrashInfo> {
         original_path: top.join(original_path),
         deletion_date,
         identity: file_identity(&metadata),
-        modified: metadata
-            .mtime()
-            .saturating_mul(1_000_000_000)
-            .saturating_add(metadata.mtime_nsec()),
     })
 }
 
@@ -1141,14 +1136,6 @@ pub(super) fn list_entries() -> Result<Vec<TrashEntry>, String> {
     Ok(entries)
 }
 
-pub(super) fn count() -> Result<usize, String> {
-    let mut count = 0;
-    for directory in readable_directories()? {
-        read_payloads(&directory, |_| count += 1);
-    }
-    Ok(count)
-}
-
 pub(super) fn mutate(
     ids: Vec<String>,
     restoring: bool,
@@ -1191,25 +1178,6 @@ fn restore_result(id: String, result: Result<Restore, String>) -> TrashMutationR
         Ok(Restore::Conflict(path)) => TrashMutationResult::Conflict { id, path },
         Err(message) => TrashMutationResult::Error { id, message },
     }
-}
-
-pub(crate) fn restore_paths(paths: Vec<String>) -> Result<Vec<TrashMutationResult>, String> {
-    let _guard = MUTATION.lock().unwrap_or_else(PoisonError::into_inner);
-    let directories = trash_directories()?;
-    recover_claims(&directories);
-    restore_selected(paths, records(directories, true))
-}
-
-fn restore_selected(
-    paths: Vec<String>,
-    records: Vec<Item>,
-) -> Result<Vec<TrashMutationResult>, String> {
-    let items = crate::delete_job::select_trashed_items(records, &paths, |item| {
-        item.info
-            .as_ref()
-            .map(|info| (info.original_path.clone(), info.modified))
-    })?;
-    super::restore_batch(paths, items, |id, item| restore_result(id, item.restore()))
 }
 
 #[cfg(test)]

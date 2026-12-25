@@ -45,8 +45,6 @@ mod platform;
 
 #[cfg(target_os = "linux")]
 pub(crate) use platform::delete as delete_to_trash;
-#[cfg(any(target_os = "linux", windows))]
-pub(crate) use platform::restore_paths;
 
 /// The trash entries that may belong to `paths`: id and original path. Only entries with one of
 /// the file names are read in full, so a big trash does not slow every delete.
@@ -147,22 +145,6 @@ fn check_restore_destination(path: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error),
     }
-}
-
-#[cfg(any(target_os = "linux", windows))]
-fn restore_batch<T>(
-    paths: Vec<String>,
-    items: Vec<T>,
-    mut restore: impl FnMut(String, T) -> TrashMutationResult,
-) -> Result<Vec<TrashMutationResult>, String> {
-    for path in &paths {
-        check_restore_destination(Path::new(path)).map_err(|error| format!("{path}: {error}"))?;
-    }
-    Ok(paths
-        .into_iter()
-        .zip(items)
-        .map(|(path, item)| restore(path, item))
-        .collect())
 }
 
 #[cfg(target_os = "linux")]
@@ -339,14 +321,6 @@ pub async fn list_trash() -> Result<Vec<TrashEntry>, String> {
     return run(platform::list_entries).await;
     #[cfg(not(any(target_os = "linux", windows)))]
     Err("Listing the trash is unsupported on this platform".into())
-}
-
-#[tauri::command]
-pub async fn trash_item_count() -> Result<usize, String> {
-    #[cfg(any(target_os = "linux", windows))]
-    return run(platform::count).await;
-    #[cfg(not(any(target_os = "linux", windows)))]
-    Err("Counting trash items is unsupported on this platform".into())
 }
 
 async fn mutate(

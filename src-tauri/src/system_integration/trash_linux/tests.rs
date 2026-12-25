@@ -536,16 +536,12 @@ fn skips_unreadable_trash_and_keeps_good_records() {
 }
 
 #[test]
-fn undo_preflights_all_destinations_and_reports_late_failures() {
+fn restore_reports_done_and_an_occupied_destination() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("Trash");
     make_trash(&root);
     let first = temp.path().join("first");
     let second = temp.path().join("second");
-    let paths: Vec<_> = [&first, &second]
-        .into_iter()
-        .map(|path| path.to_str().unwrap().to_owned())
-        .collect();
     for name in ["first", "second"] {
         fs::write(root.join("files").join(name), "trashed").unwrap();
         fs::write(
@@ -554,23 +550,12 @@ fn undo_preflights_all_destinations_and_reports_late_failures() {
         )
         .unwrap();
     }
-    let items = || records(vec![open_fixture_trash(&root)], true);
+    fs::write(&second, "new").unwrap();
 
-    symlink("missing-target", &second).unwrap();
-    assert!(restore_selected(paths.clone(), items()).is_err());
-    assert!(!first.exists());
-    fs::remove_file(&second).unwrap();
-
-    let mut items = items();
+    let mut items = records(vec![open_fixture_trash(&root)], true);
     items.sort_by(|a, b| a.name.cmp(&b.name));
-    let results = super::super::restore_batch(paths, items, |id, item| {
-        let result = restore_result(id, item.restore());
-        if item.name == "first" {
-            fs::write(&second, "new").unwrap();
-        }
-        result
-    })
-    .unwrap();
+    let ids = items.into_iter().map(|item| item.id).collect();
+    let results = mutate_snapshot(ids, vec![open_fixture_trash(&root)], true);
     assert!(matches!(results[0], TrashMutationResult::Done { .. }));
     assert!(matches!(results[1], TrashMutationResult::Conflict { .. }));
     assert_eq!(fs::read(&first).unwrap(), b"trashed");
