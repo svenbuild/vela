@@ -88,6 +88,7 @@ export function useFileBrowserSelection(
   grouping: () => NavigatorGrouping,
   /** The same selection with newer details; nothing was selected by it. */
   onSelectionDetails: (entries: DirEntry[]) => void,
+  shownReadCount: Readonly<Ref<number>>,
 ) {
   const { t } = useI18n();
   const route = useRoute();
@@ -560,6 +561,7 @@ export function useFileBrowserSelection(
           type: 'diff',
           targetPath,
           previousPaths,
+          readCountBefore: shownReadCount.value,
         };
       }
 
@@ -575,20 +577,28 @@ export function useFileBrowserSelection(
       ? new Set(entriesRef.value.map(entry => entry.path))
       : null;
     const directorySignalBefore = workspacesStore.lastModifiedDirectoryPaths;
-    const result = await clipboardStore.pasteItems(targetPath, performCopyMoveWithConflicts, verify);
+    // The signal of the paste starts the read that shows the finished files, maybe long before the paste ends.
+    let readCountAtSignal: number | undefined;
+    const stopSignalWatch = watch(() => workspacesStore.lastModifiedDirectoryPaths, () => {
+      readCountAtSignal = shownReadCount.value;
+    }, { flush: 'sync' });
+    const result = await clipboardStore.pasteItems(targetPath, performCopyMoveWithConflicts, verify)
+      .finally(stopSignalWatch);
 
     if (result.success && previousPaths) {
-      pendingFocusRequest.value = result.path
-        ? {
-            type: 'path',
-            targetPath,
-            path: result.path,
-          }
-        : {
-            type: 'diff',
-            targetPath,
-            previousPaths,
-          };
+      pendingFocusRequest.value = {
+        ...(result.path
+          ? {
+              type: 'path',
+              path: result.path,
+            }
+          : {
+              type: 'diff',
+              previousPaths,
+            }),
+        targetPath,
+        readCountBefore: readCountAtSignal ?? shownReadCount.value,
+      };
     }
 
     if (result.success || result.copiedCount > 0) {
@@ -639,6 +649,7 @@ export function useFileBrowserSelection(
           type: 'diff',
           targetPath,
           previousPaths,
+          readCountBefore: shownReadCount.value,
         };
       }
 
@@ -762,6 +773,7 @@ export function useFileBrowserSelection(
           type: 'diff',
           targetPath,
           previousPaths,
+          readCountBefore: shownReadCount.value,
         };
       }
 

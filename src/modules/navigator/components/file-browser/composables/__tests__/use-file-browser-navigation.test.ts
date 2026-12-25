@@ -721,6 +721,36 @@ describe('useFileBrowserNavigation changes by other programs', () => {
     }
   });
 
+  it('reads again after a hanging read although nothing else changes', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS + 1000);
+      expect(folder.reads).toHaveLength(1);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('leaves a hanging refresh of the user alone', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
+
+    try {
+      void folder.navigation.refresh();
+      await vi.advanceTimersByTimeAsync(100);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS * 2);
+      expect(folder.reads).toHaveLength(0);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
   it('shows a folder whose reads take longer than a hanging one may, while it keeps changing', async () => {
     const folder = await watchFolder(DIR_WATCHER_HUNG_READ_MS * 1.5);
     const shown = folder.navigation.dirContents.value;

@@ -17,6 +17,7 @@ import { i18n } from '@/localization';
 import { DIR_CHANGE_EVENT, DIR_WATCHER_DEBOUNCE_MS } from '@/modules/navigator/constants/dir-watcher';
 import type { FileBrowserInstance } from '@/modules/navigator/components/file-browser';
 import FileBrowserArchiveSubmenu from '@/modules/navigator/components/file-browser/file-browser-archive-submenu.vue';
+import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
@@ -314,40 +315,43 @@ class ObserverStub {
   }
 }
 
+function setUpBackend() {
+  vi.stubGlobal('ResizeObserver', ObserverStub);
+  vi.stubGlobal('IntersectionObserver', ObserverStub);
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+
+  Element.prototype.scrollIntoView = () => {};
+
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('CSS', { escape: (value: string) => value });
+  mockWindows('main');
+  mockIPC((command, args) => handleCommand(command, args as Record<string, unknown>), { shouldMockEvents: true });
+  setFolder('/one', ['sub', 'one-a.txt', 'one-b.txt']);
+  setFolder('/one/sub', ['deep.txt']);
+  setFolder('/two', ['two-a.txt', 'two-b.txt']);
+  setFolder('/three', ['three-a.txt']);
+}
+
+async function tearDownBackend() {
+  tooltipDelay = 0;
+  wrapper.unmount();
+  await flushPromises();
+  clearMocks();
+  folders.clear();
+  heldReads.clear();
+  panesByIndex.clear();
+  calls.length = 0;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+}
+
 describe('switching tabs in a pane', () => {
-  beforeEach(() => {
-    vi.stubGlobal('ResizeObserver', ObserverStub);
-    vi.stubGlobal('IntersectionObserver', ObserverStub);
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-
-    Element.prototype.scrollIntoView = () => {};
-
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('CSS', { escape: (value: string) => value });
-    mockWindows('main');
-    mockIPC((command, args) => handleCommand(command, args as Record<string, unknown>), { shouldMockEvents: true });
-    setFolder('/one', ['sub', 'one-a.txt', 'one-b.txt']);
-    setFolder('/one/sub', ['deep.txt']);
-    setFolder('/two', ['two-a.txt', 'two-b.txt']);
-    setFolder('/three', ['three-a.txt']);
-  });
-
-  afterEach(async () => {
-    tooltipDelay = 0;
-    wrapper.unmount();
-    await flushPromises();
-    clearMocks();
-    folders.clear();
-    heldReads.clear();
-    panesByIndex.clear();
-    calls.length = 0;
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
+  beforeEach(setUpBackend);
+  afterEach(tearDownBackend);
 
   it('shows only the listing of the active tab and keeps the toolbar and scroll area', async () => {
     await mountPanes(['one', 'two']);
@@ -910,5 +914,136 @@ describe('switching tabs in a pane', () => {
     await switchTo('two');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(getPaneElement().querySelector('[data-state="open"]')).toBeNull();
+  });
+});
+
+describe('changes while the user works in a folder', () => {
+  beforeEach(setUpBackend);
+  afterEach(tearDownBackend);
+
+  async function wait(milliseconds: number) {
+    await new Promise(resolve => setTimeout(resolve, milliseconds));
+    await settle();
+  }
+
+  it('keeps the rows in place during a drag and shows the change right after it', async () => {
+    await mountPanes(['one']);
+    const row = document.querySelector('.file-browser-list-view__entry[data-entry-path="/one/one-a.txt"]')!;
+    row.dispatchEvent(new MouseEvent('mousedown', {
+      bubbles: true,
+      clientX: 100,
+      clientY: 100,
+    }));
+    window.dispatchEvent(new MouseEvent('mousemove', {
+      clientX: 160,
+      clientY: 160,
+    }));
+    setFolder('/one', ['new', 'sub', 'one-a.txt', 'one-b.txt']);
+    await reportChange('/one');
+    await wait(400);
+    expect(getListed()).not.toContain('/one/new');
+
+    window.dispatchEvent(new MouseEvent('mouseup', {
+      clientX: 160,
+      clientY: 160,
+    }));
+    await wait(400);
+    expect(getListed()).toContain('/one/new');
+  });
+
+  it('selects a pasted file with its final size, not the half copied one', async () => {
+    await mountPanes(['one']);
+    const copied = createEntry('/one/movie.txt');
+    const listing = folders.get('/one')!;
+    let release!: () => Promise<void>;
+
+    useClipboardStore().pasteItems = async () => {
+      folders.set('/one', [...listing, {
+        ...copied,
+        size: 400,
+      }]);
+      await reportChange('/one');
+      await wait(400);
+      expect(getListed()).toContain('/one/movie.txt');
+      folders.set('/one', [...listing, {
+        ...copied,
+        size: 1000,
+      }]);
+      release = holdReads('/one');
+      // The real clipboard reports the folder, which shows the known list again while it is read.
+      store.handleDirectoryContentsChanged(['/one']);
+      return {
+        success: true,
+        copiedCount: 1,
+        path: '/one/movie.txt',
+      } as Awaited<ReturnType<ReturnType<typeof useClipboardStore>['pasteItems']>>;
+    };
+
+    await getPane().pasteItems();
+    await wait(200);
+    await release();
+    await settle();
+
+    expect(getSelected()).toEqual(['/one/movie.txt']);
+    expect(getPane().selectedEntries.map(entry => entry.size)).toEqual([1000]);
+  });
+
+  it('selects a pasted file when the folder was read again before the paste ended', async () => {
+    await mountPanes(['one']);
+
+    useClipboardStore().pasteItems = async () => {
+      setFolder('/one', ['sub', 'one-a.txt', 'one-b.txt', 'movie.txt']);
+      store.handleDirectoryContentsChanged(['/one']);
+      await wait(100);
+      return {
+        success: true,
+        copiedCount: 1,
+        path: '/one/movie.txt',
+      } as Awaited<ReturnType<ReturnType<typeof useClipboardStore>['pasteItems']>>;
+    };
+
+    await getPane().pasteItems();
+    await wait(100);
+
+    expect(getSelected()).toEqual(['/one/movie.txt']);
+  });
+
+  it('does not take the selection later when a paste brought no new file', async () => {
+    await mountPanes(['one']);
+    useClipboardStore().pasteItems = async () => ({
+      success: true,
+      copiedCount: 1,
+    } as Awaited<ReturnType<ReturnType<typeof useClipboardStore>['pasteItems']>>);
+    await getPane().pasteItems();
+    await wait(100);
+    await clickRow('/one/one-a.txt');
+
+    setFolder('/one', ['sub', 'one-a.txt', 'one-b.txt', 'later.txt']);
+    await reportChange('/one');
+    await wait(700);
+
+    expect(getListed()).toContain('/one/later.txt');
+    expect(getSelected()).toEqual(['/one/one-a.txt']);
+  });
+
+  it('keeps the rows in place while files of another program are dragged over the list', async () => {
+    await mountPanes(['one']);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+    await emit('tauri://drag-enter', {
+      paths: ['/other/a.txt'],
+      position: {
+        x: 0,
+        y: 0,
+      },
+    });
+    await settle();
+    setFolder('/one', ['new', 'sub', 'one-a.txt', 'one-b.txt']);
+    await reportChange('/one');
+    await wait(400);
+    expect(getListed()).not.toContain('/one/new');
+
+    await emit('tauri://drag-leave', {});
+    await wait(400);
+    expect(getListed()).toContain('/one/new');
   });
 });

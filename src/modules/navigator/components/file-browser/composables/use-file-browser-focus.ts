@@ -7,7 +7,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import type { ScrollToFileBrowserPath } from './use-file-browser-virtual-layout';
 
-export type PendingFocusRequest
+type PendingFocusTarget
   = | {
     type: 'path';
     targetPath: string;
@@ -21,9 +21,16 @@ export type PendingFocusRequest
     previousPaths: Set<string>;
   };
 
+/**
+ * `readCountBefore`: the read that shows the finished files comes after this many. An earlier list may
+ * hold half copied ones. When that read brings no match, the request is over.
+ */
+export type PendingFocusRequest = PendingFocusTarget & { readCountBefore?: number };
+
 export function useFileBrowserFocus(options: {
   entries: Ref<DirEntry[]>;
   pendingFocusRequest: Ref<PendingFocusRequest | null>;
+  shownReadCount: Ref<number>;
   currentPath: Ref<string>;
   selectEntryByPath: (path: string, additionalPaths?: string[]) => boolean;
   clearPendingFocusRequest: () => void;
@@ -56,6 +63,16 @@ export function useFileBrowserFocus(options: {
       return;
     }
 
+    if (request.readCountBefore !== undefined && options.shownReadCount.value <= request.readCountBefore) {
+      return;
+    }
+
+    function endRequestWithoutMatch() {
+      if (request?.readCountBefore !== undefined) {
+        options.clearPendingFocusRequest();
+      }
+    }
+
     if (request.type === 'path') {
       if (request.expiresAt !== undefined && Date.now() >= request.expiresAt) {
         options.clearPendingFocusRequest();
@@ -68,6 +85,7 @@ export function useFileBrowserFocus(options: {
         .filter(entry => entry !== undefined);
 
       if (!firstVisibleEntry) {
+        endRequestWithoutMatch();
         return;
       }
 
@@ -89,6 +107,7 @@ export function useFileBrowserFocus(options: {
     const newEntry = options.entries.value.find(entry => !request.previousPaths.has(entry.path));
 
     if (!newEntry) {
+      endRequestWithoutMatch();
       return;
     }
 
@@ -103,7 +122,7 @@ export function useFileBrowserFocus(options: {
     }
   }
 
-  watch([options.entries, options.pendingFocusRequest, options.currentPath], () => {
+  watch([options.entries, options.pendingFocusRequest, options.currentPath, options.shownReadCount], () => {
     void attemptFocusPending();
   });
 

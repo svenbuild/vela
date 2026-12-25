@@ -94,6 +94,7 @@ interface DataSource {
   currentPath: ComputedRef<string>;
   isDirectoryEmpty: ComputedRef<boolean>;
   dirContents: Ref<DirContents | null>;
+  shownReadCount: Ref<number>;
   isLoading: Ref<boolean>;
   isRefreshing: Ref<boolean>;
   error: Ref<string | null>;
@@ -216,6 +217,7 @@ function setupNavigationDataSource(
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => !folderSearch.isActive.value && filteredIsDirectoryEmpty.value),
     dirContents: navigation.dirContents,
+    shownReadCount: navigation.shownReadCount,
     isLoading: navigation.isLoading,
     isRefreshing: navigation.isRefreshing,
     error: navigation.error,
@@ -279,7 +281,9 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selection.clearSelection();
     selection.resetMouseState();
     boxSelection.stopBoxSelection();
-  }, entriesByPath => selection.updateSelectedEntries(entriesByPath), () => selection.renameState.value.isActive || activeDrag.value.isActive);
+  }, entriesByPath => selection.updateSelectedEntries(entriesByPath), () => selection.renameState.value.isActive
+    || activeDrag.value.isActive
+    || externalDrop.isExternalDragActive.value);
   const visualEntries = computed(() => dataSource.entries.value);
   const grouping = dataSource.grouping;
 
@@ -321,6 +325,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     dataSource.silentRefresh,
     () => grouping.value,
     selectedItems => options.onSelectedDetailsChange(selectedItems),
+    dataSource.shownReadCount,
   );
 
   // The selection keeps only what the pane lists: the folder, or the subfolder search results
@@ -405,6 +410,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   const { entriesContainerRef, setEntriesContainerRef: setFocusEntriesContainerRef } = useFileBrowserFocus({
     entries: visualEntries,
     pendingFocusRequest: selection.pendingFocusRequest,
+    shownReadCount: dataSource.shownReadCount,
     currentPath: dataSource.currentPath,
     selectEntryByPath: selection.selectEntryByPath,
     clearPendingFocusRequest: selection.clearPendingFocusRequest,

@@ -152,6 +152,8 @@ export function useFileBrowserNavigation(
   const currentPath = ref('');
   // Shallow: a listing can hold 100k entries, which must not become reactive proxies.
   const dirContents = shallowRef<DirContents | null>(null);
+  /** Counts the finished reads that were shown; a list from the cache does not count. */
+  const shownReadCount = ref(0);
   const isLoading = ref(false);
   const isRefreshing = ref(false);
   const error = ref<string | null>(null);
@@ -174,7 +176,8 @@ export function useFileBrowserNavigation(
   let watcherRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherRefreshReadyAt = 0;
   let runningRead: symbol | null = null;
-  let runningReadStartedAt = 0;
+  // Set for a read after a change on disk. A read the user asked for can only be replaced by the user.
+  let automaticReadStartedAt: number | null = null;
   let hungReadMs = DIR_WATCHER_HUNG_READ_MS;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -300,7 +303,7 @@ export function useFileBrowserNavigation(
 
     const startedAt = performance.now();
 
-    if (runningRead && startedAt - runningReadStartedAt >= hungReadMs) {
+    if (runningRead && automaticReadStartedAt !== null && startedAt - automaticReadStartedAt >= hungReadMs) {
       // Twice as long next time, so a folder that is only very slow gets shown.
       runningRead = null;
       hungReadMs *= 2;
@@ -313,7 +316,9 @@ export function useFileBrowserNavigation(
       return;
     }
 
+    const hungReadTimer = setTimeout(scheduleWatcherRefresh, hungReadMs);
     await silentRefresh(undefined, true);
+    clearTimeout(hungReadTimer);
 
     if (isDisposed || watchedPath !== path) {
       return;
@@ -324,7 +329,10 @@ export function useFileBrowserNavigation(
     watcherRefreshReadyAt = endedAt + Math.min(pause, DIR_WATCHER_MAX_PAUSE_MS);
 
     // The result was dropped, for example because of a rename somewhere else.
-    if (!isLastDirChangeShown()) {
+    if (isLastDirChangeShown()) {
+      hungReadMs = DIR_WATCHER_HUNG_READ_MS;
+    }
+    else {
       scheduleWatcherRefresh();
     }
   }
@@ -508,6 +516,7 @@ export function useFileBrowserNavigation(
 
     primeDirectoryMetadataCaches(result, readOptions);
     dirContents.value = result;
+    shownReadCount.value += 1;
     shownReadOrder = options.readOrder;
     shownReadInvalidatedMetadata = options.invalidateLinkMetadata;
     currentPath.value = result.path;
@@ -665,7 +674,7 @@ export function useFileBrowserNavigation(
     requestGeneration = ++silentRefreshGeneration;
     isRefreshing.value = !isAutomatic;
     const read = runningRead = Symbol('read');
-    runningReadStartedAt = performance.now();
+    automaticReadStartedAt = isAutomatic ? performance.now() : null;
 
     try {
       const readOptions = createReadDirOptions(refreshPath);
@@ -699,6 +708,7 @@ export function useFileBrowserNavigation(
       invalidateDirectoryItemCounts(visibleResult);
       primeDirectoryMetadataCaches(visibleResult, readOptions);
       dirContents.value = visibleResult;
+      shownReadCount.value += 1;
       shownReadOrder = readOrder;
       shownReadInvalidatedMetadata = true;
 
@@ -837,7 +847,7 @@ export function useFileBrowserNavigation(
 
     error.value = null;
     const read = runningRead = Symbol('read');
-    runningReadStartedAt = performance.now();
+    automaticReadStartedAt = null;
 
     if (!preserveSelection) {
       onSelectionClear?.(normalizedPath);
@@ -1177,6 +1187,7 @@ export function useFileBrowserNavigation(
   return {
     currentPath,
     dirContents,
+    shownReadCount,
     isLoading,
     isRefreshing,
     error,
