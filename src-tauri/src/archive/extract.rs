@@ -515,10 +515,12 @@ pub(super) mod tests {
             .filter(|entry| entry.path() != directory)
             .map(|entry| {
                 let relative_path = entry.path().strip_prefix(directory).unwrap();
-                (
-                    relative_path.to_string_lossy().replace('\\', "/"),
-                    fs::read_to_string(entry.path()).unwrap_or_else(|_| "<folder>".to_string()),
-                )
+                let content = if entry.file_type().is_dir() {
+                    "<folder>".to_string()
+                } else {
+                    fs::read_to_string(entry.path()).unwrap()
+                };
+                (relative_path.to_string_lossy().replace('\\', "/"), content)
             })
             .collect();
         files.sort();
