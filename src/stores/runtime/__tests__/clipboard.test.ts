@@ -72,6 +72,40 @@ function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
   });
 }
 
+/** Answers the two commands that turn clipboard paths into entries: every path is a file. */
+function answerEntryLookup(commandName: string, args: unknown) {
+  if (commandName === 'paths_are_directories') {
+    return [false];
+  }
+
+  if (commandName === 'get_dir_entries_with_timeout') {
+    return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
+  }
+
+  return undefined;
+}
+
+/** A system clipboard with cut files; returns a function for the paths that are still on it. */
+function mockCutClipboard(paths: string[]) {
+  let cutPaths = paths;
+  invokeMock.mockImplementation(async (command, args) => {
+    if (command === 'read_system_clipboard_files') return {
+      paths: cutPaths,
+      operation: 'move',
+      token: 'cut',
+    };
+
+    if (command === 'replace_system_clipboard_files_if') {
+      cutPaths = args.paths;
+      return cutPaths.length > 0 ? 'remaining' : 'empty';
+    }
+
+    if (command === 'stage_system_clipboard_virtual_files') return [];
+    return null;
+  });
+  return () => cutPaths;
+}
+
 async function flushPromises(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
@@ -127,15 +161,7 @@ describe('clipboard store', () => {
         };
       }
 
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entries_with_timeout') {
-        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
-      }
-
-      return undefined;
+      return answerEntryLookup(commandName, args);
     });
     const store = useClipboardStore();
 
@@ -169,15 +195,7 @@ describe('clipboard store', () => {
         };
       }
 
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entries_with_timeout') {
-        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
-      }
-
-      return undefined;
+      return answerEntryLookup(commandName, args);
     });
     const store = useClipboardStore();
 
@@ -490,22 +508,7 @@ describe('clipboard store', () => {
 
   it('consumes an external cut once and clears the matching local cut', async () => {
     const entry = createEntry();
-    let cutPaths = [entry.path];
-    invokeMock.mockImplementation(async (command, args) => {
-      if (command === 'read_system_clipboard_files') return {
-        paths: cutPaths,
-        operation: 'move',
-        token: 'cut',
-      };
-
-      if (command === 'replace_system_clipboard_files_if') {
-        cutPaths = args.paths;
-        return 'empty';
-      }
-
-      if (command === 'stage_system_clipboard_virtual_files') return [];
-      return null;
-    });
+    mockCutClipboard([entry.path]);
     transferMock.mockResolvedValue({
       success: true,
       copiedCount: 1,
@@ -533,21 +536,7 @@ describe('clipboard store', () => {
   it.each([false, true])('retains skipped or failed cut entries (job success: %s)', async (success) => {
     const moved = createEntry({ path: 'C:/Source/moved.txt' });
     const remaining = createEntry({ path: 'C:/Source/remaining.txt' });
-    let cutPaths = [moved.path, remaining.path];
-    invokeMock.mockImplementation(async (command, args) => {
-      if (command === 'read_system_clipboard_files') return {
-        paths: cutPaths,
-        operation: 'move',
-        token: 'cut',
-      };
-
-      if (command === 'replace_system_clipboard_files_if') {
-        cutPaths = args.paths;
-        return 'remaining';
-      }
-
-      return null;
-    });
+    mockCutClipboard([moved.path, remaining.path]);
     transferMock.mockResolvedValueOnce({
       success,
       copiedCount: 1,
@@ -574,21 +563,7 @@ describe('clipboard store', () => {
 
   it('consumes cut entries that were kept with a new name', async () => {
     const entry = createEntry({ path: 'C:/Source/a.zip/file.txt' });
-    let cutPaths = [entry.path];
-    invokeMock.mockImplementation(async (command, args) => {
-      if (command === 'read_system_clipboard_files') return {
-        paths: cutPaths,
-        operation: 'move',
-        token: 'cut',
-      };
-
-      if (command === 'replace_system_clipboard_files_if') {
-        cutPaths = args.paths;
-        return 'empty';
-      }
-
-      return null;
-    });
+    mockCutClipboard([entry.path]);
     transferMock.mockResolvedValue({
       success: true,
       copiedCount: 1,
@@ -615,21 +590,7 @@ describe('clipboard store', () => {
       is_dir: true,
     });
     const inside = createEntry({ path: 'C:/Source/docs/a.txt' });
-    let cutPaths = [folder.path, inside.path];
-    invokeMock.mockImplementation(async (command, args) => {
-      if (command === 'read_system_clipboard_files') return {
-        paths: cutPaths,
-        operation: 'move',
-        token: 'cut',
-      };
-
-      if (command === 'replace_system_clipboard_files_if') {
-        cutPaths = args.paths;
-        return 'empty';
-      }
-
-      return null;
-    });
+    const cutPaths = mockCutClipboard([folder.path, inside.path]);
     transferMock.mockResolvedValue({
       success: true,
       copiedCount: 1,
@@ -645,7 +606,7 @@ describe('clipboard store', () => {
 
     expect((await store.pasteItems('C:/Target', transferMock)).success).toBe(true);
     expect(store.hasItems).toBe(false);
-    expect(cutPaths).toEqual([]);
+    expect(cutPaths()).toEqual([]);
   });
 
   it('discards only the clipboard generation Vela displayed', async () => {
@@ -900,15 +861,7 @@ describe('clipboard store', () => {
         };
       }
 
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entries_with_timeout') {
-        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
-      }
-
-      return undefined;
+      return answerEntryLookup(commandName, args);
     });
     const store = useClipboardStore();
 
@@ -955,15 +908,7 @@ describe('clipboard store', () => {
         return sourceContextResponse;
       }
 
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entries_with_timeout') {
-        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
-      }
-
-      return undefined;
+      return answerEntryLookup(commandName, args);
     });
 
     const store = useClipboardStore();
@@ -1000,14 +945,6 @@ describe('clipboard store', () => {
         };
       }
 
-      if (commandName === 'paths_are_directories') {
-        return [false];
-      }
-
-      if (commandName === 'get_dir_entries_with_timeout') {
-        return (args as { paths: string[] }).paths.map(path => createEntry({ path }));
-      }
-
       if (commandName === 'get_clipboard_source_context') {
         return (args as { token: string }).token === '10'
           ? firstIcon.promise
@@ -1017,7 +954,7 @@ describe('clipboard store', () => {
             };
       }
 
-      return undefined;
+      return answerEntryLookup(commandName, args);
     });
 
     const store = useClipboardStore();
