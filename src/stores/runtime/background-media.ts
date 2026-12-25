@@ -133,7 +133,11 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
     const customBackgroundsPath = userPathsStore.customPaths.appStorageCustomBackgroundsPath;
     const trimmedUrl = url.trim();
 
-    if (!trimmedUrl || !isHttpUrl(trimmedUrl) || !customBackgroundsPath) {
+    if (!isHttpUrl(trimmedUrl)) {
+      throw new Error('URL must be http or https');
+    }
+
+    if (!customBackgroundsPath) {
       return null;
     }
 

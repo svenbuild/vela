@@ -4,7 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue';
+import {
+  markRaw, ref, watch, onMounted, onUnmounted,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { GlobeIcon, LoaderCircleIcon, PlusIcon, Trash2Icon } from '@lucide/vue';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -17,6 +19,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { toast, ToastStatic } from '@/components/ui/toaster';
 import {
   Tooltip,
   TooltipContent,
@@ -86,6 +89,24 @@ watch(
   { immediate: true },
 );
 
+async function addMedia(add: () => Promise<void>): Promise<boolean> {
+  try {
+    await add();
+    return true;
+  }
+  catch (error) {
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: t('home.backgroundManager'),
+          description: String(error),
+        },
+      },
+    });
+    return false;
+  }
+}
+
 async function handleAddUrl() {
   const url = urlInput.value.trim();
 
@@ -93,21 +114,15 @@ async function handleAddUrl() {
     return;
   }
 
-  await addMediaUrl(url);
-  urlInput.value = '';
+  if (await addMedia(() => addMediaUrl(url))) {
+    urlInput.value = '';
+  }
 }
 
 async function handleDropZoneClick() {
-  try {
-    isAddingFiles.value = true;
-    await openFilePicker();
-  }
-  catch (error) {
-    console.error('Failed to add media:', error);
-  }
-  finally {
-    isAddingFiles.value = false;
-  }
+  isAddingFiles.value = true;
+  await addMedia(openFilePicker);
+  isAddingFiles.value = false;
 }
 
 function getItemType(item: MediaItem): 'image' | 'video' {
@@ -158,10 +173,10 @@ onMounted(() => {
         }
 
         if (getVirtualFileCount() > 0) {
-          await claimVirtualFileDrop(paths, () => addFilesFromPaths(filtered));
+          await addMedia(() => claimVirtualFileDrop(paths, () => addFilesFromPaths(filtered)));
         }
         else {
-          await addFilesFromPaths(filtered);
+          await addMedia(() => addFilesFromPaths(filtered));
         }
       }
     })
