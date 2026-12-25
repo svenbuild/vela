@@ -30,8 +30,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       --accent: #f2f2f2;
       --accent-hover: #ffffff;
       --radius: 8px;
-      --radius-sm: 6px;
-      --card: #0e0e0e;
       --muted: #1a1a1a;
     }
 
@@ -259,14 +257,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
       border-radius: 100px;
       font-size: 0.75rem;
       color: var(--text-muted);
-    }
-
-    .upload-section {
-      margin-bottom: 0;
-    }
-
-    .directory-section {
-      margin-top: 0;
     }
 
     .breadcrumb {
@@ -654,14 +644,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
         if (!data.canUpload && tabButtonUpload.getAttribute("aria-selected") === "true") {
           setActiveTab("shared");
         }
-        renderBreadcrumb(data.currentPath, data.canGoUp);
+        renderBreadcrumb(data.currentPath);
         renderEntries(allEntries);
       } catch (error) {
         contentEl.innerHTML = '<div class="empty-state">Failed to load directory listing</div>';
       }
     }
 
-    function renderBreadcrumb (pathStr, canGoUp) {
+    function renderBreadcrumb (pathStr) {
       breadcrumbEl.innerHTML = "";
       const rootBtn = document.createElement("button");
       rootBtn.className = "breadcrumb-segment" + (!pathStr ? " breadcrumb-current" : "");

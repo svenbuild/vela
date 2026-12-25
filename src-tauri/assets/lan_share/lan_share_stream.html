@@ -468,7 +468,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
     async function fetchListing (path) {
       currentPath = path || "";
-      currentMediaIndex = -1;
       closeViewer();
       const queryPath = path ? "?path=" + encodeURIComponent(path) : "";
       try {
@@ -485,14 +484,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
             const filePath = buildEntryRelativePath(entry);
             return { path: filePath, name: entry.name, type: getMediaType(entry.name) };
           });
-        renderBreadcrumb(data.currentPath, data.canGoUp);
+        renderBreadcrumb(data.currentPath);
         renderGrid(allEntries);
       } catch (error) {
         contentEl.innerHTML = '<div class="empty-state">Failed to load directory listing</div>';
       }
     }
 
-    function renderBreadcrumb (pathStr, canGoUp) {
+    function renderBreadcrumb (pathStr) {
       breadcrumbEl.innerHTML = "";
       const rootBtn = document.createElement("button");
       rootBtn.className = "breadcrumb-segment" + (!pathStr ? " breadcrumb-current" : "");
