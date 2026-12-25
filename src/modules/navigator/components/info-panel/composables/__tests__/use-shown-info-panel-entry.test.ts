@@ -54,10 +54,20 @@ describe('useShownInfoPanelEntry', () => {
     expect(shown.value).toBeNull();
   });
 
-  it('looks up a selected link while the panel is closed', async () => {
+  it('gives the panel the refreshed entry of the same item after it closed', () => {
+    const { entry, isPanelShown, shown } = mountEntry('/a', true);
+    expect(shown.value).toBe(entry.value);
+    isPanelShown.value = false;
+    entry.value = createEntry('/a');
+    expect(shown.value).toBe(entry.value);
+  });
+
+  it.each([['/link', true], ['/a.lnk', false], ['/a.desktop', false]])('looks up the selected link %s once while the panel is closed', async (path, isSymlink) => {
     const { entry, request } = mountEntry('/a', false);
-    entry.value = createEntry('/link', true);
+    entry.value = createEntry(path, isSymlink);
     await nextTick();
-    expect(request).toHaveBeenCalledExactlyOnceWith(['/link'], expect.anything());
+    entry.value = createEntry(path, isSymlink);
+    await nextTick();
+    expect(request).toHaveBeenCalledExactlyOnceWith([path], expect.anything());
   });
 });

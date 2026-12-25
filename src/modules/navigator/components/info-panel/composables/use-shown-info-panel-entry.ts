@@ -5,7 +5,7 @@ import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import type { DirEntry } from '@/types/dir-entry';
 
 function isLink(entry: DirEntry): boolean {
-  return entry.is_symlink || entry.path.toLowerCase().endsWith('.lnk');
+  return entry.is_symlink || /\.(?:lnk|desktop)$/i.test(entry.path);
 }
 
 /**
@@ -19,13 +19,13 @@ export function useShownInfoPanelEntry(entry: Readonly<Ref<DirEntry | null>>, is
   });
 
   // The file list marks a broken link once it is selected; the open panel asks for it itself.
-  watch(() => (shownEntry.value ? null : entry.value), (hiddenEntry) => {
-    if (!hiddenEntry || !isLink(hiddenEntry)) {
+  watch(() => (!shownEntry.value && entry.value && isLink(entry.value) ? entry.value.path : null), (path) => {
+    if (!path) {
       return;
     }
 
     linkMetadataStore
-      .requestMetadataBatch([hiddenEntry.path], {
+      .requestMetadataBatch([path], {
         includeShortcutTargets: true,
         includeHardLinkCounts: true,
       })
