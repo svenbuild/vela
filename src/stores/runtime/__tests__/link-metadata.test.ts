@@ -33,6 +33,23 @@ describe('link metadata store', () => {
     vi.useRealTimers();
   });
 
+  it('asks the rows to update for the result, not when loading starts', async () => {
+    const response = createDeferred<unknown[]>();
+    invokeMock.mockReturnValueOnce(response.promise);
+    const store = useLinkMetadataStore();
+    const revision = store.displayRevision;
+
+    const request = store.requestMetadataBatch(['/item'], {
+      includeShortcutTargets: true,
+      includeHardLinkCounts: true,
+    });
+    expect(store.displayRevision).toBe(revision);
+
+    response.resolve([]);
+    await request;
+    expect(store.displayRevision).toBe(revision + 1);
+  });
+
   it('loads link metadata once and merges it into entries', async () => {
     invokeMock.mockResolvedValueOnce([
       {

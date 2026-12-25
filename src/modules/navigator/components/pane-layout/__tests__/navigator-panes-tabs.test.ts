@@ -18,6 +18,7 @@ import { DIR_CHANGE_EVENT, DIR_WATCHER_DEBOUNCE_MS } from '@/modules/navigator/c
 import type { FileBrowserInstance } from '@/modules/navigator/components/file-browser';
 import FileBrowserArchiveSubmenu from '@/modules/navigator/components/file-browser/file-browser-archive-submenu.vue';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
+import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
@@ -925,6 +926,36 @@ describe('changes while the user works in a folder', () => {
     await new Promise(resolve => setTimeout(resolve, milliseconds));
     await settle();
   }
+
+  it('moves the selection without building the visible rows again', async () => {
+    // No subfolder and no clock: a folder size that arrives and a clock tick build the rows, too.
+    await mountPanes(['two']);
+    settings.userSettings.dateTime.showRelativeDates = false;
+    await settle();
+    const buildRow = vi.spyOn(useLinkMetadataStore(), 'mergeEntry');
+
+    await clickRow('/two/two-a.txt');
+    expect(getSelected()).toEqual(['/two/two-a.txt']);
+    getPane().navigateDown();
+    await settle();
+    expect(getSelected()).toEqual(['/two/two-b.txt']);
+    expect(buildRow).not.toHaveBeenCalled();
+  });
+
+  it('does not measure the list again when a context menu opens and closes', async () => {
+    await mountPanes(['one']);
+    const viewport = getViewport();
+    const measured: Element[] = [];
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      measured.push(this);
+      return new DOMRect();
+    });
+
+    await openArchiveMenu();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(measured).not.toContain(viewport);
+  });
 
   it('keeps the rows in place during a drag and shows the change right after it', async () => {
     await mountPanes(['one']);

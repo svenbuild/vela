@@ -75,7 +75,6 @@ interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   entry: DirEntry;
   entryDescription: string | undefined;
   entryStyle: Record<string, string>;
-  isSelected: boolean;
   isInClipboard: boolean;
   clipboardType: string | undefined;
   itemsDisplay: string;
@@ -241,7 +240,20 @@ function getLinkStatusDisplay(entry: DirEntry): string {
   return statusKey ? t(statusKey) : '—';
 }
 
+// Kept until the clock ticks or the format changes: a change of one row builds all visible rows again.
+const dateFormatKey = computed(() => JSON.stringify([locale.value, userSettingsStore.userSettings.dateTime]));
+const dateDisplays = computed(() => {
+  void [listModifiedClock.value, dateFormatKey.value];
+  return new Map<number, FileBrowserListDateDisplay>();
+});
+
 function getDateDisplay(timestamp: number): FileBrowserListDateDisplay {
+  const known = dateDisplays.value.get(timestamp);
+
+  if (known) {
+    return known;
+  }
+
   const absolute = formatAbsoluteDateDisplay(
     timestamp,
     userSettingsStore.userSettings.dateTime,
@@ -254,12 +266,14 @@ function getDateDisplay(timestamp: number): FileBrowserListDateDisplay {
     appLocale: locale.value,
     translate: t,
   });
-
-  return {
+  const display = {
     primary,
     absolute,
     showHoverSwap: timestamp > 0 && primary !== absolute,
   };
+
+  dateDisplays.value.set(timestamp, display);
+  return display;
 }
 
 function getEntryTagSummary(tags: ItemTag[], selectedTagIds: string[]): string {
@@ -324,7 +338,6 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const selectedTags = visible.tags ? getEntryTags(entry) : [];
   const entryDescription = ctx.entryDescription?.(entry);
   const clipboardPathType = (markedPaths.value.has(entry.path) && clipboardType.value) || undefined;
-  const isSelected = ctx.isEntrySelected(entry);
   const kindLabel = visible.kind ? getDirEntryKindLabel(entry, t) : '';
   const linkTargetKindLabel = visible.linkTarget && entry.link_type ? t(getDirEntryKindKey(entry)) : '';
   const isMetadataColumnVisible = visible.links || visible.linkStatus;
@@ -348,7 +361,6 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     linkTargetKindLabel,
     entry.link_status ?? '',
     entryDescription ?? '',
-    isSelected ? 'selected' : '',
     clipboardPathType ?? '',
     itemsDisplay,
     sizeDisplay.display ?? '',
@@ -374,7 +386,6 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     entry,
     entryDescription,
     entryStyle: getEntryStyle(row),
-    isSelected,
     isInClipboard: clipboardPathType !== undefined,
     clipboardType: clipboardPathType,
     itemsDisplay,
@@ -396,6 +407,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   };
 }
 
+// Without the selection: a click or an arrow key would build every visible row again for the two that change.
 const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   const rows: FileBrowserListVisibleRow[] = [];
 
@@ -455,7 +467,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
         <div
           v-for="row in visibleRows"
           :key="row.key"
-          v-memo="row.kind === 'section' ? [row.key, row.label, row.count] : [row.memoKey]"
+          v-memo="row.kind === 'section' ? [row.key, row.label, row.count] : [row.memoKey, ctx.isEntrySelected(row.entry)]"
           class="file-browser-list-view__virtual-row"
         >
           <div
@@ -480,7 +492,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             }"
             :style="row.entryStyle"
             :data-entry-path="row.entry.path"
-            :data-selected="row.isSelected || undefined"
+            :data-selected="ctx.isEntrySelected(row.entry) || undefined"
             :data-in-clipboard="row.isInClipboard || undefined"
             :data-clipboard-type="row.clipboardType"
             :data-link-status="row.entry.link_status || undefined"

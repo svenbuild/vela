@@ -418,6 +418,11 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   function setEntriesContainerRef(element: Element | ComponentPublicInstance | null) {
+    // Vue calls this on every redraw, for example when a context menu opens; measuring forces a layout.
+    if (entriesContainerRef.value === element) {
+      return;
+    }
+
     setFocusEntriesContainerRef(element);
     virtualLayout.scheduleViewportSizeUpdate();
   }

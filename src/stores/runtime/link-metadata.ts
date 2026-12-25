@@ -265,8 +265,9 @@ export const useLinkMetadataStore = defineStore('link-metadata', () => {
     }
 
     trimCache();
+    // Loading keeps the shown values, so the rows are built again only for the result.
     bumpRevision({
-      display: updateDisplayRevision,
+      display: false,
       sort: updateSortRevision,
     });
 
