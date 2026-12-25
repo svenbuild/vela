@@ -9,9 +9,11 @@ use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::time::Instant;
 
+#[cfg(target_os = "linux")]
+use crate::file_operations::close_written;
 use crate::file_operations::{
-    copy_stamp, ensure_replace_keeps_source, get_path_resolution, path_resolution_key,
-    rename_exclusive, unique_sibling_path, ConflictResolution,
+    copy_stamp, ensure_replace_keeps_source, get_path_resolution, keeps_file_numbers,
+    path_resolution_key, rename_exclusive, unique_sibling_path, ConflictResolution, CopyStamp,
 };
 use crate::smb_share::{self, HashedWriter, Original, Replacement};
 use crate::utils::{open_regular_file, remove_dir_or_file, unique_path_with_index};
@@ -437,6 +439,8 @@ pub struct ExtractionRollback<'a> {
     /// The items the user wants to replace as they were when the extraction started, by the key of
     /// their full path.
     originals: HashMap<String, Original>,
+    /// The same for files outside of shares.
+    local_originals: HashMap<String, CopyStamp>,
     /// Files that are replaced when their new content has arrived.
     to_replace: HashMap<PathBuf, Replaces>,
     /// Originals that were moved aside. Noted before anything is moved.
@@ -472,6 +476,7 @@ impl<'a> ExtractionRollback<'a> {
                 placed: HashMap::new(),
                 made_names: HashSet::new(),
                 originals: HashMap::new(),
+                local_originals: HashMap::new(),
                 to_replace: HashMap::new(),
                 replaced: Vec::new(),
                 created_destination,
@@ -535,19 +540,32 @@ impl<'a> ExtractionRollback<'a> {
         self.created_files.push((relative_path.to_path_buf(), id));
     }
 
-    /// Notes the items at `paths` that are going to be replaced on a share. Another PC can change
-    /// them before their turn comes.
+    /// Notes the items that are going to be replaced. Another program or PC can change them
+    /// before their turn comes.
     fn note_originals(&mut self, resolutions: &ConflictResolutions) {
-        if self.share.is_none() {
-            return;
-        }
         for (path, resolution) in resolutions {
-            if *resolution == ConflictResolution::Replace {
-                if let Ok(original) = Original::version(Path::new(path)) {
-                    self.originals.insert(path.clone(), original);
+            if *resolution != ConflictResolution::Replace {
+                continue;
+            }
+            if self.share.is_none() {
+                if let Ok(original) = copy_stamp(Path::new(path)) {
+                    self.local_originals.insert(path.clone(), original);
                 }
+            } else if let Ok(original) = Original::version(Path::new(path)) {
+                self.originals.insert(path.clone(), original);
             }
         }
+    }
+
+    /// Whether the file at `path` is the one the user agreed to replace, or one of this job: two
+    /// names that differ only in case can be one file.
+    fn may_replace(&self, path: &Path, full_path: &Path) -> bool {
+        let agreed = self.local_originals.get(&path_resolution_key(full_path));
+        if copy_stamp(path).is_ok_and(|now| agreed == Some(&now)) {
+            return true;
+        }
+        let id = identity_at(path).ok();
+        self.created_files.iter().any(|(_, made)| Some(*made) == id)
     }
 
     /// The item at `relative_path` as it was when the extraction started. Fails when there was none.
@@ -685,6 +703,11 @@ impl<'a> ExtractionRollback<'a> {
             let replacement = Replacement::new(&target, original, None);
             self.replaced.push(replacement);
             return self.replaced[self.replaced.len() - 1].move_aside();
+        }
+        let reached = self.reach(relative_path)?;
+        let full_path = self.root.path.join(relative_path);
+        if entry_is_file(&reached.path) && !self.may_replace(&reached.path, &full_path) {
+            return Err(changed_meanwhile(relative_path));
         }
         let mut backup_name = relative_path.file_name().unwrap_or_default().to_os_string();
         backup_name.push(".vela-replaced");
@@ -826,6 +849,10 @@ fn changed_meanwhile(relative_path: &Path) -> String {
         "{} was changed while the archive was being extracted",
         relative_path.display()
     )
+}
+
+fn entry_is_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| !metadata.is_dir())
 }
 
 fn in_lower_case(path: &Path) -> PathBuf {
@@ -1241,12 +1268,21 @@ impl<'a> EntryWriter<'a> {
         archive_index: usize,
         outpath: PathBuf,
         id: FileId,
+        bytes: Option<u64>,
     ) -> Result<(), String> {
         if let Some(sink) = self.sink {
             sink.file_written(|| {
                 let reached = self.output.reach(&outpath)?;
-                let stamp = copy_stamp(&reached.path)
-                    .map_err(|error| format!("{}: {}", outpath.display(), error))?;
+                let failed = |error: io::Error| format!("{}: {}", outpath.display(), error);
+                let stamp = copy_stamp(&reached.path).map_err(failed)?;
+                // Some network folders cut a file without an error.
+                let is_whole = bytes.is_none_or(|bytes| bytes == stamp.size);
+                let is_ours = self.output.share.is_some()
+                    || !keeps_file_numbers(&reached.path)
+                    || identity_at(&reached.path).map_err(failed)? == id;
+                if !is_whole || !is_ours {
+                    return Err(changed_meanwhile(&outpath));
+                }
                 Ok((self.output.root.path.join(&outpath), stamp))
             })?;
         }
@@ -1328,6 +1364,10 @@ impl<'a> EntryWriter<'a> {
         if let Some(modified) = self.entries[self.positions[&archive_index]].modified {
             let _ = outfile.set_modified(modified);
         }
+        #[cfg(target_os = "linux")]
+        close_written(outfile)
+            .map_err(|error| format!("Failed to write {}: {}", outpath.display(), error))?;
+        #[cfg(not(target_os = "linux"))]
         drop(outfile);
         if let Some(share) = share {
             let reached = self.output.reach(&written_to)?;
@@ -1343,7 +1383,7 @@ impl<'a> EntryWriter<'a> {
             self.output.place(&share, written_to, &outpath, version)?;
         }
 
-        self.finish_file(archive_index, outpath, id)
+        self.finish_file(archive_index, outpath, id, Some(copied))
     }
 
     /// Writes a hard link to the file written for `target_index`. Copies it where the file
@@ -1394,7 +1434,7 @@ impl<'a> EntryWriter<'a> {
             }
             // The link shares the mode of its target.
             self.output.track_file(&outpath, target_id);
-            return self.finish_file(archive_index, outpath, target_id);
+            return self.finish_file(archive_index, outpath, target_id, None);
         }
         let mut source = open_regular_file(&target_path.path, false)
             .map_err(|error| format!("Failed to read tar link target: {}", error))?;
@@ -1469,7 +1509,7 @@ impl<'a> EntryWriter<'a> {
             }
         })?;
         self.output.track_file(&outpath, id);
-        self.finish_file(archive_index, outpath, id)
+        self.finish_file(archive_index, outpath, id, Some(metadata.len()))
     }
 
     /// Keeps the written files, unless the job was cancelled meanwhile.
@@ -1569,6 +1609,76 @@ mod tests {
             assert!(open(&root, Path::new("link/inner")).is_err());
             assert!(open(&root, Path::new("../real")).is_err());
         }
+    }
+
+    /// Content that lets another program act while it is written.
+    struct Meanwhile<F: FnMut()>(&'static [u8], F);
+
+    impl<F: FnMut()> Read for Meanwhile<F> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            (self.1)();
+            self.0.read(buffer)
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_file_that_took_the_place_of_an_unpacked_one_is_not_taken_for_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let (archive, dest) = (temp.path().join("a.zip"), temp.path().join("dest"));
+        let (sink, _) = ProgressSink::for_test();
+        sink.note_written_files();
+        let entries = vec![planned(0, "a.txt", false)];
+        let mut writer = EntryWriter::start(&archive, &dest, entries, None, Some(&sink)).unwrap();
+        let place = dest.join("a.txt");
+        let mut contents = Meanwhile(b"ours", || {
+            fs::remove_file(&place).unwrap();
+            fs::write(&place, b"else").unwrap();
+        });
+        assert!(writer.write(0, &mut contents, None, false).is_err());
+        assert!(sink.take_written_files().is_empty());
+        drop(writer);
+        assert_eq!(fs::read(&place).unwrap(), b"else");
+    }
+
+    /// Some network folders cut a file without an error.
+    #[test]
+    fn an_unpacked_file_that_was_cut_is_not_taken_as_whole() {
+        let temp = tempfile::tempdir().unwrap();
+        let (archive, dest) = (temp.path().join("a.zip"), temp.path().join("dest"));
+        let (sink, _) = ProgressSink::for_test();
+        sink.note_written_files();
+        let entries = vec![planned(0, "a.txt", false)];
+        let mut writer = EntryWriter::start(&archive, &dest, entries, None, Some(&sink)).unwrap();
+        writer.write(0, &mut &b"ours"[..], None, false).unwrap();
+        assert_eq!(sink.take_written_files().len(), 1);
+
+        sink.note_written_files();
+        fs::write(dest.join("a.txt"), "o").unwrap();
+        let (path, id) = writer.outputs[&0].clone();
+        assert!(writer.finish_file(0, path, id, Some(4)).is_err());
+        assert!(sink.take_written_files().is_empty());
+    }
+
+    #[test]
+    fn a_local_file_that_changed_before_its_turn_is_not_replaced() {
+        let temp = tempfile::tempdir().unwrap();
+        let (archive, dest) = (temp.path().join("a.zip"), temp.path().join("dest"));
+        fs::create_dir(&dest).unwrap();
+        for name in ["a.txt", "b.txt"] {
+            fs::write(dest.join(name), "old").unwrap();
+        }
+        let resolutions = replace_all(&dest, &["a.txt", "b.txt"]);
+        let entries = vec![planned(0, "a.txt", false), planned(1, "b.txt", false)];
+        let mut writer =
+            EntryWriter::start(&archive, &dest, entries, Some(&resolutions), None).unwrap();
+        writer.write(0, &mut &b"new"[..], None, false).unwrap();
+        fs::write(dest.join("b.txt"), "edited").unwrap();
+        let error = writer.write(1, &mut &b"new"[..], None, false).unwrap_err();
+        assert!(error.contains("was changed while"), "{error}");
+        drop(writer);
+        assert_eq!(fs::read(dest.join("a.txt")).unwrap(), b"old");
+        assert_eq!(fs::read(dest.join("b.txt")).unwrap(), b"edited");
     }
 
     #[test]

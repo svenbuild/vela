@@ -13,7 +13,7 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::delete_job::throttle_progress;
 use crate::file_operations::{
-    path_resolution_from_entries, ConflictItem, CopyStamp, PathResolution,
+    path_resolution_from_entries, CancelScope, ConflictItem, CopyStamp, PathResolution,
 };
 use crate::utils::normalize_path;
 
@@ -185,6 +185,11 @@ impl ProgressSink {
             notices: Mutex::new(Vec::new()),
             written: Mutex::new(None),
         }
+    }
+
+    /// Lets the cancel of this job also end a wait for a drive.
+    pub fn cancel_scope(&self) -> CancelScope {
+        CancelScope::enter(Some(&self.cancel))
     }
 
     pub fn note_written_files(&self) {

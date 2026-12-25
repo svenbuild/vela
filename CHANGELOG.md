@@ -13,20 +13,18 @@ the heading format `## [version] - date`.
   right-click.
 - The Frequent list of the dashboard takes new files and folders again once it
   holds 100. The one not opened for the longest time makes room.
-- Moving to another drive is safer when somebody else works in the same folders:
-  a move that fails or is cancelled removes only what it copied itself, and a
-  file is deleted at its old place only when its copy is still the one that was
-  made. Before, files that somebody added or edited meanwhile could be lost.
 - Moving to another drive is safer. The files get their names there once they are
   complete, and the originals go only when the drive has written the copies and
   the copies are still as they were made. A move that fails or is cancelled
   removes only what it copied itself. Before, files that somebody added or edited
   meanwhile could be lost, and so could all files when a USB stick was pulled out
   right after the move. A large move now ends when the drive is really done.
-- Replacing a file: if the old file is edited while the new one is copied, it is
-  kept.
+- Replacing a file: if the old file is edited while the new one is copied or
+  unpacked, it is kept.
 - Moving files out of an archive: the archive is only changed when the unpacked
-  files are on the drive and nobody changed or removed them meanwhile.
+  files are complete, on the drive, and nobody changed or removed them
+  meanwhile. Before, a full network folder could cut a file while the archive
+  lost it. A cancel now also works while the drive is still writing.
 - SMB shares of the Linux desktop: when saving a new text file fails, a file that
   somebody else made with this name meanwhile is kept.
 

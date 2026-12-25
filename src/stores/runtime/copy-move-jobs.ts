@@ -268,6 +268,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             showOperationToast({
               title: i18n.global.t('statusCenter.operationStatusShort.cancelled'),
               description: describeFileOperationError(payload.error),
+              duration: 8000,
             });
           }
 

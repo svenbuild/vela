@@ -121,10 +121,10 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-struct CancelScope;
+pub(crate) struct CancelScope;
 
 impl CancelScope {
-    fn enter(cancel: Option<&Arc<AtomicBool>>) -> Self {
+    pub(crate) fn enter(cancel: Option<&Arc<AtomicBool>>) -> Self {
         ACTIVE_CANCEL_FLAG.with(|flag| *flag.borrow_mut() = cancel.cloned());
         CancelScope
     }
@@ -297,12 +297,20 @@ fn copy_error_message(dest: &Path, error: &std::io::Error) -> String {
     }
 }
 
+/// A file that was copied.
+#[derive(Debug, Clone, Copy)]
+struct Written {
+    bytes: u64,
+    /// Device and number as the system gave them to the open file; None on Windows.
+    number: Option<(u64, u64)>,
+}
+
 #[cfg(windows)]
 fn copy_file_cancellable(
     source: &Path,
     dest: &Path,
     cancel: &Arc<AtomicBool>,
-) -> std::io::Result<u64> {
+) -> std::io::Result<Written> {
     struct CopyCallbackState {
         cancel: Arc<AtomicBool>,
         reported_bytes: u64,
@@ -350,7 +358,10 @@ fn copy_file_cancellable(
     };
 
     if copied != 0 {
-        return fs::metadata(dest).map(|metadata| metadata.len());
+        return fs::metadata(dest).map(|metadata| Written {
+            bytes: metadata.len(),
+            number: None,
+        });
     }
 
     let error = std::io::Error::last_os_error();
@@ -405,7 +416,7 @@ fn copy_block(
 
 /// Device and number of an open file, without asking a server.
 #[cfg(target_os = "linux")]
-fn file_identity(file: &fs::File) -> Option<(u32, u32, u64)> {
+fn file_identity(file: &fs::File) -> Option<(u64, u64)> {
     use std::os::fd::AsRawFd;
 
     // SAFETY: zeros are valid for this struct of numbers, and the file is open.
@@ -420,15 +431,14 @@ fn file_identity(file: &fs::File) -> Option<(u32, u32, u64)> {
         )
     };
     (asked == 0).then_some((
-        details.stx_dev_major,
-        details.stx_dev_minor,
+        libc::makedev(details.stx_dev_major, details.stx_dev_minor),
         details.stx_ino,
     ))
 }
 
 /// Removes an unfinished copy, unless another file has taken its name since.
 #[cfg(target_os = "linux")]
-fn remove_partial_copy(copy: Option<(u32, u32, u64)>, path: &Path) {
+fn remove_partial_copy(copy: Option<(u64, u64)>, path: &Path) {
     use std::os::unix::fs::OpenOptionsExt;
 
     let found = fs::OpenOptions::new()
@@ -444,7 +454,7 @@ fn remove_partial_copy(copy: Option<(u32, u32, u64)>, path: &Path) {
 
 /// Closes a written file and tells what `drop` hides: a network folder can refuse the content only now.
 #[cfg(target_os = "linux")]
-fn close_written(file: fs::File) -> std::io::Result<()> {
+pub(crate) fn close_written(file: fs::File) -> std::io::Result<()> {
     use std::os::fd::IntoRawFd;
 
     #[cfg(test)]
@@ -463,7 +473,7 @@ fn copy_file_cancellable(
     source: &Path,
     dest: &Path,
     cancel: &Arc<AtomicBool>,
-) -> std::io::Result<u64> {
+) -> std::io::Result<Written> {
     use std::io::Read;
 
     // Small enough that pause, cancel and the byte counter react within a moment on slow disks.
@@ -519,17 +529,19 @@ fn copy_file_cancellable(
     if let Ok(modified) = metadata.modified() {
         let _ = dest_file.set_modified(modified);
     }
-    let identity = file_identity(&dest_file);
+    let number = file_identity(&dest_file);
     if let Err(error) = close_written(dest_file) {
         remove_progress_bytes(copied_bytes);
-        remove_partial_copy(identity, dest);
+        remove_partial_copy(number, dest);
         return Err(error);
     }
-    Ok(copied_bytes)
+    Ok(Written {
+        bytes: copied_bytes,
+        number,
+    })
 }
 
-/// Returns the number of copied bytes.
-fn copy_file_resilient(source: &Path, dest: &Path) -> Result<u64, String> {
+fn copy_file_resilient(source: &Path, dest: &Path) -> Result<Written, String> {
     let cancel = active_cancel_flag().unwrap_or_default();
     if verified_entries().is_some() && !fs::metadata(source).is_ok_and(|meta| meta.is_file()) {
         return Err(format!(
@@ -538,15 +550,15 @@ fn copy_file_resilient(source: &Path, dest: &Path) -> Result<u64, String> {
             dest.display()
         ));
     }
-    let bytes = retry_transient(|| {
+    let written = retry_transient(|| {
         start_progress_item(source);
         copy_file_cancellable(source, dest, &cancel)
     })
     .map_err(|error| copy_error_message(dest, &error))?;
     verify_entry(source, dest, CopiedKind::File)?;
     finish_progress_item();
-    record_copied_file(source, bytes);
-    Ok(bytes)
+    record_copied_file(source, written.bytes);
+    Ok(written)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -568,8 +580,8 @@ fn copy_leaf(source: &Path, dest: &Path) -> Result<(), String> {
     copy_leaf_counted(source, dest).map(|_| ())
 }
 
-/// Returns the number of copied bytes of a regular file, `None` for anything else.
-fn copy_leaf_counted(source: &Path, dest: &Path) -> Result<Option<u64>, String> {
+/// Returns what was written for a regular file, `None` for anything else.
+fn copy_leaf_counted(source: &Path, dest: &Path) -> Result<Option<Written>, String> {
     let metadata =
         fs::symlink_metadata(source).map_err(|error| format!("{}: {}", source.display(), error))?;
 
@@ -1298,7 +1310,7 @@ fn source_stamp(path: &Path) -> std::io::Result<SourceStamp> {
 /// on FAT and on network drives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CopyStamp {
-    size: u64,
+    pub(crate) size: u64,
     modified: SystemTime,
 }
 
@@ -1377,7 +1389,7 @@ struct CopiedFile {
 
 /// Whether a file keeps its number here as long as it exists. FAT and network drives make them up.
 #[cfg(target_os = "linux")]
-fn keeps_file_numbers(path: &Path) -> bool {
+pub(crate) fn keeps_file_numbers(path: &Path) -> bool {
     // ext, Btrfs, XFS, tmpfs, F2FS, ZFS and the NTFS driver of the kernel.
     const KEEPING: [i64; 7] = [
         0xEF53,
@@ -1398,7 +1410,7 @@ fn keeps_file_numbers(path: &Path) -> bool {
 }
 
 #[cfg(windows)]
-fn keeps_file_numbers(_path: &Path) -> bool {
+pub(crate) fn keeps_file_numbers(_path: &Path) -> bool {
     false
 }
 
@@ -1610,6 +1622,8 @@ pub(crate) struct WrittenDrives {
     /// Device number, and a folder on it that was opened before the first copy: the system then
     /// also tells about write errors from before the wait. None when the folder cannot be opened.
     drives: Vec<(u64, Option<fs::File>)>,
+    /// How long to wait for a drive. Without it a wait ends only with a cancel.
+    patience: Option<Duration>,
 }
 
 #[cfg(target_os = "linux")]
@@ -1620,16 +1634,20 @@ impl WrittenDrives {
 
         let device = fs::metadata(folder)?.dev();
         if !self.drives.iter().any(|(known, _)| *known == device) {
-            self.drives.push((device, fs::File::open(folder).ok()));
+            let folder = open_on_device(folder, device, libc::O_DIRECTORY);
+            self.drives.push((device, folder));
         }
         Ok(())
+    }
+
+    fn give_up_after(&mut self, patience: Duration) {
+        self.patience = Some(patience);
     }
 
     /// Waits until everything written so far is on the drives. Network folders of the desktop and
     /// SSHFS have nothing to wait for: they send the content before a file is closed.
     pub(crate) fn sync(&self, written: &[PathBuf]) -> std::io::Result<Unconfirmed> {
         use std::os::fd::AsRawFd;
-        use std::os::unix::fs::OpenOptionsExt;
 
         #[cfg(test)]
         if let Some(error) = SYNC_ERROR.take() {
@@ -1639,6 +1657,7 @@ impl WrittenDrives {
         // and a cancel leaves it behind.
         let sync = |file: &fs::File| {
             let file = file.try_clone()?;
+            let started = std::time::Instant::now();
             let (done, result) = std::sync::mpsc::channel();
             std::thread::Builder::new().spawn(move || {
                 // SAFETY: the file is open.
@@ -1655,26 +1674,24 @@ impl WrittenDrives {
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) if is_cancel_requested() => {
                         return Err(cancelled_io_error());
                     }
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                        if self.patience.is_some_and(|it| started.elapsed() > it) {
+                            return Err(std::io::Error::other("it still writes"));
+                        }
+                    }
                     Err(error) => return Err(std::io::Error::other(error)),
                 }
             }
         };
-        for (_, folder) in &self.drives {
+        for (device, folder) in &self.drives {
             match folder {
                 Some(folder) => sync(folder)?,
                 None => {
                     // Any file on the drive will do. Never through a link or into a pipe.
-                    let file = written.iter().find_map(|path| {
-                        let mut options = fs::OpenOptions::new();
-                        options
-                            .read(true)
-                            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-                        options
-                            .open(path)
-                            .ok()
-                            .filter(|file| file.metadata().is_ok_and(|metadata| metadata.is_file()))
-                    });
+                    let flags = libc::O_NOFOLLOW | libc::O_NONBLOCK;
+                    let file = written
+                        .iter()
+                        .find_map(|path| open_on_device(path, *device, flags));
                     let error = "its folder cannot be opened";
                     sync(&file.ok_or_else(|| std::io::Error::other(error))?)?;
                 }
@@ -1682,6 +1699,18 @@ impl WrittenDrives {
         }
         Ok(Unconfirmed::new())
     }
+}
+
+/// Opens a file or folder, if it is on this device.
+#[cfg(target_os = "linux")]
+fn open_on_device(path: &Path, device: u64, flags: i32) -> Option<fs::File> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    let mut options = fs::OpenOptions::new();
+    let file = options.read(true).custom_flags(flags).open(path).ok()?;
+    let metadata = file.metadata().ok()?;
+    let fits = metadata.dev() == device && (metadata.is_file() || metadata.is_dir());
+    fits.then_some(file)
 }
 
 #[cfg(windows)]
@@ -1693,6 +1722,8 @@ impl WrittenDrives {
     pub(crate) fn add(&mut self, _folder: &Path) -> std::io::Result<()> {
         Ok(())
     }
+
+    fn give_up_after(&mut self, _patience: Duration) {}
 
     /// Windows flushes a whole drive only for administrators, so each file is flushed. A read-only
     /// file cannot be opened for that and is left to the system.
@@ -1747,16 +1778,8 @@ fn copy_for_move_below(
             .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
         // A failed copy removes its own partial file; what is at `dest` then may belong to
         // someone else, so only a finished copy counts as made here.
-        let copied_bytes = match copy_leaf_counted(&source, &dest) {
-            Ok(bytes) => bytes,
-            Err(error) => {
-                // A link that was being copied as the folder it points to.
-                if entry_kind(&source) == EntryKind::Leaf && entry_kind(&dest) == EntryKind::Dir {
-                    let _ = remove_dir_or_file(&dest);
-                }
-                return Err(error);
-            }
-        };
+        let written = copy_leaf_counted(&source, &dest)?;
+        let copied_bytes = written.map(|written| written.bytes);
         let is_folder = copied_bytes.is_none() && entry_kind(&dest) == EntryKind::Dir;
         let copy = if is_folder {
             None
@@ -1769,22 +1792,14 @@ fn copy_for_move_below(
             Some(copy).filter(|copy| copied_bytes.is_none_or(|bytes| bytes == copy.size))
         };
         let is_complete = is_folder || copy.is_some();
-        #[cfg(unix)]
-        let number = (copied.keeps_numbers && copy.is_some())
-            .then(|| {
-                fs::symlink_metadata(&dest)
-                    .map(|metadata| stamp_of(metadata).identity)
-                    .ok()
-            })
-            .flatten();
-        #[cfg(windows)]
-        let number = None;
         copied.files.push(CopiedFile {
             path: relative.to_path_buf(),
             source: stamp.clone(),
             copy,
             unconfirmed: None,
-            number,
+            number: written
+                .and_then(|written| written.number)
+                .filter(|_| copied.keeps_numbers),
         });
         let now = source_stamp(&source)
             .map_err(|error| format!("{} cannot be checked: {}", source.display(), error))?;
@@ -1871,8 +1886,8 @@ fn stage_move(source: &Path, temporary: &Path, moves: &mut Moves) -> Result<Stag
 #[cfg(test)]
 thread_local! {
     /// Error numbers that the next close of a copied file and the next wait for the drive report.
-    static CLOSE_ERROR: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    static SYNC_ERROR: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+    pub(crate) static CLOSE_ERROR: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+    pub(crate) static SYNC_ERROR: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
     /// Runs right before a source is deleted, where another program can come in between.
     static BEFORE_DELETE: std::cell::RefCell<Option<fn(&Path)>> = const { std::cell::RefCell::new(None) };
 }
@@ -1887,15 +1902,18 @@ fn delete_moved_source(file: &CopiedFile, source: &Path, copy: &Path) -> Result<
             "the drive did not confirm its copy, so it was kept: {error}"
         ));
     }
-    let found = stamp_of_copy(copy, file)
-        .map_err(|error| format!("its copy cannot be checked, so it was kept: {error}"))?;
-    if found != made {
-        return Err("its copy changed, so it was kept".to_string());
-    }
     #[cfg(test)]
     let mut before_delete = BEFORE_DELETE.take();
     // Checked again before every try, as a scanner on Windows can hold the file for a while.
     retry_transient(|| {
+        let found = stamp_of_copy(copy, file).map_err(|error| {
+            let reason = format!("its copy cannot be checked, so it was kept: {error}");
+            std::io::Error::other(reason)
+        })?;
+        if found != made {
+            let reason = "its copy changed, so it was kept";
+            return Err(std::io::Error::other(reason));
+        }
         let now = source_stamp(source).map_err(|error| {
             let reason = format!("it cannot be checked, so it was kept in both places: {error}");
             std::io::Error::other(reason)
@@ -1943,18 +1961,23 @@ fn delete_moved_sources(
     if let Some(error) = first_error {
         return Err(error);
     }
-    for (index, folder) in copied.folders.iter().enumerate().rev() {
+    let mut removed = Vec::new();
+    for folder in copied.folders.iter().rev() {
         let folder = below(source, folder);
+        let permissions = fs::metadata(&folder).map(|metadata| metadata.permissions());
         // Fails when something appeared in the folder meanwhile; that stays.
-        let removed = check_cancel().and_then(|()| {
+        let result = check_cancel().and_then(|()| {
             fs::remove_dir(&folder).map_err(|error| format!("{}: {}", folder.display(), error))
         });
-        if let Err(error) = removed {
-            for folder in &copied.folders[index + 1..] {
-                let _ = fs::create_dir(below(source, folder));
+        if let Err(error) = result {
+            for (folder, permissions) in removed.into_iter().rev() {
+                if let (Ok(()), Ok(permissions)) = (fs::create_dir(&folder), permissions) {
+                    let _ = fs::set_permissions(&folder, permissions);
+                }
             }
             return Err(error);
         }
+        removed.push((folder, permissions));
     }
     Ok(())
 }
@@ -2002,15 +2025,14 @@ fn ensure_replace_allowed(source: &Path, dest: &Path) -> Result<(), String> {
 
 thread_local! {
     /// The files that a job is going to replace, as they were when it began: their turn can come
-    /// much later.
-    static AGREED_TARGETS: std::cell::RefCell<HashMap<String, CopyStamp>> = Default::default();
+    /// much later. None for one that could not be checked then.
+    static AGREED_TARGETS: std::cell::RefCell<HashMap<String, Option<CopyStamp>>> = Default::default();
 }
 
 fn note_agreed_targets(targets: impl IntoIterator<Item = PathBuf>) {
-    let stamps = targets.into_iter().filter_map(|target| {
-        let stamp = target_stamp(&target).ok()?;
-        Some((path_resolution_key(&target), stamp))
-    });
+    let stamps = targets
+        .into_iter()
+        .map(|target| (path_resolution_key(&target), target_stamp(&target).ok()));
     AGREED_TARGETS.set(stamps.collect());
 }
 
@@ -2039,14 +2061,19 @@ fn agreed_targets(
 
 /// The file that a transfer is going to replace, None for a folder.
 fn replaced_stamp(dest: &Path, folder: bool) -> Result<Option<CopyStamp>, String> {
-    if folder || !path_entry_exists(dest) {
-        return Ok(None);
-    }
     // Taken out, as a second source with the same name replaces what the first one brought.
     let agreed =
         AGREED_TARGETS.with_borrow_mut(|targets| targets.remove(&path_resolution_key(dest)));
-    if agreed.is_some() {
-        return Ok(agreed);
+    if folder || !path_entry_exists(dest) {
+        return Ok(None);
+    }
+    if let Some(agreed) = agreed {
+        return agreed.map(Some).ok_or_else(|| {
+            format!(
+                "{}: it could not be checked when the transfer began, so it was not replaced",
+                dest.display()
+            )
+        });
     }
     target_stamp(dest)
         .map(Some)
@@ -2926,7 +2953,8 @@ pub(crate) fn move_items_impl(
     }
 
     if cancelled {
-        // What had arrived before the cancel is still moved to its end.
+        // What had arrived before the cancel is still moved to its end, unless the drive is slow.
+        moves.drives.give_up_after(Duration::from_secs(10));
         let _finish_scope = CancelScope::enter(None);
         with_progress(|progress| progress.paused.store(false, Ordering::Relaxed));
         moves.finish();
@@ -4688,7 +4716,7 @@ pub(crate) mod tests {
 
         let copied_bytes = copy_file_cancellable(&source, &dest, &cancel).unwrap();
 
-        assert_eq!(copied_bytes, contents.len() as u64);
+        assert_eq!(copied_bytes.bytes, contents.len() as u64);
         assert_eq!(read_file(&dest), contents);
     }
 
@@ -4713,7 +4741,7 @@ pub(crate) mod tests {
             fs::set_permissions(&source, fs::Permissions::from_mode(0o640)).unwrap();
             let copied = copy_file_cancellable(&source, &dest, &Arc::default()).unwrap();
 
-            assert_eq!(copied, length as u64);
+            assert_eq!(copied.bytes, length as u64);
             assert_eq!(read_file(&dest), contents);
             let (from, to) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
             assert_eq!(from.modified().unwrap(), to.modified().unwrap());
@@ -6216,6 +6244,91 @@ pub(crate) mod tests {
         if fs::read_dir(&target).unwrap().count() > 0 {
             assert!(result.error.unwrap().contains("was not removed"));
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_source_stays_when_a_file_of_the_same_size_took_the_place_during_the_copy() {
+        const SIZE: usize = 96 * 1024 * 1024;
+        let Some((temp, other)) = two_drives() else {
+            return;
+        };
+        let source = temp.path().join("a.bin");
+        write_file(&source, &vec![7; SIZE]);
+        let sources = vec![source.to_string_lossy().to_string()];
+        let folder = other.path().to_string_lossy().to_string();
+        let progress = Arc::new(JobProgress::default());
+        let worker = scoped_job(progress.clone(), Arc::default(), move |cancel| {
+            move_items_impl(sources, folder, None, None, Some(cancel)).0
+        });
+        let temporary = loop {
+            if let Some(entry) = fs::read_dir(other.path()).unwrap().next() {
+                // The copy waits after its next part.
+                progress.paused.store(true, Ordering::Relaxed);
+                break entry.unwrap().path();
+            }
+            assert!(!worker.is_finished());
+        };
+        fs::remove_file(&temporary).unwrap();
+        let foreign = fs::File::create(&temporary).unwrap();
+        foreign.set_len(SIZE as u64).unwrap();
+        // It came before the end of the copy, or the test shows nothing.
+        let in_time = !worker.is_finished();
+        progress.paused.store(false, Ordering::Relaxed);
+        let result = worker.join().unwrap();
+        assert!(in_time);
+        assert!(!result.success);
+        assert_eq!(fs::metadata(&source).unwrap().len(), SIZE as u64);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_wait_for_a_drive_never_uses_a_file_of_another_one() {
+        use std::os::unix::fs::MetadataExt;
+
+        let Some((temp, other)) = two_drives() else {
+            return;
+        };
+        let (here, there) = (temp.path().join("a.txt"), other.path().join("b.txt"));
+        write_file(&here, b"a");
+        write_file(&there, b"b");
+        // The folder of the second drive could not be opened.
+        let drives = WrittenDrives {
+            drives: vec![(fs::metadata(&there).unwrap().dev(), None)],
+            patience: None,
+        };
+        assert!(drives.sync(&[here.clone()]).is_err());
+        assert!(drives.sync(&[here, there]).is_ok());
+    }
+
+    #[test]
+    fn a_failed_move_never_removes_a_folder_that_was_there() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"a");
+        let foreign = temp.path().join("copy");
+        write_file(&foreign.join("precious.txt"), b"precious");
+        assert!(copy_for_move(&source, &foreign, &mut CopiedForMove::default()).is_err());
+        assert_eq!(read_file(&foreign.join("precious.txt")), b"precious");
+        assert_eq!(read_file(&source), b"a");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_target_that_could_not_be_checked_at_the_start_is_not_replaced() {
+        use crate::utils::SERVERS_AWAY;
+
+        let temp = tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let (source, dest) = (root.join("a.txt"), root.join("folder").join("a.txt"));
+        write_file(&source, b"new");
+        write_file(&dest, b"old");
+        SERVERS_AWAY.lock().unwrap().push(dest.clone());
+        note_agreed_targets([dest.clone()]);
+        SERVERS_AWAY.lock().unwrap().retain(|path| *path != dest);
+        write_file(&dest, b"edited");
+        assert!(copy_replacing(&source, &dest, &mut Vec::new()).is_err());
+        assert_eq!(read_file(&dest), b"edited");
     }
 
     #[test]
