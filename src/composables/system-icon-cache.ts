@@ -4,7 +4,6 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { platform } from '@tauri-apps/plugin-os';
-import type { DirEntry } from '@/types/dir-entry';
 
 const WINDOWS_UNIQUE_ICON_EXTENSIONS = new Set([
   'exe',
@@ -24,9 +23,6 @@ const LINUX_UNIQUE_ICON_EXTENSIONS = new Set([
   'desktop',
   'appimage',
 ]);
-
-export const NAVIGATOR_ICON_PREFETCH_SIZES = [18, 24, 48] as const;
-const SYSTEM_ICON_PREFETCH_CONCURRENCY = 6;
 
 const systemIconCache = new Map<string, string | null>();
 const systemIconInFlight = new Map<string, Promise<string | null>>();
@@ -73,29 +69,6 @@ function getUniqueIconExtensions(): Set<string> {
 
 function isExtensionCacheKey(cacheKey: string): boolean {
   return cacheKey.startsWith('ext:');
-}
-
-async function runWithConcurrencyLimit<T>(
-  items: T[],
-  concurrency: number,
-  worker: (item: T) => Promise<unknown>,
-): Promise<void> {
-  let nextItemIndex = 0;
-  const workerCount = Math.min(concurrency, items.length);
-
-  await Promise.all(Array.from({ length: workerCount }, async () => {
-    while (nextItemIndex < items.length) {
-      const itemIndex = nextItemIndex;
-      nextItemIndex += 1;
-      const item = items[itemIndex];
-
-      if (item === undefined) {
-        return;
-      }
-
-      await worker(item);
-    }
-  }));
 }
 
 export function getSystemIconCacheKey(request: SystemIconRequest): string {
@@ -173,39 +146,4 @@ export async function fetchSystemIconCached(request: SystemIconRequest): Promise
 
   systemIconInFlight.set(requestCacheKey, requestPromise);
   return await requestPromise;
-}
-
-export function prefetchSystemIconsForEntries(
-  entries: DirEntry[],
-  sizes: readonly number[] = NAVIGATOR_ICON_PREFETCH_SIZES,
-): void {
-  const pendingRequests = new Map<string, SystemIconRequest>();
-
-  for (const entry of entries) {
-    if (entry.drive_metadata) {
-      continue;
-    }
-
-    for (const size of sizes) {
-      const request: SystemIconRequest = {
-        path: entry.path,
-        isDir: entry.is_dir,
-        extension: entry.ext,
-        size,
-      };
-      const cacheKey = getSystemIconCacheKey(request);
-
-      if (systemIconCache.has(cacheKey) || systemIconInFlight.has(cacheKey)) {
-        continue;
-      }
-
-      pendingRequests.set(cacheKey, request);
-    }
-  }
-
-  void runWithConcurrencyLimit(
-    [...pendingRequests.values()],
-    SYSTEM_ICON_PREFETCH_CONCURRENCY,
-    request => fetchSystemIconCached(request),
-  );
 }

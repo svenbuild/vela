@@ -22,7 +22,6 @@ import { useWorkspacesStore, type TabHistory } from '@/stores/storage/workspaces
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
-import { useNavigatorIconsStore } from '@/stores/runtime/navigator-icons';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -114,7 +113,6 @@ export function useFileBrowserNavigation(
   const userStatsStore = useUserStatsStore();
   const userSettingsStore = useUserSettingsStore();
   const userPathsStore = useUserPathsStore();
-  const navigatorIconsStore = useNavigatorIconsStore();
   const linkMetadataStore = useLinkMetadataStore();
   const itemCountsStore = useItemCountsStore();
   const platformStore = usePlatformStore();
@@ -170,7 +168,6 @@ export function useFileBrowserNavigation(
   let automaticReadStartedAt: number | null = null;
   let hungReadMs = DIR_WATCHER_HUNG_READ_MS;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
-  let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
   let startedWatcherOperations = 0;
   let readGeneration = 0;
@@ -459,11 +456,6 @@ export function useFileBrowserNavigation(
     cancelPendingDirectoryRecord();
     stopWatching();
 
-    if (iconPrefetchTimer) {
-      clearTimeout(iconPrefetchTimer);
-      iconPrefetchTimer = null;
-    }
-
     unsubscribeDirChange?.();
     unsubscribeDirChange = null;
   });
@@ -540,20 +532,6 @@ export function useFileBrowserNavigation(
     nextTick(() => {
       onNavigationComplete?.(currentDirEntry.value);
     });
-  }
-
-  function scheduleDirectoryIconPrefetch(entries: DirEntry[]): void {
-    if (iconPrefetchTimer) {
-      clearTimeout(iconPrefetchTimer);
-    }
-
-    iconPrefetchTimer = setTimeout(() => {
-      iconPrefetchTimer = null;
-
-      if (!isDisposed) {
-        navigatorIconsStore.prefetchForDirectoryEntries(entries);
-      }
-    }, 0);
   }
 
   function omitTemporaryRenameEntries(result: DirContents): DirContents {
@@ -695,8 +673,6 @@ export function useFileBrowserNavigation(
       if (currentTab) {
         currentTab.dirEntries = visibleResult.entries;
       }
-
-      scheduleDirectoryIconPrefetch(visibleResult.entries);
     }
     catch {
       if (isStale()) {
@@ -870,7 +846,6 @@ export function useFileBrowserNavigation(
 
       isLoading.value = false;
       isRefreshing.value = false;
-      scheduleDirectoryIconPrefetch(result.entries);
 
       // A change came during this read, and its own refresh was already shown before it.
       if (watchedPath === result.path && lastDirChangeOrder > readOrder) {

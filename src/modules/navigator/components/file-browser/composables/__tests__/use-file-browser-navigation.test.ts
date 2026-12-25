@@ -57,7 +57,6 @@ vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({ userSettings: { navigator: navigatorSettingsMock } }),
 }));
 vi.mock('@/stores/storage/user-paths', () => ({ useUserPathsStore: () => ({ userPaths: { homeDir: '/home' } }) }));
-vi.mock('@/stores/runtime/navigator-icons', () => ({ useNavigatorIconsStore: () => ({ prefetchForDirectoryEntries: vi.fn() }) }));
 vi.mock('@/stores/runtime/link-metadata', () => ({
   useLinkMetadataStore: () => ({
     primeMetadata: vi.fn(),

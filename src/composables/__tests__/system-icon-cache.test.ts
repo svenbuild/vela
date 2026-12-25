@@ -5,12 +5,6 @@
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { createFileEntry } from '@/test-support/dir-entries';
-import type { DirEntry } from '@/types/dir-entry';
-
-type PendingIconRequest = {
-  resolveIcon: (icon: string | null) => void;
-};
 
 const {
   invokeMock,
@@ -27,13 +21,6 @@ vi.mock('@tauri-apps/api/core', () => ({
 vi.mock('@tauri-apps/plugin-os', () => ({
   platform: platformMock,
 }));
-
-function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
-  return createFileEntry('C:/docs/readme.txt', {
-    ext: 'txt',
-    ...overrides,
-  });
-}
 
 describe('system icon cache', () => {
   beforeEach(() => {
@@ -101,75 +88,4 @@ describe('system icon cache', () => {
 
     expect(invokeMock).toHaveBeenCalledTimes(2);
   });
-
-  it('limits concurrent prefetch requests', async () => {
-    const pendingRequests: PendingIconRequest[] = [];
-    let activeRequestCount = 0;
-    let maxActiveRequestCount = 0;
-
-    invokeMock.mockImplementation(() => {
-      activeRequestCount += 1;
-      maxActiveRequestCount = Math.max(maxActiveRequestCount, activeRequestCount);
-
-      return new Promise((resolveIcon) => {
-        pendingRequests.push({
-          resolveIcon: (icon) => {
-            activeRequestCount -= 1;
-            resolveIcon(icon);
-          },
-        });
-      });
-    });
-
-    const { prefetchSystemIconsForEntries } = await import('@/composables/system-icon-cache');
-    const entries = Array.from({ length: 10 }, (_value, entryIndex) => createEntry({
-      name: `Folder ${entryIndex}`,
-      path: `C:/Projects/Folder-${entryIndex}`,
-      is_dir: true,
-      is_file: false,
-      ext: null,
-    }));
-
-    prefetchSystemIconsForEntries(entries, [32]);
-    await flushPromises();
-
-    expect(invokeMock).toHaveBeenCalledTimes(6);
-    expect(maxActiveRequestCount).toBe(6);
-
-    const firstPendingRequest = pendingRequests.shift();
-    firstPendingRequest?.resolveIcon('folder-icon');
-    await flushPromises();
-
-    expect(invokeMock).toHaveBeenCalledTimes(7);
-    expect(maxActiveRequestCount).toBe(6);
-
-    await drainPendingRequests(pendingRequests, 10);
-
-    expect(invokeMock).toHaveBeenCalledTimes(10);
-    expect(activeRequestCount).toBe(0);
-  });
 });
-
-async function drainPendingRequests(
-  pendingRequests: PendingIconRequest[],
-  expectedRequestCount: number,
-) {
-  for (let attemptIndex = 0; attemptIndex < expectedRequestCount; attemptIndex += 1) {
-    while (pendingRequests.length > 0) {
-      pendingRequests.shift()?.resolveIcon('folder-icon');
-    }
-
-    await flushPromises();
-
-    if (invokeMock.mock.calls.length >= expectedRequestCount && pendingRequests.length === 0) {
-      return;
-    }
-  }
-
-  expect(invokeMock).toHaveBeenCalledTimes(expectedRequestCount);
-}
-
-async function flushPromises() {
-  await Promise.resolve();
-  await new Promise(resolve => setTimeout(resolve, 0));
-}

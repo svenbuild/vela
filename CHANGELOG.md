@@ -27,6 +27,8 @@ the heading format `## [version] - date`.
 - Thumbnails of photos need about 30 % less computing time, and folders with
   photos no longer make the first thumbnails twice.
 - Folders show about 0.1 seconds sooner when you open them or go back.
+- Opening or refreshing a folder with many subfolders needs far less computing
+  time: Vela loads only the icons it shows.
 - With the details pane closed, the arrow keys move through a list about twice as
   fast.
 - The statistics on the Dashboard, the banner settings and further texts are now
