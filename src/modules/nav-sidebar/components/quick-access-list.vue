@@ -41,10 +41,6 @@ const userStatsStore = useUserStatsStore();
 const workspacesStore = useWorkspacesStore();
 const opener = inject(quickAccessOpenerKey, null);
 const opensTags = opener?.opensTags ?? true;
-const emit = defineEmits<{
-  'drag-start': [];
-  'drag-end': [];
-}>();
 
 const listRef = ref<HTMLElement | null>(null);
 let dropContainerId: number | null = null;
@@ -197,8 +193,6 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
           :get-key="getSectionKey"
           handle-selector=".quick-access-panel__section-drag-handle"
           @set="handleSectionsReorder"
-          @drag-start="emit('drag-start')"
-          @drag-end="emit('drag-end')"
         >
           <template #item="{ item: sectionId }">
             <QuickAccessSection
@@ -214,8 +208,6 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                 :items="favoriteItems"
                 :get-key="getItemKey"
                 @set="handleFavoritesReorder"
-                @drag-start="emit('drag-start')"
-                @drag-end="emit('drag-end')"
               >
                 <template #item="{ item }">
                   <QuickAccessEntry
@@ -257,8 +249,6 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                   :items="group.items"
                   :get-key="getItemKey"
                   @set="handleTaggedItemsReorder"
-                  @drag-start="emit('drag-start')"
-                  @drag-end="emit('drag-end')"
                 >
                   <template #item="{ item }">
                     <QuickAccessEntry
@@ -286,8 +276,6 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                   :items="orphanedTaggedItems"
                   :get-key="getItemKey"
                   @set="handleTaggedItemsReorder"
-                  @drag-start="emit('drag-start')"
-                  @drag-end="emit('drag-end')"
                 >
                   <template #item="{ item }">
                     <QuickAccessEntry
