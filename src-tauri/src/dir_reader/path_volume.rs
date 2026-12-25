@@ -17,19 +17,6 @@ pub(crate) fn resolve_path_volume_case_sensitive(_path: &str) -> Result<bool, St
     Ok(true)
 }
 
-#[cfg(target_os = "linux")]
-fn deepest_mount_is_network(path: &str, mounts: impl Iterator<Item = (String, bool)>) -> bool {
-    let mut deepest: Option<(usize, bool)> = None;
-    for (mount_point, is_network) in mounts {
-        let contains_path =
-            path == mount_point || crate::utils::path_is_descendant_of(path, &mount_point);
-        if contains_path && deepest.map_or(true, |(length, _)| mount_point.len() > length) {
-            deepest = Some((mount_point.len(), is_network));
-        }
-    }
-    deepest.map(|(_, is_network)| is_network).unwrap_or(false)
-}
-
 #[cfg(windows)]
 pub(crate) fn path_is_on_network_volume(path: &str) -> bool {
     const DRIVE_REMOTE: u32 = 4;

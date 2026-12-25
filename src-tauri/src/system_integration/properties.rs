@@ -293,21 +293,6 @@ mod linux {
         Ok(Vec::new())
     }
 
-    pub(super) fn set_executable(path: &Path, executable: bool) -> Result<(), String> {
-        let describe = |error| format!("{}: {error}", path.display());
-        let (file, metadata) = open_entry(path).map_err(describe)?;
-        if !metadata.is_file() {
-            return Err(format!("{} is not a regular file", path.display()));
-        }
-        let mode = metadata.mode() & CHMOD_BITS;
-        let mode = if executable {
-            mode | 0o111
-        } else {
-            mode & !0o111
-        };
-        chmod(&file, mode).map_err(describe)
-    }
-
     #[cfg(test)]
     mod tests {
         use super::*;
@@ -388,10 +373,7 @@ mod linux {
             assert_eq!(get(&folder).unwrap().mode, 0o3750);
             assert_eq!(get(&nested).unwrap().mode, 0o750);
             assert_eq!(get(&child).unwrap().mode, 0o640);
-            set_executable(&child, true).unwrap();
             assert_eq!(get(&outside).unwrap().mode, 0o600);
-            set_executable(&child, false).unwrap();
-            assert_eq!(get(&child).unwrap().mode, 0o640);
             assert!(set(&folder.join("link"), 0o777, None, None).is_err());
             assert!(set(&folder, 0o10000, None, None).is_err());
             assert!(set(
@@ -508,20 +490,5 @@ pub async fn set_file_permissions(
     {
         let _ = (path, mode, recursive, edit);
         Err("Changing Unix permissions is unsupported on this platform".into())
-    }
-}
-
-#[tauri::command]
-pub async fn set_file_executable(path: String, executable: bool) -> Result<(), String> {
-    #[cfg(target_os = "linux")]
-    return tauri::async_runtime::spawn_blocking(move || {
-        linux::set_executable(path.as_ref(), executable)
-    })
-    .await
-    .map_err(|error| error.to_string())?;
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = (path, executable);
-        Err("Setting Unix executable permissions is unsupported on this platform".into())
     }
 }

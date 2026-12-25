@@ -65,10 +65,3 @@ export function setFilePermissions(path: string, mode: number, recursive?: Recur
     edit,
   });
 }
-
-export function setFileExecutable(path: string, executable: boolean) {
-  return invoke<void>('set_file_executable', {
-    path,
-    executable,
-  });
-}

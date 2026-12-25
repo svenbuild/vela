@@ -700,7 +700,6 @@ pub fn run() {
             dir_size::get_active_calculations,
             dir_size::invalidate_dir_size_cache,
             dir_size::remap_dir_size_cache,
-            dir_size::clear_dir_size_cache,
             dir_size::cancel_dir_size,
             dir_size::pin_dir_sizes,
             dir_size::unpin_dir_sizes,
@@ -764,7 +763,6 @@ pub fn run() {
             system_integration::get_file_properties,
             system_integration::get_properties_metadata,
             system_integration::set_file_permissions,
-            system_integration::set_file_executable,
             #[cfg(target_os = "linux")]
             system_integration::file_manager_service_taken,
             #[cfg(target_os = "linux")]

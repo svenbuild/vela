@@ -1264,8 +1264,3 @@ pub fn invalidate_dir_size_cache(paths: Vec<String>, request_ids: Vec<String>) {
         cache.pop(&key);
     }
 }
-
-#[tauri::command]
-pub fn clear_dir_size_cache() {
-    lock_mutex(&SIZE_CACHE).clear();
-}

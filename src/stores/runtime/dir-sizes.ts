@@ -837,21 +837,6 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     });
   }
 
-  function invalidateAll() {
-    clearLocalCache();
-
-    invoke('clear_dir_size_cache').catch((error) => {
-      console.error('Failed to clear cache:', error);
-    });
-  }
-
-  function clearLocalCache() {
-    sizes.value.clear();
-    pendingPaths.value.clear();
-    quickScanGaveUpPaths.clear();
-    stalePaths.clear();
-  }
-
   /**
    * Recover active calculations after frontend reload.
    */
@@ -975,8 +960,6 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     cancelSize,
     remapPaths,
     invalidate,
-    invalidateAll,
-    clearLocalCache,
     recoverActiveCalculations,
   };
 });
