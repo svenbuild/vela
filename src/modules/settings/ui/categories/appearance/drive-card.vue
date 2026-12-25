@@ -7,16 +7,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { GaugeIcon } from '@lucide/vue';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DriveSpaceIndicatorStyle } from '@/types/user-settings';
 
@@ -78,27 +71,12 @@ const selectedStyle = computed({
       <div class="nested-label">
         {{ t('settings.uiElements.driveSpaceIndicatorStyle') }}
       </div>
-      <Select
+      <SettingsSelect
         v-model="selectedStyle"
-        by="value"
-      >
-        <SelectTrigger class="style-select-trigger">
-          <SelectValue>
-            {{ selectedStyle?.name }}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="option in styleOptions"
-            :key="option.value"
-            :value="option"
-          >
-            <SelectItemText>
-              {{ option.name }}
-            </SelectItemText>
-          </SelectItem>
-        </SelectContent>
-      </Select>
+        :options="styleOptions"
+        class="style-select-trigger"
+        style="width: 260px;"
+      />
     </template>
   </SettingsItem>
 </template>
@@ -107,9 +85,5 @@ const selectedStyle = computed({
 .nested-label {
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;
-}
-
-.style-select-trigger {
-  width: 260px;
 }
 </style>

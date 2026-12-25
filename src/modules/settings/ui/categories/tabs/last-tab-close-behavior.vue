@@ -4,15 +4,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { LastTabCloseBehavior } from '@/types/user-settings';
 import { useI18n } from 'vue-i18n';
@@ -58,32 +51,11 @@ const selectedBehavior = computed({
     :title="t('settings.tabs.lastTabCloseBehavior.title')"
     :icon="XCircleIcon"
   >
-    <Select
+    <SettingsSelect
       v-model="selectedBehavior"
-      by="value"
-    >
-      <SelectTrigger class="last-tab-close-behavior-select-trigger">
-        <SelectValue>
-          {{ selectedBehavior?.name }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem
-          v-for="option in behaviorOptions"
-          :key="option.value"
-          :value="option"
-        >
-          <SelectItemText>
-            {{ option.name }}
-          </SelectItemText>
-        </SelectItem>
-      </SelectContent>
-    </Select>
+      :options="behaviorOptions"
+      class="last-tab-close-behavior-select-trigger"
+      style="min-width: 180px;"
+    />
   </SettingsItem>
 </template>
-
-<style scoped>
-.last-tab-close-behavior-select-trigger {
-  min-width: 180px;
-}
-</style>

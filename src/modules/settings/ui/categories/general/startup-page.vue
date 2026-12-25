@@ -7,15 +7,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { AppWindowIcon } from '@lucide/vue';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { StartupPage } from '@/types/user-settings';
 
@@ -63,32 +56,11 @@ const selectedPage = computed({
     :description="t('settings.general.startupPage.description')"
     :icon="AppWindowIcon"
   >
-    <Select
+    <SettingsSelect
       v-model="selectedPage"
-      by="value"
-    >
-      <SelectTrigger class="startup-page-select-trigger">
-        <SelectValue>
-          {{ selectedPage?.name }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem
-          v-for="option in pageOptions"
-          :key="option.value"
-          :value="option"
-        >
-          <SelectItemText>
-            {{ option.name }}
-          </SelectItemText>
-        </SelectItem>
-      </SelectContent>
-    </Select>
+      :options="pageOptions"
+      class="startup-page-select-trigger"
+      style="min-width: 220px;"
+    />
   </SettingsItem>
 </template>
-
-<style scoped>
-.startup-page-select-trigger {
-  min-width: 220px;
-}
-</style>

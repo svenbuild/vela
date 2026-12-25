@@ -9,15 +9,8 @@ import { useI18n } from 'vue-i18n';
 import { PanelRightIcon } from '@lucide/vue';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useInfoPanelBooleanSetting } from '@/modules/settings/composables/use-info-panel-boolean-setting';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import {
@@ -138,27 +131,12 @@ function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             </p>
           </div>
           <div class="info-panel-settings__controls">
-            <Select
+            <SettingsSelect
               v-model="selectedAutoPreviewMaxSize"
-              by="value"
-            >
-              <SelectTrigger class="info-panel-settings__select-trigger">
-                <SelectValue>
-                  {{ selectedAutoPreviewMaxSize?.name }}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="option in autoPreviewMaxSizeOptions"
-                  :key="option.value"
-                  :value="option"
-                >
-                  <SelectItemText>
-                    {{ option.name }}
-                  </SelectItemText>
-                </SelectItem>
-              </SelectContent>
-            </Select>
+              :options="autoPreviewMaxSizeOptions"
+              class="info-panel-settings__select-trigger"
+              style="width: 140px;"
+            />
           </div>
         </div>
 
@@ -277,10 +255,6 @@ function handleToggleInfoPanelDynamicSize(enabled: boolean) {
   cursor: pointer;
   font-size: 0.875rem;
   gap: 0.5rem;
-}
-
-.info-panel-settings__select-trigger {
-  width: 140px;
 }
 
 .info-panel-settings__controls {

@@ -9,14 +9,6 @@ import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { FolderOpenIcon } from '@lucide/vue';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +17,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DefaultDirectoryKind } from '@/types/user-settings';
@@ -160,27 +153,12 @@ async function handleBrowse() {
     :description="t('settings.tabs.defaultDirectory.description')"
     :icon="FolderOpenIcon"
   >
-    <Select
+    <SettingsSelect
       v-model="selectedKind"
-      by="value"
-    >
-      <SelectTrigger class="default-directory-select-trigger">
-        <SelectValue>
-          {{ selectedKind?.name }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem
-          v-for="option in kindOptions"
-          :key="option.value"
-          :value="option"
-        >
-          <SelectItemText>
-            {{ option.name }}
-          </SelectItemText>
-        </SelectItem>
-      </SelectContent>
-    </Select>
+      :options="kindOptions"
+      class="default-directory-select-trigger"
+      style="min-width: 180px;"
+    />
 
     <template
       v-if="selectedKind?.value === 'custom'"
@@ -228,10 +206,6 @@ async function handleBrowse() {
 </template>
 
 <style scoped>
-.default-directory-select-trigger {
-  min-width: 180px;
-}
-
 .default-directory-path {
   display: flex;
   width: 100%;

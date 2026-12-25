@@ -9,14 +9,6 @@ import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { FolderOpenIcon, TerminalSquareIcon } from '@lucide/vue';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +17,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useTerminalsStore } from '@/stores/runtime/terminals';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -243,27 +236,12 @@ async function handleBrowse() {
     :description="t('settings.general.defaultTerminal.description')"
     :icon="TerminalSquareIcon"
   >
-    <Select
+    <SettingsSelect
       v-model="selectedOption"
-      by="value"
-    >
-      <SelectTrigger class="default-terminal-select-trigger">
-        <SelectValue>
-          {{ selectedOption?.name }}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem
-          v-for="option in terminalOptions"
-          :key="option.value"
-          :value="option"
-        >
-          <SelectItemText>
-            {{ option.name }}
-          </SelectItemText>
-        </SelectItem>
-      </SelectContent>
-    </Select>
+      :options="terminalOptions"
+      class="default-terminal-select-trigger"
+      style="min-width: 220px;"
+    />
 
     <template
       v-if="selectedOption?.mode === 'custom' || missingDetectedTerminal"
@@ -347,10 +325,6 @@ async function handleBrowse() {
 </template>
 
 <style scoped>
-.default-terminal-select-trigger {
-  min-width: 220px;
-}
-
 .default-terminal-note,
 .default-terminal-custom {
   width: 100%;

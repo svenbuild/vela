@@ -7,15 +7,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TextCursorInputIcon } from '@lucide/vue';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SettingsItem } from '@/modules/settings';
+import SettingsSelect from '@/modules/settings/ui/settings-select.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { NavigatorTypeaheadMode } from '@/types/user-settings';
 
@@ -74,27 +67,12 @@ const selectedDelay = computed({
               {{ t('settings.general.typeahead.modeDescription') }}
             </p>
           </div>
-          <Select
+          <SettingsSelect
             v-model="selectedMode"
-            by="value"
-          >
-            <SelectTrigger class="typeahead-settings__select-trigger">
-              <SelectValue>
-                {{ selectedMode?.name }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in modeOptions"
-                :key="option.value"
-                :value="option"
-              >
-                <SelectItemText>
-                  {{ option.name }}
-                </SelectItemText>
-              </SelectItem>
-            </SelectContent>
-          </Select>
+            :options="modeOptions"
+            class="typeahead-settings__select-trigger"
+            style="width: 180px;"
+          />
         </div>
 
         <div class="typeahead-settings__row">
@@ -106,27 +84,12 @@ const selectedDelay = computed({
               {{ t('settings.general.typeahead.delayDescription') }}
             </p>
           </div>
-          <Select
+          <SettingsSelect
             v-model="selectedDelay"
-            by="value"
-          >
-            <SelectTrigger class="typeahead-settings__select-trigger">
-              <SelectValue>
-                {{ selectedDelay?.name }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in delayOptions"
-                :key="option.value"
-                :value="option"
-              >
-                <SelectItemText>
-                  {{ option.name }}
-                </SelectItemText>
-              </SelectItem>
-            </SelectContent>
-          </Select>
+            :options="delayOptions"
+            class="typeahead-settings__select-trigger"
+            style="width: 180px;"
+          />
         </div>
       </div>
     </template>
@@ -134,9 +97,3 @@ const selectedDelay = computed({
 </template>
 
 <style scoped src="../setting-rows.css"></style>
-
-<style scoped>
-.typeahead-settings__select-trigger {
-  width: 180px;
-}
-</style>
