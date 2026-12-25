@@ -290,7 +290,7 @@ describe('address bar editor utils', () => {
     expect(readDir).toHaveBeenCalledWith('/workspace');
     expect(getDirEntry).not.toHaveBeenCalled();
     expect(state.groups[0].items.map(item => item.path)).toEqual(['/workspace/readme.md']);
-    expect(state.groups[0].items[0].isFile).toBe(true);
+    expect(state.groups[0].items[0].entry.is_file).toBe(true);
   });
 
   it('returns recent and tagged groups for empty entry mode input', async () => {

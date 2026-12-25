@@ -167,7 +167,6 @@ const suggestionState = shallowRef<AddressBarSuggestionState>({
   kind: 'empty',
   groups: [],
   exactEntry: null,
-  directoryPath: null,
 });
 const lastDirectoryEntries = shallowRef<DirEntry[]>([]);
 const groupOpenState = ref<Record<string, boolean>>({});
@@ -389,14 +388,6 @@ const addressBarNavigatorShortcutHintLabels = computed(() => ({
   navigateHistoryForward: shortcutsStore.getShortcutLabel('navigateHistoryForward'),
 }));
 
-watch(entryModeGroups, (groups) => {
-  for (const group of groups) {
-    if (groupOpenState.value[group.id] === undefined) {
-      groupOpenState.value[group.id] = true;
-    }
-  }
-}, { immediate: true });
-
 async function readDir(path: string): Promise<DirContents> {
   const currentDirContents = props.currentDirContents;
 
@@ -616,7 +607,6 @@ async function refreshSuggestions(
       kind: 'empty',
       groups: [],
       exactEntry: null,
-      directoryPath: null,
     };
     selectedIndex.value = -1;
     return;
@@ -695,12 +685,6 @@ async function refreshSuggestions(
 
   if (nextState.kind === 'directory') {
     lastDirectoryEntries.value = flattenAddressBarSuggestionGroups(nextState.groups).map(suggestion => suggestion.entry);
-  }
-
-  for (const group of nextState.groups) {
-    if (groupOpenState.value[group.id] === undefined) {
-      groupOpenState.value[group.id] = true;
-    }
   }
 
   await nextTick();
@@ -1043,7 +1027,6 @@ async function openNetworkUrl(location: NonNullable<ReturnType<typeof networkLoc
 
   try {
     const { path } = await mountNetworkShare(location, connection.signal);
-    networkConnection.value = null;
     isOpen.value = false;
     emit('openDirectory', path);
   }
@@ -1286,7 +1269,6 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     kind: 'empty',
     groups: modeToOpen === 'entry' ? entryModeGroups.value : [],
     exactEntry: null,
-    directoryPath: null,
   };
 
   // The whole path is selected, so typing replaces it.

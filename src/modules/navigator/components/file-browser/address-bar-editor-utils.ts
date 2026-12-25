@@ -27,9 +27,7 @@ export interface AddressBarSuggestion {
   id: string;
   path: string;
   name: string;
-  isFile: boolean;
   isDirectory: boolean;
-  isSymlink: boolean;
   source: AddressBarSuggestionSource;
   entry: DirEntry;
   tag?: ItemTag;
@@ -50,7 +48,6 @@ export interface AddressBarSuggestionState {
   kind: AddressBarSuggestionStateKind;
   groups: AddressBarSuggestionGroup[];
   exactEntry: DirEntry | null;
-  directoryPath: string | null;
 }
 
 export interface AddressBarUserDirectorySuggestionInput {
@@ -131,9 +128,7 @@ export function createAddressBarSuggestion(
     id: tag ? `${source}:${tag.id}:${entry.path}` : `${source}:${entry.path}`,
     path: normalizePath(entry.path),
     name: entry.name || getPathDisplayName(entry.path) || entry.path,
-    isFile: entry.is_file,
     isDirectory: entry.is_dir,
-    isSymlink: entry.is_symlink,
     source,
     entry,
     tag,
@@ -144,12 +139,11 @@ export function createDirectorySuggestionGroup(
   entries: DirEntry[],
   label: string,
   source: AddressBarSuggestionSource,
-  collapsible = false,
 ): AddressBarSuggestionGroup {
   return {
     id: source === 'exact' ? 'exact' : `directory:${label}`,
     label,
-    collapsible,
+    collapsible: false,
     items: entries.map(entry => createAddressBarSuggestion(entry, source)),
   };
 }
@@ -294,23 +288,7 @@ export function addressBarTrimmedQueryLooksLikeFilesystemPath(trimmedNormalizedQ
 
   const normalized = normalizePath(trimmedNormalizedQuery);
 
-  if (normalized.startsWith('//')) {
-    return true;
-  }
-
-  if (normalized.startsWith('/')) {
-    return true;
-  }
-
-  if (/^[A-Za-z]:/.test(normalized)) {
-    return true;
-  }
-
-  if (normalized.includes('/')) {
-    return true;
-  }
-
-  return false;
+  return normalized.includes('/') || /^[A-Za-z]:/.test(normalized);
 }
 
 export interface AddressBarGoUpTarget {
@@ -405,19 +383,7 @@ function shouldAvoidAddressBarSearchCurrentDirectoryFallback(normalizedQuery: st
     return false;
   }
 
-  if (isUncPath(trimmed)) {
-    return true;
-  }
-
-  if (/^[A-Za-z]:/.test(trimmed)) {
-    return true;
-  }
-
-  if (trimmed.startsWith('/')) {
-    return true;
-  }
-
-  return false;
+  return trimmed.startsWith('/') || /^[A-Za-z]:/.test(trimmed);
 }
 
 async function resolveAddressBarDirectoryListingOrExactOrSearch(
@@ -437,7 +403,6 @@ async function resolveAddressBarDirectoryListingOrExactOrSearch(
         ),
       ],
       exactEntry: createAddressBarFallbackEntry(directoryContents.path, false),
-      directoryPath: directoryContents.path,
     };
   }
   catch {
@@ -451,7 +416,6 @@ async function resolveAddressBarDirectoryListingOrExactOrSearch(
         kind: 'exact',
         groups: [createDirectorySuggestionGroup([exactEntry], options.exactGroupLabel, 'exact')],
         exactEntry,
-        directoryPath: exactEntry.is_dir ? exactEntry.path : null,
       };
     }
     catch {
@@ -504,7 +468,6 @@ async function resolveExactHomeDirectorySuggestion(
         createDirectorySuggestionGroup([exactEntry], options.exactGroupLabel, 'exact'),
       ],
       exactEntry,
-      directoryPath: exactEntry.is_dir ? exactEntry.path : null,
     };
   }
   catch {
@@ -522,7 +485,6 @@ export async function resolveAddressBarSuggestions(
       kind: 'empty',
       groups: options.mode === 'entry' ? options.entryModeGroups : [],
       exactEntry: null,
-      directoryPath: null,
     };
   }
 
@@ -601,7 +563,6 @@ async function resolveSearchSuggestions(
           searchEntries = currentContents.entries;
         }
         catch {
-          searchEntries = [];
         }
       }
     }
@@ -620,6 +581,5 @@ async function resolveSearchSuggestions(
       ),
     ],
     exactEntry: null,
-    directoryPath: null,
   };
 }
