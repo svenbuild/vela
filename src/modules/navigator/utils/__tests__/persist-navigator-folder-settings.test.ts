@@ -5,6 +5,7 @@
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { createFolderSettings, createNavigatorSettings } from '@/test-support/user-settings';
 import type { NavigatorFolderSettings, NavigatorFolderSettingsMap, UserSettingsNavigator } from '@/types/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import {
@@ -40,88 +41,6 @@ vi.mock('@/stores/storage/user-settings', () => ({
   }),
 }));
 
-function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSettingsNavigator {
-  return {
-    lastTabCloseBehavior: 'createDefaultTab',
-    defaultDirectory: {
-      kind: 'userHome',
-      customPath: '',
-    },
-    boldActiveTabTitle: false,
-    splitViewMode: 'split',
-    viewMode: 'details',
-    infoPanel: {
-      show: false,
-      dynamicSize: false,
-      widthPx: null,
-      previewHeightPx: null,
-      showFullSizeImagePreview: false,
-      muteVideoPreviewByDefault: false,
-      autoplayVideoPreview: false,
-      autoPreviewFileTypes: {
-        image: true,
-        video: true,
-        audio: true,
-        pdf: true,
-        text: true,
-      },
-      autoPreviewMaxSizeMb: 25,
-    },
-    navigationPanel: {
-      show: false,
-      widthPx: null,
-    },
-    showHiddenFiles: false,
-    folderSettings: {},
-    folderIconTheme: 'vela',
-    fileIconTheme: 'vela',
-    listColumnVisibility: {
-      kind: true,
-      links: false,
-      linkTarget: false,
-      linkStatus: false,
-      items: true,
-      size: true,
-      modified: true,
-      created: false,
-      tags: false,
-    },
-    listColumnFillWidth: true,
-    listColumnWidths: {},
-    listColumnFlexWeights: {},
-    listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
-    listSortColumn: null,
-    listSortDirection: 'asc',
-    gridSortColumn: 'name',
-    gridSortDirection: 'asc',
-    enableBoxSelection: false,
-    increaseFileViewGaps: false,
-    officePreviews: true,
-    grouping: 'kind',
-    folderOrder: 'foldersFirst',
-    rememberLastSearch: false,
-    typeaheadMode: 'jump',
-    typeaheadResetDelayMs: 1500,
-    ...overrides,
-  };
-}
-
-function createFolderSettings(
-  overrides: Partial<NavigatorFolderSettings> = {},
-): NavigatorFolderSettings {
-  return {
-    viewMode: 'largeIcons',
-    listSortColumn: 'modified',
-    listSortDirection: 'desc',
-    gridSortColumn: 'size',
-    gridSortDirection: 'asc',
-    showHiddenFiles: true,
-    grouping: 'modified',
-    folderOrder: 'filesFirst',
-    ...overrides,
-  };
-}
-
 describe('persist navigator folder settings', () => {
   beforeEach(() => {
     setMock.mockReset();
@@ -137,12 +56,12 @@ describe('persist navigator folder settings', () => {
       userSettings.navigator.folderSettings = nextMap as NavigatorFolderSettingsMap;
       setMock('navigator.folderSettings', nextMap);
     });
-    userSettings.navigator = createNavigator();
+    userSettings.navigator = createNavigatorSettings();
   });
 
   it('writes a sparse folder snapshot without rewriting other stored folders', async () => {
     const otherSettings = { viewMode: 'details' };
-    userSettings.navigator = createNavigator({
+    userSettings.navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Other': otherSettings as NavigatorFolderSettings,
       },
@@ -162,7 +81,7 @@ describe('persist navigator folder settings', () => {
   });
 
   it('drops the folder override when layout, sort, grouping, folder order and hidden files match the defaults again', async () => {
-    userSettings.navigator = createNavigator({
+    userSettings.navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings({
           viewMode: 'largeIcons',
@@ -192,7 +111,7 @@ describe('persist navigator folder settings', () => {
   });
 
   it('prunes folder fields that match the defaults and keeps the ones that still differ', async () => {
-    userSettings.navigator = createNavigator({
+    userSettings.navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': {
           viewMode: 'largeIcons',
@@ -251,7 +170,7 @@ describe('persist navigator folder settings', () => {
 
   it('clears a folder snapshot without touching other folders', async () => {
     const keepSettings = createFolderSettings({ viewMode: 'details' });
-    userSettings.navigator = createNavigator({
+    userSettings.navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings(),
         'C:/Users/aleks/Keep': keepSettings,
@@ -285,7 +204,7 @@ describe('persist navigator folder settings', () => {
   });
 
   it('resets every folder to the default view and skips the write when none has its own', async () => {
-    userSettings.navigator = createNavigator({
+    userSettings.navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': createFolderSettings(),
         'C:/Users/aleks/Keep': createFolderSettings({ viewMode: 'details' }),

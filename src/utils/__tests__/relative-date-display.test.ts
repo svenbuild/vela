@@ -3,26 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import type { DateTime } from '@/types/user-settings';
+import { createDateTimeOptions } from '@/test-support/user-settings';
 import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
-
-function createDateTimeOptions(overrides: Partial<DateTime> = {}): DateTime {
-  return {
-    month: 'short',
-    regionalFormat: {
-      code: 'en',
-      name: 'English',
-    },
-    autoDetectRegionalFormat: false,
-    hour12: false,
-    showRelativeDates: true,
-    properties: {
-      showSeconds: false,
-      showMilliseconds: false,
-    },
-    ...overrides,
-  };
-}
 
 function translate(key: string, values?: unknown): string {
   if (key === 'relativeTime.secondsAgo') {

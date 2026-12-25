@@ -5,6 +5,7 @@
 import {
   afterEach, describe, expect, it, vi,
 } from 'vitest';
+import { createFolderSettings, createNavigatorSettings } from '@/test-support/user-settings';
 import type { NavigatorFolderSettings, UserSettingsNavigator } from '@/types/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
@@ -18,95 +19,13 @@ import {
   resolveNavigatorFolderSettings,
 } from '../resolve-navigator-folder-settings';
 
-function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSettingsNavigator {
-  return {
-    lastTabCloseBehavior: 'createDefaultTab',
-    defaultDirectory: {
-      kind: 'userHome',
-      customPath: '',
-    },
-    boldActiveTabTitle: false,
-    splitViewMode: 'split',
-    viewMode: 'details',
-    infoPanel: {
-      show: false,
-      dynamicSize: false,
-      widthPx: null,
-      previewHeightPx: null,
-      showFullSizeImagePreview: false,
-      muteVideoPreviewByDefault: false,
-      autoplayVideoPreview: false,
-      autoPreviewFileTypes: {
-        image: true,
-        video: true,
-        audio: true,
-        pdf: true,
-        text: true,
-      },
-      autoPreviewMaxSizeMb: 25,
-    },
-    navigationPanel: {
-      show: false,
-      widthPx: null,
-    },
-    showHiddenFiles: false,
-    folderSettings: {},
-    folderIconTheme: 'vela',
-    fileIconTheme: 'vela',
-    listColumnVisibility: {
-      kind: true,
-      links: false,
-      linkTarget: false,
-      linkStatus: false,
-      items: true,
-      size: true,
-      modified: true,
-      created: false,
-      tags: false,
-    },
-    listColumnFillWidth: true,
-    listColumnWidths: {},
-    listColumnFlexWeights: {},
-    listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
-    listSortColumn: null,
-    listSortDirection: 'asc',
-    gridSortColumn: 'name',
-    gridSortDirection: 'asc',
-    enableBoxSelection: false,
-    increaseFileViewGaps: false,
-    officePreviews: true,
-    grouping: 'kind',
-    folderOrder: 'foldersFirst',
-    rememberLastSearch: false,
-    typeaheadMode: 'jump',
-    typeaheadResetDelayMs: 1500,
-    ...overrides,
-  };
-}
-
-function createFolderSettings(
-  overrides: Partial<NavigatorFolderSettings> = {},
-): NavigatorFolderSettings {
-  return {
-    viewMode: 'largeIcons',
-    listSortColumn: 'modified',
-    listSortDirection: 'desc',
-    gridSortColumn: 'size',
-    gridSortDirection: 'asc',
-    showHiddenFiles: true,
-    grouping: 'modified',
-    folderOrder: 'filesFirst',
-    ...overrides,
-  };
-}
-
 describe('resolve navigator folder settings', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   it('ignores a stored folder snapshot that matches the defaults', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': {
           viewMode: 'details',
@@ -126,7 +45,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('falls back to the current global value for invalid or missing folder fields', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       showHiddenFiles: true,
       splitViewMode: 'linked',
       listSortColumn: 'size',
@@ -150,7 +69,7 @@ describe('resolve navigator folder settings', () => {
 
   it('canonicalizes slashes and trailing slashes when looking up a path', () => {
     const folderSettings = createFolderSettings({ viewMode: 'largeIcons' });
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': folderSettings,
       },
@@ -161,7 +80,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('drops non-object folder entries when reading the stored map', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       folderSettings: {
         'C:/valid': createFolderSettings(),
         'C:/invalid': 'nope',
@@ -174,7 +93,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('does not fill stored maps from current global values', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       showHiddenFiles: true,
       folderSettings: {
         'C:/Users/aleks/Documents': {
@@ -192,7 +111,7 @@ describe('resolve navigator folder settings', () => {
 
   it('matches folder settings when only the Windows path case differs', () => {
     const folderSettings = createFolderSettings({ viewMode: 'largeIcons' });
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       folderSettings: {
         'C:/Users/aleks/Documents': folderSettings,
       },
@@ -203,7 +122,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('creates a snapshot from the current global folder fields', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       showHiddenFiles: true,
       listSortColumn: 'size',
       viewMode: 'largeIcons',
@@ -222,7 +141,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('keeps a folder inheriting by writing only the patched fields', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       viewMode: 'details',
     });
 
@@ -236,7 +155,7 @@ describe('resolve navigator folder settings', () => {
   });
 
   it('builds a write snapshot from stored fields plus the patch', () => {
-    const navigator = createNavigator({
+    const navigator = createNavigatorSettings({
       showHiddenFiles: false,
       folderSettings: {
         'C:/Users/aleks/Documents': {

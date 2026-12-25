@@ -3,31 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it, vi } from 'vitest';
+import { createDateTimeOptions } from '@/test-support/user-settings';
 import {
   formatDateTimeDisplay,
   formatTimeOnly,
   isPreviousLocalCalendarDay,
   isSameLocalCalendarDay,
 } from '@/utils/date-time';
-import type { DateTime } from '@/types/user-settings';
-
-function createDateTimeOptions(overrides: Partial<DateTime> = {}): DateTime {
-  return {
-    month: 'short',
-    regionalFormat: {
-      code: 'en',
-      name: 'English',
-    },
-    autoDetectRegionalFormat: false,
-    hour12: false,
-    showRelativeDates: true,
-    properties: {
-      showSeconds: false,
-      showMilliseconds: false,
-    },
-    ...overrides,
-  };
-}
 
 const SAMPLE_DATE = new Date(2026, 2, 26, 17, 25, 45, 123);
 

@@ -3,79 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createNavigatorSettings } from '@/test-support/user-settings';
 import {
   getFileBrowserSortReadDirOptions,
   getNavigatorSortColumnChangePatch,
   getNavigatorSortSettingsForLayout,
   getResolvedNavigatorSortColumn,
 } from '../file-browser-sort-columns';
-import type { UserSettingsNavigator } from '@/types/user-settings';
-
-function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {}): UserSettingsNavigator {
-  return {
-    lastTabCloseBehavior: 'createDefaultTab',
-    defaultDirectory: {
-      kind: 'userHome',
-      customPath: '',
-    },
-    boldActiveTabTitle: false,
-    splitViewMode: 'split',
-    viewMode: 'details',
-    infoPanel: {
-      show: false,
-      dynamicSize: false,
-      widthPx: null,
-      previewHeightPx: null,
-      showFullSizeImagePreview: false,
-      muteVideoPreviewByDefault: false,
-      autoplayVideoPreview: false,
-      autoPreviewFileTypes: {
-        image: true,
-        video: true,
-        audio: true,
-        pdf: true,
-        text: true,
-      },
-      autoPreviewMaxSizeMb: 25,
-    },
-    navigationPanel: {
-      show: false,
-      widthPx: null,
-    },
-    showHiddenFiles: false,
-    folderSettings: {},
-    folderIconTheme: 'vela',
-    fileIconTheme: 'vela',
-    listColumnVisibility: {
-      kind: true,
-      links: false,
-      linkTarget: false,
-      linkStatus: false,
-      items: true,
-      size: true,
-      modified: true,
-      created: false,
-      tags: false,
-    },
-    listColumnFillWidth: true,
-    listColumnWidths: {},
-    listColumnFlexWeights: {},
-    listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
-    listSortColumn: null,
-    listSortDirection: 'asc',
-    gridSortColumn: 'name',
-    gridSortDirection: 'asc',
-    enableBoxSelection: false,
-    increaseFileViewGaps: false,
-    officePreviews: true,
-    grouping: 'kind',
-    folderOrder: 'foldersFirst',
-    rememberLastSearch: false,
-    typeaheadMode: 'jump',
-    typeaheadResetDelayMs: 1500,
-    ...overrides,
-  };
-}
 
 describe('file browser sort columns', () => {
   it('returns grid sort settings for grid layout', () => {
