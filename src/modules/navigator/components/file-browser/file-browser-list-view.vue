@@ -763,7 +763,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 
 .file-browser-list-view__entry-kind,
 .file-browser-list-view__entry-links,
-.file-browser-list-view__entry-link-status,
+.file-browser-list-view__entry-linkStatus,
 .file-browser-list-view__entry-items,
 .file-browser-list-view__entry-size,
 .file-browser-list-view__entry-modified,
@@ -803,13 +803,13 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 }
 
 .file-browser-list-view__entry-links,
-.file-browser-list-view__entry-link-status {
+.file-browser-list-view__entry-linkStatus {
   display: flex;
   align-items: center;
 }
 
 .file-browser-list-view__entry-links .file-browser-list-view__column-value,
-.file-browser-list-view__entry-link-status .file-browser-list-view__column-value {
+.file-browser-list-view__entry-linkStatus .file-browser-list-view__column-value {
   flex: 1;
 }
 
@@ -870,7 +870,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-icon,
 .file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-kind,
 .file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-links,
-.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-link-status,
+.file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-linkStatus,
 .file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-items,
 .file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-size,
 .file-browser-list-view__entry[data-selected] .file-browser-list-view__entry-modified,
