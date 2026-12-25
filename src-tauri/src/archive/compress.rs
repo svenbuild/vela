@@ -559,6 +559,9 @@ pub fn create_archive_from_sources_with_sink(
                 .map_err(|error| format!("Failed to create archive: {}", error))
         })
     };
+    // Much of the archive is only written when it is finished, so a cancel can come after the
+    // last entry.
+    let written = written.and_then(|()| sink.map_or(Ok(()), ProgressSink::check_cancelled));
     if let Err(error) = written {
         let _ = fs::remove_file(&dest_path);
         if let Some(progress_sink) = sink {
@@ -819,6 +822,40 @@ mod tests {
         );
 
         assert!(written.is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_cancel_after_the_last_entry_was_read_leaves_no_archive() {
+        use super::super::jobs::ARCHIVE_JOB_CANCELLED;
+        use std::os::unix::ffi::OsStrExt;
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        fs::create_dir(&source).unwrap();
+        let pipe = source.join("pipe");
+        let name = std::ffi::CString::new(pipe.as_os_str().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        let destination = temp.path().join("a.zip");
+        let (sink, cancel) = ProgressSink::for_test();
+
+        let created = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                // The packing waits in its last read until the pipe is closed.
+                let mut writer = fs::OpenOptions::new().write(true).open(&pipe).unwrap();
+                writer.write_all(b"last").unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                cancel.store(true, Ordering::Relaxed);
+            });
+            create_archive_from_sources_with_sink(
+                std::slice::from_ref(&source),
+                &destination,
+                ArchiveFormat::Zip,
+                Some(&sink),
+            )
+        });
+
+        assert_eq!(created.unwrap_err(), ARCHIVE_JOB_CANCELLED);
+        assert!(!destination.exists());
     }
 
     /// The last bytes are written when the archive is finished.
