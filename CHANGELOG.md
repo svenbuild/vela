@@ -15,6 +15,8 @@ the heading format `## [version] - date`.
 - The file list shows sooner after the start.
 - Thumbnails fade in as quickly as everything else and follow the animation
   speed setting.
+- Thumbnails of photos need about 30 % less computing time, and folders with
+  photos no longer make the first thumbnails twice.
 - Folders show about 0.1 seconds sooner when you open them or go back.
 - Home and Settings are fully visible after about 0.2 seconds instead of 0.9 to
   1. Their cards, and those of the Dashboard, still fade in one after another,

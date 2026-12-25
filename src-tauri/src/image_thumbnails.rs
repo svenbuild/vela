@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::fs::File;
-use std::io::{BufReader, BufWriter};
+use std::io::{BufReader, BufWriter, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -38,6 +38,10 @@ const MAX_VIDEO_THUMBNAIL_CACHE_BYTES: usize = 2 * 1024 * 1024;
 const IMAGE_THUMBNAIL_RESIZE_FILTER: FilterType = FilterType::Triangle;
 const IMAGE_THUMBNAIL_PNG_COMPRESSION: CompressionType = CompressionType::Fast;
 const IMAGE_THUMBNAIL_PNG_FILTER: PngFilterType = PngFilterType::Adaptive;
+// The JPEG decoder asks for single bytes, which is much quicker from memory. Larger files are streamed.
+const MAX_JPEG_SIZE_IN_MEMORY_BYTES: u64 = 32 * 1024 * 1024;
+// The fast resize needs a copy with 4 bytes per pixel; larger pictures go without it.
+const MAX_FAST_RESIZE_PIXELS: u64 = 9_000_000;
 const RAW_IMAGE_VIEW_MAX_DIMENSION: u32 = 2560;
 const RAW_IMAGE_VIEW_JPEG_QUALITY: u8 = 90;
 
@@ -382,6 +386,10 @@ fn validate_image_thumbnail_source(
         return Err("Image is too large to thumbnail".to_string());
     }
 
+    validate_image_thumbnail_dimensions(width, height)
+}
+
+fn validate_image_thumbnail_dimensions(width: u32, height: u32) -> Result<(), String> {
     let pixel_count = u64::from(width).saturating_mul(u64::from(height));
 
     if width == 0 || height == 0 || pixel_count > MAX_THUMBNAIL_SOURCE_PIXELS {
@@ -429,7 +437,43 @@ fn should_use_original_image_thumbnail(
         && is_browser_renderable_image_path(source_path)
 }
 
+/// Reads the size of a JPEG that can be decoded small. The others need the full decoder.
+fn scalable_jpeg_dimensions(
+    decoder: &mut jpeg_decoder::Decoder<impl Read>,
+) -> Result<(u32, u32), String> {
+    decoder
+        .read_info()
+        .map_err(|error| format!("Failed to read JPEG header: {error}"))?;
+    let info = decoder.info().ok_or("JPEG without a header")?;
+    if info.coding_process == jpeg_decoder::CodingProcess::Lossless
+        || info.pixel_format == jpeg_decoder::PixelFormat::CMYK32
+    {
+        return Err("Unsupported kind of JPEG".to_string());
+    }
+
+    let (width, height) = (u32::from(info.width), u32::from(info.height));
+    thumbnail_decode_limits()
+        .check_dimensions(width, height)
+        .map_err(|error| error.to_string())?;
+    validate_image_thumbnail_dimensions(width, height)?;
+    Ok((width, height))
+}
+
+/// From the header only: the image crate loads the whole photo for it.
+fn jpeg_dimensions(source_path: &Path) -> Option<(u32, u32)> {
+    if image::ImageFormat::from_path(source_path).ok()? != image::ImageFormat::Jpeg {
+        return None;
+    }
+
+    let file = File::open(source_path).ok()?;
+    scalable_jpeg_dimensions(&mut jpeg_decoder::Decoder::new(BufReader::new(file))).ok()
+}
+
 fn image_dimensions(source_path: &Path) -> Result<(u32, u32), String> {
+    if let Some(dimensions) = jpeg_dimensions(source_path) {
+        return Ok(dimensions);
+    }
+
     let mut reader = ImageReader::open(source_path)
         .map_err(|error| format!("Failed to open image thumbnail source: {error}"))?
         .with_guessed_format()
@@ -474,7 +518,25 @@ fn decode_gif_first_frame(source_path: &Path) -> Result<image::DynamicImage, Str
 fn decode_scaled_jpeg(source_path: &Path, max_dimension: u32) -> Result<DynamicImage, String> {
     let file = File::open(source_path)
         .map_err(|error| format!("Failed to open JPEG thumbnail source: {error}"))?;
-    let mut decoder = jpeg_decoder::Decoder::new(BufReader::new(file));
+    let size = file
+        .metadata()
+        .map_err(|error| format!("Failed to read JPEG thumbnail source: {error}"))?
+        .len();
+
+    if size > MAX_JPEG_SIZE_IN_MEMORY_BYTES {
+        return decode_scaled_jpeg_from(BufReader::new(file), max_dimension);
+    }
+
+    let mut content = Vec::with_capacity(size as usize);
+    file.take(MAX_JPEG_SIZE_IN_MEMORY_BYTES)
+        .read_to_end(&mut content)
+        .map_err(|error| format!("Failed to read JPEG thumbnail source: {error}"))?;
+    decode_scaled_jpeg_from(content.as_slice(), max_dimension)
+}
+
+fn decode_scaled_jpeg_from(source: impl Read, max_dimension: u32) -> Result<DynamicImage, String> {
+    let mut decoder = jpeg_decoder::Decoder::new(source);
+    scalable_jpeg_dimensions(&mut decoder)?;
     decoder.set_max_decoding_buffer_size(MAX_THUMBNAIL_DECODE_ALLOCATION_BYTES as usize);
     let edge = max_dimension.min(u32::from(u16::MAX)) as u16;
     let (width, height) = decoder
@@ -531,6 +593,9 @@ fn decode_image_thumbnail_source(
     let mut decoder = reader
         .into_decoder()
         .map_err(|error| format!("Failed to read image thumbnail source: {error}"))?;
+    // This decoder can read another size than the JPEG header check.
+    let (width, height) = decoder.dimensions();
+    validate_image_thumbnail_dimensions(width, height)?;
     let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
     let mut image = DynamicImage::from_decoder(decoder)
         .map_err(|error| format!("Failed to decode image thumbnail source: {error}"))?;
@@ -722,7 +787,57 @@ fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
         return image;
     }
 
-    image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
+    let fast = matches!(
+        image,
+        DynamicImage::ImageRgb8(_) | DynamicImage::ImageRgba8(_)
+    ) && u64::from(image.width()) * u64::from(image.height()) <= MAX_FAST_RESIZE_PIXELS;
+
+    fast.then(|| shrink_rgba8(&image, max_dimension))
+        .flatten()
+        .unwrap_or_else(|| {
+            image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
+        })
+}
+
+/// The same filter as `IMAGE_THUMBNAIL_RESIZE_FILTER`, about 20 times faster.
+fn shrink_rgba8(image: &DynamicImage, max_dimension: u32) -> Option<DynamicImage> {
+    use fast_image_resize::{images, FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
+
+    let (width, height) = fitted_dimensions(image.width(), image.height(), max_dimension);
+    let mut resized = images::Image::new(width, height, PixelType::U8x4);
+    let converted;
+    let pixels = match image {
+        DynamicImage::ImageRgba8(image) => image.as_raw(),
+        _ => {
+            converted = image.to_rgba8();
+            converted.as_raw()
+        }
+    };
+    let source =
+        images::ImageRef::new(image.width(), image.height(), pixels, PixelType::U8x4).ok()?;
+    let options = ResizeOptions::new()
+        .resize_alg(ResizeAlg::Convolution(FilterType::Bilinear))
+        .use_alpha(false);
+    Resizer::new()
+        .resize(&source, &mut resized, &options)
+        .ok()?;
+    let resized = DynamicImage::ImageRgba8(image::RgbaImage::from_raw(
+        width,
+        height,
+        resized.into_vec(),
+    )?);
+
+    Some(match image {
+        DynamicImage::ImageRgb8(_) => DynamicImage::ImageRgb8(resized.into_rgb8()),
+        _ => resized,
+    })
+}
+
+/// As `DynamicImage::resize` rounds them.
+fn fitted_dimensions(width: u32, height: u32, max_dimension: u32) -> (u32, u32) {
+    let ratio = f64::from(max_dimension) / f64::from(width.max(height));
+    let fit = |edge: u32| ((f64::from(edge) * ratio).round() as u32).max(1);
+    (fit(width), fit(height))
 }
 
 #[cfg(target_os = "linux")]
@@ -1227,11 +1342,12 @@ pub async fn cache_video_thumbnail(
 #[cfg(test)]
 mod tests {
     use super::{
-        decode_image_thumbnail_source, enforce_thumbnail_cache_limits,
-        generate_image_thumbnail_file, normalize_thumbnail_max_dimension,
-        path_is_same_or_descendant, thumbnail_cache_key, thumbnail_cache_stats,
-        validate_image_thumbnail_source, MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES,
-        MAX_THUMBNAIL_CACHE_ITEM_COUNT, MAX_THUMBNAIL_CACHE_SIZE_BYTES,
+        decode_image_thumbnail_source, decode_scaled_jpeg, enforce_thumbnail_cache_limits,
+        fit_within, generate_image_thumbnail_file, image_dimensions, jpeg_dimensions,
+        normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
+        thumbnail_cache_stats, validate_image_thumbnail_source, IMAGE_THUMBNAIL_RESIZE_FILTER,
+        MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
+        MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_DIMENSION,
         MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_PIXELS,
         THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
     };
@@ -1239,6 +1355,7 @@ mod tests {
     #[cfg(windows)]
     use super::{office_page_path, thumbnail_cache_path, warm_up_office, OfficeFile, OFFICE_SIZES};
     use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
+    use image::DynamicImage;
     use std::fs;
     use std::fs::File;
     use std::path::Path;
@@ -1363,10 +1480,100 @@ mod tests {
     }
 
     #[test]
+    fn jpeg_dimensions_need_only_the_header() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("photo.jpg");
+        write_test_jpeg(&path, 640, 320, Some(6));
+        let content = fs::read(&path).unwrap();
+        fs::write(&path, &content[..content.len() / 2]).unwrap();
+        assert_eq!(jpeg_dimensions(&path), Some((640, 320)));
+
+        let png_path = temp_dir.path().join("really-a-png.jpg");
+        write_test_png(&png_path, 30, 20);
+        assert_eq!(jpeg_dimensions(&png_path), None);
+        assert_eq!(image_dimensions(&png_path), Ok((30, 20)));
+
+        // Wider than the limit, with few pixels.
+        let wide_path = temp_dir.path().join("wide.jpg");
+        write_test_jpeg(&wide_path, MAX_THUMBNAIL_SOURCE_DIMENSION + 1, 8, None);
+        assert!(image_dimensions(&wide_path).is_err());
+    }
+
+    #[test]
+    fn a_small_lossless_header_does_not_hide_a_huge_jpeg() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("photo.jpg");
+        write_test_jpeg(&path, 64, 64, None);
+        let content = fs::read(&path).unwrap();
+        let header = content
+            .windows(2)
+            .position(|marker| marker == [0xff, 0xc0])
+            .unwrap();
+        let header_end = header + 2 + usize::from(content[header + 3]);
+        // Marker, length, precision, height, width, number of components, 3 bytes for each.
+        let mut lossless = content[header..header_end].to_vec();
+        lossless[1] = 0xc3;
+        for component in 0..3 {
+            lossless[12 + component * 3] = 0;
+        }
+        let mut huge = content[header..].to_vec();
+        huge[5..9].copy_from_slice(&[0x4e, 0x20, 0x4e, 0x20]);
+        fs::write(&path, [&content[..header], &lossless, &huge].concat()).unwrap();
+
+        assert_eq!(jpeg_dimensions(&path), None);
+        assert_eq!(image_dimensions(&path), Ok((20_000, 20_000)));
+        let error = decode_image_thumbnail_source(&path, 256).unwrap_err();
+        assert!(error.contains("too large"), "{error}");
+
+        // The decoder for small copies checks the size of the picture itself, too.
+        fs::write(&path, [&content[..header], &huge].concat()).unwrap();
+        let error = decode_scaled_jpeg(&path, 256).unwrap_err();
+        assert!(error.contains("too large"), "{error}");
+        fs::write(&path, [&content[..header], &lossless].concat()).unwrap();
+        let error = decode_scaled_jpeg(&path, 256).unwrap_err();
+        assert!(error.contains("Unsupported"), "{error}");
+    }
+
+    #[test]
+    fn pictures_shrink_like_the_image_crate() {
+        for (width, height) in [(500, 375), (375, 500), (1000, 563), (900, 3), (257, 256)] {
+            let picture =
+                DynamicImage::ImageRgba8(image::RgbaImage::from_fn(width, height, |x, y| {
+                    image::Rgba([x * 7, y * 5, x + y, x * 3].map(|value| (value % 256) as u8))
+                }));
+
+            for picture in [DynamicImage::ImageRgb8(picture.to_rgb8()), picture] {
+                let expected = picture.resize(256, 256, IMAGE_THUMBNAIL_RESIZE_FILTER);
+                let result = fit_within(picture, 256);
+
+                assert_eq!(result.color(), expected.color());
+                assert_eq!(result.width(), expected.width());
+                assert_eq!(result.height(), expected.height());
+                assert!(result
+                    .as_bytes()
+                    .iter()
+                    .zip(expected.as_bytes())
+                    .all(|(result, expected)| result.abs_diff(*expected) <= 2));
+            }
+        }
+    }
+
+    #[test]
     fn jpeg_thumbnail_follows_the_exif_orientation() {
         let temp_dir = tempfile::tempdir().unwrap();
 
         assert_eq!(jpeg_thumbnail(temp_dir.path(), Some(6)).0, 128);
+    }
+
+    #[test]
+    fn a_photo_is_decoded_small() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("photo.jpg");
+        write_test_jpeg(&path, 2400, 1200, Some(6));
+
+        let image = decode_scaled_jpeg(&path, 256).unwrap();
+
+        assert_eq!((image.width(), image.height()), (150, 300));
     }
 
     fn write_test_png(path: &Path, width: u32, height: u32) {
