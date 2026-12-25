@@ -27,6 +27,19 @@ import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { recordLifetimeStat } from '@/stores/storage/lifetime-stats-hooks';
 
+/** Sends the event for a finished job, a successful one unless `fields` say otherwise. */
+function finishJobEvent(jobId: string, fields: Record<string, unknown> = {}) {
+  eventListeners.get('copy-move-job-finished')!({
+    payload: {
+      jobId,
+      cancelled: false,
+      success: true,
+      error: null,
+      ...fields,
+    },
+  });
+}
+
 describe('cancelled job', () => {
   it('records the history of the items that were finished', async () => {
     setActivePinia(createPinia());
@@ -43,17 +56,13 @@ describe('cancelled job', () => {
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
 
-    eventListeners.get('copy-move-job-finished')!({
-      payload: {
-        jobId,
-        cancelled: true,
-        success: false,
-        error: null,
-        movedPaths: [{
-          from: '/a',
-          to: '/target/a',
-        }],
-      },
+    finishJobEvent(jobId, {
+      cancelled: true,
+      success: false,
+      movedPaths: [{
+        from: '/a',
+        to: '/target/a',
+      }],
     });
 
     expect((await job).cancelled).toBe(true);
@@ -90,13 +99,9 @@ describe('abort signal', () => {
     const cancel = ['cancel_copy_move_job', { jobId: request.jobId }];
     expect(mocks.invoke.mock.calls.slice(1)).toEqual([cancel]);
 
-    eventListeners.get('copy-move-job-finished')!({
-      payload: {
-        jobId: request.jobId,
-        cancelled: true,
-        success: false,
-        error: null,
-      },
+    finishJobEvent(request.jobId, {
+      cancelled: true,
+      success: false,
     });
     expect((await job).cancelled).toBe(true);
 
@@ -134,14 +139,7 @@ describe('abort signal', () => {
     });
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
-    eventListeners.get('copy-move-job-finished')!({
-      payload: {
-        jobId,
-        cancelled: false,
-        success: true,
-        error: null,
-      },
-    });
+    finishJobEvent(jobId);
     await job;
     abort.abort();
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
@@ -180,14 +178,9 @@ describe('finished job', () => {
       },
     });
     expect(useStatusCenterStore().getOperation(jobId)?.progress).toBe(70);
-    eventListeners.get('copy-move-job-finished')!({
-      payload: {
-        jobId,
-        success: true,
-        cancelled: false,
-        copiedCount: 1,
-        verifiedCount: 1,
-      },
+    finishJobEvent(jobId, {
+      copiedCount: 1,
+      verifiedCount: 1,
     });
     await job;
     expect(translate).toHaveBeenCalledWith('fileWorkflows.verified', { count: 1 });
@@ -210,13 +203,7 @@ describe('finished job', () => {
     });
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
-    eventListeners.get('copy-move-job-finished')!({
-      payload: {
-        jobId,
-        success: true,
-        copiedCount: 1,
-      },
-    });
+    finishJobEvent(jobId, { copiedCount: 1 });
     expect((await job).success).toBe(true);
     expect(showOperationToast).not.toHaveBeenCalled();
     expect(useUndoHistoryStore().undoStack).toEqual([entry]);
@@ -232,14 +219,9 @@ describe('finished job', () => {
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
 
-    eventListeners.get('copy-move-job-finished')!({
-      payload: {
-        jobId,
-        cancelled: false,
-        success: true,
-        error: 'the replaced item is at /target/old',
-        copiedCount: 1,
-      },
+    finishJobEvent(jobId, {
+      error: 'the replaced item is at /target/old',
+      copiedCount: 1,
     });
 
     expect((await job).success).toBe(true);
