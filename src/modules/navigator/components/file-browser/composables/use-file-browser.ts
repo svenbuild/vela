@@ -36,7 +36,7 @@ import { useFileBrowserLinkMetadata } from './use-file-browser-link-metadata';
 import { useFileBrowserItemCounts } from './use-file-browser-item-counts';
 import { useFileBrowserDirSizes } from './use-file-browser-dir-sizes';
 import { parseQuickSearchQuery } from '../utils/file-browser-quick-search-query';
-import { useFileBrowserDrag } from './use-file-browser-drag';
+import { useActiveFileBrowserDragState, useFileBrowserDrag } from './use-file-browser-drag';
 import { useFileBrowserInternalDropHandler } from './use-file-browser-internal-drop';
 import { useFileBrowserExternalDrop } from './use-file-browser-external-drop';
 import { useFileBrowserVirtualLayout } from './use-file-browser-virtual-layout';
@@ -132,7 +132,7 @@ function setupNavigationDataSource(
   options: UseFileBrowserOptions,
   onNavigationCleanup: (targetPath: string) => void,
   onEntriesUpdated: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
-  isRenaming: () => boolean,
+  isListHeld: () => boolean,
 ): DataSource {
   const userSettingsStore = useUserSettingsStore();
   const dismissalLayerStore = useDismissalLayerStore();
@@ -143,7 +143,7 @@ function setupNavigationDataSource(
     dirEntry => options.onCurrentDirEntryChange(dirEntry),
     onNavigationCleanup,
     onEntriesUpdated,
-    isRenaming,
+    isListHeld,
   );
 
   const filter = useFileBrowserFilter({
@@ -271,6 +271,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   const layout = getLayoutGetter(options);
 
   const scrollFolderPath = ref('');
+  const activeDrag = useActiveFileBrowserDragState();
   const dataSource = setupNavigationDataSource(options, (targetPath) => {
     folderMemory.rememberSelection();
     // The loading view replaces the list before the path changes, so the old folder keeps its scroll position.
@@ -278,7 +279,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     selection.clearSelection();
     selection.resetMouseState();
     boxSelection.stopBoxSelection();
-  }, entriesByPath => selection.updateSelectedEntries(entriesByPath), () => selection.renameState.value.isActive);
+  }, entriesByPath => selection.updateSelectedEntries(entriesByPath), () => selection.renameState.value.isActive || activeDrag.value.isActive);
   const visualEntries = computed(() => dataSource.entries.value);
   const grouping = dataSource.grouping;
 

@@ -105,6 +105,7 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   DIR_WATCHER_DEBOUNCE_MS,
   DIR_WATCHER_FIRST_DELAY_MS,
+  DIR_WATCHER_HUNG_READ_MS,
   DIR_WATCHER_MAX_PAUSE_MS,
 } from '@/modules/navigator/constants/dir-watcher';
 
@@ -695,6 +696,42 @@ describe('useFileBrowserNavigation changes by other programs', () => {
 
       await vi.advanceTimersByTimeAsync(120_000);
       expect(folder.reads).toHaveLength(2);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('shows changes again a while after a read that never returns', async () => {
+    const folder = await watchFolder(20);
+    resolveDirectoryContentsMock.mockImplementationOnce(() => new Promise(() => {}));
+
+    try {
+      folder.change();
+      await vi.advanceTimersByTimeAsync(1000);
+      folder.change();
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS / 2);
+      expect(folder.reads).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(DIR_WATCHER_HUNG_READ_MS);
+      expect(folder.reads).toHaveLength(1);
+    }
+    finally {
+      folder.close();
+    }
+  });
+
+  it('shows a folder whose reads take longer than a hanging one may, while it keeps changing', async () => {
+    const folder = await watchFolder(DIR_WATCHER_HUNG_READ_MS * 1.5);
+    const shown = folder.navigation.dirContents.value;
+
+    try {
+      for (let elapsed = 0; elapsed < DIR_WATCHER_HUNG_READ_MS * 3; elapsed += 1000) {
+        folder.change();
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+
+      expect(folder.navigation.dirContents.value).not.toBe(shown);
     }
     finally {
       folder.close();

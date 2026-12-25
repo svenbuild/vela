@@ -54,6 +54,7 @@ import {
 import {
   DIR_WATCHER_DEBOUNCE_MS,
   DIR_WATCHER_FIRST_DELAY_MS,
+  DIR_WATCHER_HUNG_READ_MS,
   DIR_WATCHER_MAX_PAUSE_MS,
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
@@ -112,7 +113,8 @@ export function useFileBrowserNavigation(
   onNavigationComplete?: (dirEntry: DirEntry | null) => void,
   onSelectionClear?: (targetPath: string) => void,
   onEntriesUpdated?: (entriesByPath: ReadonlyMap<string, DirEntry>) => void,
-  isRenaming?: () => boolean,
+  /** The rows must stay in place now, for example under a name field or a drag. */
+  isListHeld?: () => boolean,
 ) {
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
@@ -172,6 +174,8 @@ export function useFileBrowserNavigation(
   let watcherRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherRefreshReadyAt = 0;
   let runningRead: symbol | null = null;
+  let runningReadStartedAt = 0;
+  let hungReadMs = DIR_WATCHER_HUNG_READ_MS;
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
@@ -296,9 +300,15 @@ export function useFileBrowserNavigation(
 
     const startedAt = performance.now();
 
+    if (runningRead && startedAt - runningReadStartedAt >= hungReadMs) {
+      // Twice as long next time, so a folder that is only very slow gets shown.
+      runningRead = null;
+      hungReadMs *= 2;
+    }
+
     // The older result of a running read could replace a newer one. New rows would move the
-    // renamed item away from under its name field.
-    if (runningRead || isRenaming?.() || startedAt < watcherRefreshReadyAt) {
+    // renamed item away from under its name field, or another folder under a dragged file.
+    if (runningRead || isListHeld?.() || startedAt < watcherRefreshReadyAt) {
       scheduleWatcherRefresh();
       return;
     }
@@ -655,6 +665,7 @@ export function useFileBrowserNavigation(
     requestGeneration = ++silentRefreshGeneration;
     isRefreshing.value = !isAutomatic;
     const read = runningRead = Symbol('read');
+    runningReadStartedAt = performance.now();
 
     try {
       const readOptions = createReadDirOptions(refreshPath);
@@ -679,7 +690,7 @@ export function useFileBrowserNavigation(
 
       const currentTab = tab();
 
-      if (isStale() || (isAutomatic && isRenaming?.())) {
+      if (isStale() || (isAutomatic && isListHeld?.())) {
         return;
       }
 
@@ -826,6 +837,7 @@ export function useFileBrowserNavigation(
 
     error.value = null;
     const read = runningRead = Symbol('read');
+    runningReadStartedAt = performance.now();
 
     if (!preserveSelection) {
       onSelectionClear?.(normalizedPath);
