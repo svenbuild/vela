@@ -17,6 +17,18 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+#[cfg(windows)]
+use windows_sys::Win32::{
+    Foundation::{CloseHandle, ERROR_REQUEST_ABORTED, HANDLE, INVALID_HANDLE_VALUE},
+    Storage::FileSystem::{
+        CopyFileExW, CreateFileW, FileRenameInfoEx, GetFileAttributesW, GetFileInformationByHandle,
+        MoveFileExW, SetFileAttributesW, SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+        DELETE, FILE_ATTRIBUTE_HIDDEN, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+        FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+        INVALID_FILE_ATTRIBUTES, MOVEFILE_REPLACE_EXISTING, OPEN_EXISTING,
+    },
+    System::WindowsProgramming::{COPY_FILE_FAIL_IF_EXISTS, PROGRESS_CANCEL, PROGRESS_CONTINUE},
+};
 
 mod verification;
 use verification::{verified_entries, verify_entry, CopiedKind};
@@ -291,11 +303,6 @@ fn copy_file_cancellable(
     dest: &Path,
     cancel: &Arc<AtomicBool>,
 ) -> std::io::Result<u64> {
-    const PROGRESS_CONTINUE: u32 = 0;
-    const PROGRESS_CANCEL: u32 = 1;
-    const COPY_FILE_FAIL_IF_EXISTS: u32 = 0x1;
-    const ERROR_REQUEST_ABORTED: i32 = 1235;
-
     struct CopyCallbackState {
         cancel: Arc<AtomicBool>,
         reported_bytes: u64,
@@ -308,8 +315,8 @@ fn copy_file_cancellable(
         _stream_bytes_transferred: i64,
         _stream_number: u32,
         _callback_reason: u32,
-        _source_file: *mut std::ffi::c_void,
-        _destination_file: *mut std::ffi::c_void,
+        _source_file: HANDLE,
+        _destination_file: HANDLE,
         data: *const std::ffi::c_void,
     ) -> u32 {
         let state = unsafe { &mut *(data as *mut CopyCallbackState) };
@@ -348,7 +355,7 @@ fn copy_file_cancellable(
 
     let error = std::io::Error::last_os_error();
     remove_progress_bytes(state.reported_bytes);
-    if error.raw_os_error() == Some(ERROR_REQUEST_ABORTED) {
+    if error.raw_os_error() == Some(ERROR_REQUEST_ABORTED as i32) {
         let _ = fs::remove_file(dest);
         return Err(cancelled_io_error());
     }
@@ -1182,54 +1189,37 @@ fn source_stamp(path: &Path) -> Option<SourceStamp> {
 }
 
 #[cfg(windows)]
-#[repr(C)]
-#[derive(Default)]
-struct ByHandleFileInformation {
-    file_attributes: u32,
-    creation_time: [u32; 2],
-    last_access_time: [u32; 2],
-    last_write_time: [u32; 2],
-    volume_serial_number: u32,
-    file_size_high: u32,
-    file_size_low: u32,
-    number_of_links: u32,
-    file_index_high: u32,
-    file_index_low: u32,
-}
-
-#[cfg(windows)]
 fn source_stamp(path: &Path) -> Option<SourceStamp> {
-    const FILE_READ_ATTRIBUTES: u32 = 0x80;
-    const SHARE_ALL: u32 = 0x7;
-    const OPEN_EXISTING: u32 = 3;
-    const BACKUP_SEMANTICS_AND_REPARSE_POINT: u32 = 0x0200_0000 | 0x0020_0000;
-
     let wide = wide_path(path);
     let handle = unsafe {
         CreateFileW(
             wide.as_ptr(),
             FILE_READ_ATTRIBUTES,
-            SHARE_ALL,
-            std::ptr::null_mut(),
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            std::ptr::null(),
             OPEN_EXISTING,
-            BACKUP_SEMANTICS_AND_REPARSE_POINT,
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
             std::ptr::null_mut(),
         )
     };
     if invalid_handle(handle) {
         return None;
     }
-    let mut info = ByHandleFileInformation::default();
+    // SAFETY: the struct only holds numbers, for which zeros are valid.
+    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
     let read = unsafe { GetFileInformationByHandle(handle, &mut info) };
     unsafe { CloseHandle(handle) };
     let join = |high: u32, low: u32| ((high as u64) << 32) | low as u64;
     (read != 0).then(|| SourceStamp {
         identity: (
-            info.volume_serial_number as u64,
-            join(info.file_index_high, info.file_index_low),
+            info.dwVolumeSerialNumber as u64,
+            join(info.nFileIndexHigh, info.nFileIndexLow),
         ),
-        size: join(info.file_size_high, info.file_size_low),
-        modified: join(info.last_write_time[1], info.last_write_time[0]) as i128,
+        size: join(info.nFileSizeHigh, info.nFileSizeLow),
+        modified: join(
+            info.ftLastWriteTime.dwHighDateTime,
+            info.ftLastWriteTime.dwLowDateTime,
+        ) as i128,
     })
 }
 
@@ -1430,9 +1420,6 @@ fn free_sibling_path(dest: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("No free temporary name in {}", parent.display()))
 }
 
-#[cfg(windows)]
-const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
-
 /// Hides a temporary name in Explorer. Returns whether it was hidden here, so the attribute can
 /// be taken off again once the item has its real name.
 fn hide_temporary(path: &Path) -> bool {
@@ -1440,7 +1427,7 @@ fn hide_temporary(path: &Path) -> bool {
     {
         let wide = wide_path(path);
         let attributes = unsafe { GetFileAttributesW(wide.as_ptr()) };
-        attributes != u32::MAX
+        attributes != INVALID_FILE_ATTRIBUTES
             && attributes & FILE_ATTRIBUTE_HIDDEN == 0
             && unsafe { SetFileAttributesW(wide.as_ptr(), attributes | FILE_ATTRIBUTE_HIDDEN) } != 0
     }
@@ -1456,7 +1443,7 @@ fn unhide(path: &Path, hidden_here: bool) {
     if hidden_here {
         let wide = wide_path(path);
         let attributes = unsafe { GetFileAttributesW(wide.as_ptr()) };
-        if attributes != u32::MAX {
+        if attributes != INVALID_FILE_ATTRIBUTES {
             unsafe { SetFileAttributesW(wide.as_ptr(), attributes & !FILE_ATTRIBUTE_HIDDEN) };
         }
     }
@@ -1489,7 +1476,6 @@ fn retry_transient<T>(mut action: impl FnMut() -> std::io::Result<T>) -> std::io
 fn replace_file(from: &Path, dest: &Path) -> std::io::Result<()> {
     #[cfg(windows)]
     {
-        const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
         let (from_wide, dest_wide) = (wide_path(from), wide_path(dest));
         retry_transient(|| {
             let moved = unsafe {
@@ -2552,8 +2538,8 @@ fn wide_path(path: &Path) -> Vec<u16> {
 }
 
 #[cfg(windows)]
-fn invalid_handle(handle: *mut std::ffi::c_void) -> bool {
-    handle.is_null() || handle == -1isize as *mut std::ffi::c_void
+fn invalid_handle(handle: HANDLE) -> bool {
+    handle.is_null() || handle == INVALID_HANDLE_VALUE
 }
 
 #[cfg(windows)]
@@ -2571,21 +2557,13 @@ fn rename_exclusive_windows(from: &Path, to: &Path) -> std::io::Result<()> {
 
 #[cfg(windows)]
 fn rename_case_in_place(source: &Path, dest: &Path) -> std::io::Result<()> {
-    const DELETE_ACCESS: u32 = 0x0001_0000;
-    const FILE_SHARE_READ: u32 = 0x0000_0001;
-    const FILE_SHARE_WRITE: u32 = 0x0000_0002;
-    const FILE_SHARE_DELETE: u32 = 0x0000_0004;
-    const OPEN_EXISTING: u32 = 3;
-    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-    const FILE_RENAME_INFO_EX: i32 = 22;
-
     let source_wide = wide_path(source);
     let handle = unsafe {
         CreateFileW(
             source_wide.as_ptr(),
-            DELETE_ACCESS,
+            DELETE,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-            std::ptr::null_mut(),
+            std::ptr::null(),
             OPEN_EXISTING,
             FILE_FLAG_BACKUP_SEMANTICS,
             std::ptr::null_mut(),
@@ -2600,7 +2578,7 @@ fn rename_case_in_place(source: &Path, dest: &Path) -> std::io::Result<()> {
     let renamed = unsafe {
         SetFileInformationByHandle(
             handle,
-            FILE_RENAME_INFO_EX,
+            FileRenameInfoEx,
             buffer.as_ptr().cast(),
             buffer.len() as u32,
         )
@@ -2651,61 +2629,6 @@ fn windows_case_rename_done(source: &Path, dest: &Path, new_name: &OsStr) -> boo
         ObservedName::Found(stored_name) => stored_name.as_os_str() == new_name,
         ObservedName::Missing | ObservedName::Unreadable => true,
     }
-}
-
-#[cfg(windows)]
-extern "system" {
-    fn CreateFileW(
-        file_name: *const u16,
-        desired_access: u32,
-        share_mode: u32,
-        security_attributes: *mut std::ffi::c_void,
-        creation_disposition: u32,
-        flags_and_attributes: u32,
-        template_file: *mut std::ffi::c_void,
-    ) -> *mut std::ffi::c_void;
-
-    fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
-
-    fn MoveFileExW(existing_name: *const u16, new_name: *const u16, flags: u32) -> i32;
-
-    fn GetFileAttributesW(file_name: *const u16) -> u32;
-
-    fn SetFileAttributesW(file_name: *const u16, attributes: u32) -> i32;
-
-    fn GetFileInformationByHandle(
-        file: *mut std::ffi::c_void,
-        information: *mut ByHandleFileInformation,
-    ) -> i32;
-
-    #[allow(clippy::type_complexity)]
-    fn CopyFileExW(
-        existing_file_name: *const u16,
-        new_file_name: *const u16,
-        progress_routine: Option<
-            unsafe extern "system" fn(
-                i64,
-                i64,
-                i64,
-                i64,
-                u32,
-                u32,
-                *mut std::ffi::c_void,
-                *mut std::ffi::c_void,
-                *const std::ffi::c_void,
-            ) -> u32,
-        >,
-        data: *const std::ffi::c_void,
-        cancel: *mut i32,
-        copy_flags: u32,
-    ) -> i32;
-
-    fn SetFileInformationByHandle(
-        file: *mut std::ffi::c_void,
-        file_information_class: i32,
-        file_information: *const std::ffi::c_void,
-        buffer_size: u32,
-    ) -> i32;
 }
 
 fn rename_through_temporary(

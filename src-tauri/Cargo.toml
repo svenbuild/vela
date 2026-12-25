@@ -166,7 +166,10 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
     "Win32_System_Environment",
+    "Win32_System_WindowsProgramming",
 ] }
 
 [profile.dev]
