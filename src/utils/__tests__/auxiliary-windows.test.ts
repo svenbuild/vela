@@ -260,6 +260,48 @@ describe('auxiliary-windows', () => {
     expect(createAuxiliaryWindowMock).toHaveBeenCalledWith('quick-view');
   });
 
+  it('uses the window already starting when the user presses Space during prelaunch', async () => {
+    const { prelaunchConfiguredAuxiliaryWindows, runAuxiliaryWindowTask } = await import('@/utils/auxiliary-windows');
+    const prepared = createQuickViewWindowStub();
+    let windows: typeof prepared[] = [];
+    let opened: Promise<unknown> | undefined;
+    getAllWindowsMock.mockImplementation(async () => windows);
+    destroyMock.mockImplementation(async () => {
+      windows = [];
+    });
+    createAuxiliaryWindowMock.mockImplementationOnce(() => {
+      windows = [prepared];
+      opened = runAuxiliaryWindowTask('quick-view', async ({ window }) => window);
+    });
+
+    await prelaunchConfiguredAuxiliaryWindows();
+
+    await expect(opened).resolves.toBe(prepared);
+    expect(createAuxiliaryWindowMock).toHaveBeenCalledTimes(1);
+    expect(destroyMock).not.toHaveBeenCalled();
+  });
+
+  it('still closes the starting window if prelaunch is turned off while it loads', async () => {
+    const { prelaunchConfiguredAuxiliaryWindows, applyAuxiliaryWindowPrelaunchSetting } = await import('@/utils/auxiliary-windows');
+    let windows: ReturnType<typeof createQuickViewWindowStub>[] = [];
+    let disabled: Promise<void> | undefined;
+    getAllWindowsMock.mockImplementation(async () => windows);
+    destroyMock.mockImplementation(async () => {
+      windows = [];
+    });
+    createAuxiliaryWindowMock.mockImplementationOnce(() => {
+      windows = [createQuickViewWindowStub()];
+      performanceSettings.prelaunchQuickViewWindow = false;
+      disabled = applyAuxiliaryWindowPrelaunchSetting('quick-view', false);
+    });
+
+    await prelaunchConfiguredAuxiliaryWindows();
+    await disabled;
+
+    expect(destroyMock).toHaveBeenCalledTimes(1);
+    expect(windows).toEqual([]);
+  });
+
   it('returns null when acquire is called outside the main webview', async () => {
     getCurrentWebviewWindowMock.mockReturnValue({ label: 'quick-view' });
 

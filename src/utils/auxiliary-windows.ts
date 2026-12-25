@@ -307,12 +307,8 @@ async function createAuxiliaryWindow(
   }
 
   if (!isOperationCurrent(label, generation)) {
-    const createdWindow = await findAuxiliaryWindow(label);
-
-    if (createdWindow) {
-      await closeAuxiliaryWindow(createdWindow, label);
-    }
-
+    // The next operation is already queued. It will either use this ready window
+    // or close it according to the current prelaunch setting.
     return null;
   }
 
