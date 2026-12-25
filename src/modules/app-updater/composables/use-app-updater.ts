@@ -19,20 +19,6 @@ const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 // GitHub allows 60 unauthenticated requests per hour and caches the feed for 1 minute.
 const CHECK_COOLDOWN_MS = 60 * 1000;
 
-const EMULATE_UPDATE_CHECK_IN_DEV = false;
-const EMULATED_CURRENT_VERSION_FOR_UPDATE_CHECK = '2.0.0';
-
-const EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST
-  = import.meta.env.DEV && EMULATE_UPDATE_CHECK_IN_DEV;
-
-function effectiveCurrentVersionForUpdater(realVersion: string): string {
-  if (!EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
-    return realVersion;
-  }
-
-  return EMULATED_CURRENT_VERSION_FOR_UPDATE_CHECK;
-}
-
 interface UpdateCheckResult {
   updateAvailable: boolean;
   latestVersion: string;
@@ -112,17 +98,16 @@ export function useAppUpdater() {
   async function initVersion() {
     if (!currentVersion.value) {
       try {
-        const realVersion = await getVersion();
-        currentVersion.value = effectiveCurrentVersionForUpdater(realVersion);
+        currentVersion.value = await getVersion();
       }
       catch {
-        currentVersion.value = effectiveCurrentVersionForUpdater('0.0.0');
+        currentVersion.value = '0.0.0';
       }
     }
   }
 
   async function checkForUpdates(): Promise<UpdateInfo | null> {
-    if (isDownloading.value || (isCooldownActive() && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST)) {
+    if (isDownloading.value || isCooldownActive()) {
       return updateInfo.value;
     }
 
@@ -132,20 +117,16 @@ export function useAppUpdater() {
     try {
       await initVersion();
 
-      const effectiveCurrentVersion = effectiveCurrentVersionForUpdater(currentVersion.value);
-
       const result = await invoke<UpdateCheckResult>('check_for_updates', {
-        currentVersion: effectiveCurrentVersion,
+        currentVersion: currentVersion.value,
       });
 
-      if (!EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
-        await persistCheckTimestamp();
-      }
+      await persistCheckTimestamp();
 
       if (result.updateAvailable) {
         const info: UpdateInfo = {
           latestVersion: result.latestVersion,
-          currentVersion: effectiveCurrentVersion,
+          currentVersion: currentVersion.value,
           releaseUrl: result.releaseUrl,
           installerDownloadUrl: result.installerDownloadUrl ?? null,
           installerFileName: result.installerFileName ?? null,
