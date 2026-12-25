@@ -12,7 +12,10 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use futures_util::TryStreamExt;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt};
+use tokio::sync::Semaphore;
 use tokio_util::io::ReaderStream;
+
+use crate::image_thumbnails::{shared_picture_preview, SHARED_PREVIEW_MAX_TIME};
 
 /// Bytes of shared files sent since the app started; the app adds the growth to its stats.
 static LAN_BYTES_SENT: AtomicU64 = AtomicU64::new(0);
@@ -229,7 +232,10 @@ pub(super) async fn stream_file_response(
     let Ok(file) = tokio::fs::File::open(path).await else {
         return internal_error("Failed to read file");
     };
-    let tag = image_tag(&file, path).await;
+    let tag = match file.metadata().await {
+        Ok(metadata) => image_tag(&metadata, path, ""),
+        Err(_) => None,
+    };
     let response = stream_open_file(file, path, request_headers, render_html, true).await;
     match tag {
         Some(tag) if !response.status().is_server_error() => {
@@ -240,14 +246,14 @@ pub(super) async fn stream_file_response(
 }
 
 /// Only for images: a player joins ranges of a video, which a weak ETag does not allow.
-async fn image_tag(file: &tokio::fs::File, path: &Path) -> Option<HeaderValue> {
+/// `kind` tells a preview from the original.
+fn image_tag(metadata: &std::fs::Metadata, path: &Path, kind: &str) -> Option<HeaderValue> {
     if mime_guess::from_path(path).first()?.type_() != "image" {
         return None;
     }
-    let metadata = file.metadata().await.ok()?;
     let modified = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
     HeaderValue::from_str(&format!(
-        "W/\"{:x}-{:x}\"",
+        "W/\"{:x}-{:x}{kind}\"",
         metadata.len(),
         modified.as_nanos()
     ))
@@ -283,6 +289,91 @@ fn revalidated(mut response: Response, tag: &HeaderValue, request_headers: &Head
     response
 }
 
+/// Longest edge of the pictures in the overview.
+const PREVIEW_DIMENSION: u32 = 320;
+/// For all shares together: a page asks for many pictures at once.
+const MAX_RUNNING_PREVIEWS: usize = 3;
+static PREVIEW_SLOTS: Semaphore = Semaphore::const_new(MAX_RUNNING_PREVIEWS);
+
+/// The file, or with `preview` a small copy of it when there is one.
+pub(super) async fn file_or_preview_response(
+    path: &Path,
+    request_headers: &HeaderMap,
+    render_html: bool,
+    preview: bool,
+) -> Response {
+    // A shared web page can have links of its own that look like this.
+    if preview && !render_html {
+        if let Some(response) = preview_response(path, request_headers).await {
+            return response;
+        }
+    }
+    stream_file_response(path, request_headers, render_html).await
+}
+
+async fn preview_response(path: &Path, request_headers: &HeaderMap) -> Option<Response> {
+    let metadata = tokio::fs::metadata(path).await.ok()?;
+    // The browser got the original last time, because there is no preview of this version.
+    if has_tag(request_headers, &image_tag(&metadata, path, "")?) {
+        return None;
+    }
+    let tag = image_tag(&metadata, path, &format!("-{PREVIEW_DIMENSION}"))?;
+    let content = if has_tag(request_headers, &tag) {
+        Vec::new()
+    } else {
+        let source = path.to_path_buf();
+        let preview = in_preview_slot(move || shared_picture_preview(&source, PREVIEW_DIMENSION));
+        // Also ends the wait behind a drive that does not answer or a visitor who asks for a lot.
+        tokio::time::timeout(SHARED_PREVIEW_MAX_TIME, preview)
+            .await
+            .ok()??
+            .unwrap_or_else(|error| {
+                log::debug!("LAN share sends the original: {error}");
+                None
+            })?
+    };
+    let response = file_headers(path, false)
+        .header(header::CONTENT_LENGTH, content.len())
+        .body(file_body(std::io::Cursor::new(content), true))
+        .ok()?;
+    Some(revalidated(response, &tag, request_headers))
+}
+
+/// A visitor who leaves while waiting frees the place in the queue. A job that already runs
+/// keeps its slot to the end, so there are never more than `MAX_RUNNING_PREVIEWS`.
+async fn in_preview_slot<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    let slot = PREVIEW_SLOTS.acquire().await.ok()?;
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        job()
+    })
+    .await
+    .ok()
+}
+
+/// Type, name and the headers that keep a shown file from running anything.
+fn file_headers(path: &Path, render_html: bool) -> axum::http::response::Builder {
+    let mime = mime_guess::from_path(path)
+        .first_or_octet_stream()
+        .to_string();
+    let file_name = path.file_name().unwrap_or_default().to_string_lossy();
+    let headers = Response::builder()
+        .header(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap())
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(
+            header::CONTENT_DISPOSITION,
+            build_content_disposition(&file_name, &mime, render_html),
+        );
+    // No script in a shown file can reach the other shares; PDF viewers do not run sandboxed.
+    if is_web_page(&mime, render_html) {
+        headers.header(header::CONTENT_SECURITY_POLICY, WEB_PAGE_CSP)
+    } else if mime != "application/pdf" {
+        headers.header(header::CONTENT_SECURITY_POLICY, "sandbox")
+    } else {
+        headers
+    }
+}
+
 /// Streams an already opened file; `path` only gives the MIME type and file name.
 /// `count_sent`: the bytes count as shared over the LAN.
 pub(crate) async fn stream_open_file(
@@ -296,28 +387,7 @@ pub(crate) async fn stream_open_file(
         return internal_error("Failed to read file");
     };
     let total_size = metadata.len();
-    let mime = mime_guess::from_path(path)
-        .first_or_octet_stream()
-        .to_string();
-    let file_name = path
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .to_string();
-    let mut response = Response::builder()
-        .header(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap())
-        .header(header::ACCEPT_RANGES, "bytes")
-        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
-        .header(
-            header::CONTENT_DISPOSITION,
-            build_content_disposition(&file_name, &mime, render_html),
-        );
-    // No script in a shown file can reach the other shares; PDF viewers do not run sandboxed.
-    if is_web_page(&mime, render_html) {
-        response = response.header(header::CONTENT_SECURITY_POLICY, WEB_PAGE_CSP);
-    } else if mime != "application/pdf" {
-        response = response.header(header::CONTENT_SECURITY_POLICY, "sandbox");
-    }
+    let response = file_headers(path, render_html).header(header::ACCEPT_RANGES, "bytes");
 
     let response = match parse_range_header(request_headers.get(header::RANGE), total_size) {
         RangeRequest::Full => response
@@ -490,6 +560,86 @@ mod tests {
         set_modified(modified);
         let changed = conditional(&path, Some(&tag), false).await;
         assert_eq!(changed.status(), StatusCode::OK);
+    }
+
+    /// For tests that keep all places: two at once would wait for each other.
+    static ALL_SLOTS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    #[tokio::test(start_paused = true)]
+    async fn a_visitor_does_not_wait_for_a_blocked_preview() {
+        let _all_slots = ALL_SLOTS.lock().await;
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("photo.jpg");
+        image::RgbImage::from_fn(900, 600, |x, y| image::Rgb([x as u8, y as u8, 9]))
+            .save(&path)
+            .unwrap();
+        let _blocked = PREVIEW_SLOTS
+            .acquire_many(MAX_RUNNING_PREVIEWS as u32)
+            .await
+            .unwrap();
+        let response = file_or_preview_response(&path, &HeaderMap::new(), false, true).await;
+        let size = path.metadata().unwrap().len();
+        assert_eq!(
+            response.headers()[header::CONTENT_LENGTH],
+            HeaderValue::from(size)
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn only_three_previews_are_made_at_once() {
+        static RUNNING: AtomicU64 = AtomicU64::new(0);
+        let jobs = (0..12).map(|_| {
+            in_preview_slot(|| {
+                let running = RUNNING.fetch_add(1, Ordering::SeqCst) + 1;
+                std::thread::sleep(std::time::Duration::from_millis(15));
+                RUNNING.fetch_sub(1, Ordering::SeqCst);
+                running
+            })
+        });
+        let most = futures_util::future::join_all(jobs)
+            .await
+            .into_iter()
+            .map(Option::unwrap)
+            .max()
+            .unwrap();
+        assert!(most <= 3, "{most} at once");
+    }
+
+    #[tokio::test]
+    async fn a_visitor_who_leaves_frees_only_a_waiting_place() {
+        let _all_slots = ALL_SLOTS.lock().await;
+        let (finish, wait) = std::sync::mpsc::channel::<()>();
+        let wait = std::sync::Arc::new(std::sync::Mutex::new(wait));
+        let (started, mut starts) = tokio::sync::mpsc::unbounded_channel();
+        let mut running: Vec<_> = (0..MAX_RUNNING_PREVIEWS)
+            .map(|_| {
+                let (wait, started) = (wait.clone(), started.clone());
+                Box::pin(in_preview_slot(move || {
+                    started.send(()).unwrap();
+                    let _ = wait.lock().unwrap().recv();
+                }))
+            })
+            .collect();
+        for job in &mut running {
+            while futures_util::poll!(job.as_mut()).is_pending() && starts.try_recv().is_err() {
+                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+            }
+        }
+        // Their visitors leave, but the decoders still run: nobody else gets in.
+        drop(running);
+        let (ran, mut has_run) = tokio::sync::oneshot::channel();
+        let mut leaving = Box::pin(in_preview_slot(move || ran.send(()).unwrap()));
+        let mut staying = Box::pin(in_preview_slot(|| ()));
+        assert!(futures_util::poll!(leaving.as_mut()).is_pending());
+        assert!(futures_util::poll!(staying.as_mut()).is_pending());
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+        assert!(futures_util::poll!(staying.as_mut()).is_pending());
+
+        drop(leaving);
+        drop(finish);
+        let done = tokio::time::timeout(std::time::Duration::from_secs(10), staying).await;
+        assert_eq!(done.unwrap(), Some(()));
+        assert!(has_run.try_recv().is_err(), "nobody waits for this preview");
     }
 
     #[tokio::test]

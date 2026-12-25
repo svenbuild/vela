@@ -11,6 +11,9 @@ the heading format `## [version] - date`.
   the page is reloaded or the photo is opened again. Photos of shares without a
   password can stay in the visitor's browser cache for that; with a password
   nothing is kept, as before.
+- LAN share: the photo overview loads small previews of JPEG and PNG pictures
+  instead of the full photos, so it shows much sooner. Opening a photo still
+  loads the original.
 
 ## [1.2.2] - 2026-12-25
 

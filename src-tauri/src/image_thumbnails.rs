@@ -4,11 +4,11 @@
 
 use std::fs;
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Read};
+use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
@@ -43,6 +43,9 @@ const MAX_JPEG_SIZE_IN_MEMORY_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_FAST_RESIZE_PIXELS: u64 = 9_000_000;
 const RAW_IMAGE_VIEW_MAX_DIMENSION: u32 = 2560;
 const RAW_IMAGE_VIEW_JPEG_QUALITY: u8 = 90;
+const SHARED_PREVIEW_JPEG_QUALITY: u8 = 80;
+/// Longest time for a preview on the LAN share page, then the visitor gets the original.
+pub(crate) const SHARED_PREVIEW_MAX_TIME: Duration = Duration::from_secs(3);
 
 static IMAGE_THUMBNAIL_CACHE_FILE_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 static IMAGE_THUMBNAIL_CACHE_MAINTENANCE: Lazy<Mutex<ThumbnailCacheMaintenanceState>> =
@@ -573,16 +576,119 @@ fn write_image_thumbnail(
 ) -> Result<(), String> {
     let file = File::create(thumbnail_path)
         .map_err(|error| format!("Failed to create image thumbnail: {error}"))?;
-    let writer = BufWriter::new(file);
+    encode_png(thumbnail, BufWriter::new(file))
+}
+
+fn encode_png(image: &DynamicImage, writer: impl Write) -> Result<(), String> {
     let encoder = PngEncoder::new_with_quality(
         writer,
         IMAGE_THUMBNAIL_PNG_COMPRESSION,
         IMAGE_THUMBNAIL_PNG_FILTER,
     );
 
-    thumbnail
+    image
         .write_with_encoder(encoder)
         .map_err(|error| format!("Failed to write image thumbnail: {error}"))
+}
+
+fn encode_jpeg(image: &DynamicImage, writer: impl Write, quality: u8) -> Result<(), String> {
+    DynamicImage::ImageRgb8(image.to_rgb8())
+        .write_with_encoder(JpegEncoder::new_with_quality(writer, quality))
+        .map_err(|error| format!("Failed to write JPEG: {error}"))
+}
+
+/// Ends the reading at a set time: a small JPEG can hold thousands of scans, which would keep
+/// the decoder busy for hours.
+struct ReadUntil<R> {
+    source: R,
+    deadline: Instant,
+}
+
+impl<R: Read> Read for ReadUntil<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        if Instant::now() >= self.deadline {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        self.source.read(buffer)
+    }
+}
+
+/// A small copy of a JPEG or PNG for the LAN share page, in the same format. None when the
+/// original has to do: small files, other formats and rare kinds of JPEG, a wrong extension,
+/// files that reading would download. Only Vela's own decoders read the file and nothing is written to the disk.
+pub(crate) fn shared_picture_preview(
+    source_path: &Path,
+    max_dimension: u32,
+) -> Result<Option<Vec<u8>>, String> {
+    let format = match image::ImageFormat::from_path(source_path) {
+        Ok(format @ (image::ImageFormat::Jpeg | image::ImageFormat::Png)) => format,
+        _ => return Ok(None),
+    };
+    let metadata = fs::metadata(source_path)
+        .map_err(|error| format!("Failed to read image metadata: {error}"))?;
+    // Before anything is read: some decoders load the whole file for the header.
+    if metadata.len() > MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES {
+        return Ok(None);
+    }
+    #[cfg(windows)]
+    if is_online_only(&metadata) {
+        return Ok(None);
+    }
+    if crate::dir_reader::path_is_on_fylvo_drive(&source_path.to_string_lossy()) {
+        return Ok(None);
+    }
+    let mut reader = ImageReader::open(source_path)
+        .and_then(ImageReader::with_guessed_format)
+        .map_err(|error| format!("Failed to detect image format: {error}"))?;
+    if reader.format() != Some(format) {
+        return Ok(None);
+    }
+
+    let is_jpeg = format == image::ImageFormat::Jpeg;
+    let dimensions = if is_jpeg {
+        jpeg_dimensions(source_path)
+    } else {
+        reader.limits(thumbnail_decode_limits());
+        let decoder = reader
+            .into_decoder()
+            .map_err(|error| format!("Failed to read image header: {error}"))?;
+        // 16 bit colours take twice the memory for the same number of pixels.
+        (decoder.total_bytes() <= MAX_THUMBNAIL_DECODE_ALLOCATION_BYTES)
+            .then(|| decoder.dimensions())
+    };
+    let Some((width, height)) = dimensions else {
+        return Ok(None);
+    };
+    validate_image_thumbnail_source(metadata.len(), width, height)?;
+    if should_use_original_image_thumbnail(
+        source_path,
+        metadata.len(),
+        width,
+        height,
+        max_dimension,
+    ) {
+        return Ok(None);
+    }
+
+    let image = if is_jpeg {
+        let source = File::open(source_path)
+            .map_err(|error| format!("Failed to open JPEG thumbnail source: {error}"))?;
+        // Large reads for network drives, small steps to look at the time: a scan can be 10 bytes.
+        let source = ReadUntil {
+            source: BufReader::with_capacity(256 * 1024, source),
+            deadline: Instant::now() + SHARED_PREVIEW_MAX_TIME,
+        };
+        decode_scaled_jpeg_from(BufReader::with_capacity(64, source), max_dimension)?
+    } else {
+        decode_image_thumbnail_source(source_path, max_dimension)?
+    };
+    let image = fit_within(image, max_dimension);
+    let mut content = Vec::new();
+    match format {
+        image::ImageFormat::Png => encode_png(&image, std::io::Cursor::new(&mut content))?,
+        _ => encode_jpeg(&image, &mut content, SHARED_PREVIEW_JPEG_QUALITY)?,
+    }
+    Ok(((content.len() as u64) < metadata.len()).then_some(content))
 }
 
 fn validate_video_thumbnail_size(width: u32, height: u32) -> Result<(), String> {
@@ -865,11 +971,7 @@ fn decode_oriented_raw_image(
 fn write_raw_image_view(image: &DynamicImage, view_path: &Path) -> Result<(), String> {
     let file = File::create(view_path)
         .map_err(|error| format!("Failed to create RAW image view: {error}"))?;
-    let encoder = JpegEncoder::new_with_quality(BufWriter::new(file), RAW_IMAGE_VIEW_JPEG_QUALITY);
-
-    DynamicImage::ImageRgb8(image.to_rgb8())
-        .write_with_encoder(encoder)
-        .map_err(|error| format!("Failed to write RAW image view: {error}"))
+    encode_jpeg(image, BufWriter::new(file), RAW_IMAGE_VIEW_JPEG_QUALITY)
 }
 
 fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<String, String> {
@@ -1305,14 +1407,16 @@ pub async fn cache_video_thumbnail(
 #[cfg(test)]
 mod tests {
     use super::{
-        decode_image_thumbnail_source, decode_scaled_jpeg, enforce_thumbnail_cache_limits,
-        fit_within, generate_image_thumbnail_file, image_dimensions, jpeg_dimensions,
-        normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
-        thumbnail_cache_stats, validate_image_thumbnail_source, IMAGE_THUMBNAIL_RESIZE_FILTER,
-        MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
-        MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_DIMENSION,
-        MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_PIXELS,
-        THUMBNAIL_LARGEST_DIMENSION, THUMBNAIL_MAX_DIMENSION,
+        decode_image_thumbnail_source, decode_scaled_jpeg, decode_scaled_jpeg_from,
+        enforce_thumbnail_cache_limits, fit_within, generate_image_thumbnail_file,
+        image_dimensions, jpeg_dimensions, normalize_thumbnail_max_dimension,
+        path_is_same_or_descendant, shared_picture_preview, thumbnail_cache_key,
+        thumbnail_cache_stats, validate_image_thumbnail_source, ReadUntil,
+        IMAGE_THUMBNAIL_RESIZE_FILTER, MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES,
+        MAX_THUMBNAIL_CACHE_ITEM_COUNT, MAX_THUMBNAIL_CACHE_SIZE_BYTES,
+        MAX_THUMBNAIL_SOURCE_DIMENSION, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
+        MAX_THUMBNAIL_SOURCE_PIXELS, SHARED_PREVIEW_MAX_TIME, THUMBNAIL_LARGEST_DIMENSION,
+        THUMBNAIL_MAX_DIMENSION,
     };
     use super::{generate_raw_image_view_file, OfficePreviews};
     #[cfg(windows)]
@@ -1321,7 +1425,9 @@ mod tests {
     use image::DynamicImage;
     use std::fs;
     use std::fs::File;
+    use std::io::BufReader;
     use std::path::Path;
+    use std::time::Instant;
 
     /// The thumbnail of `source_path`, with the cache in `temp_dir`.
     fn generate(temp_dir: &Path, source_path: &Path) -> String {
@@ -1543,6 +1649,101 @@ mod tests {
         let temp_dir = tempfile::tempdir().unwrap();
 
         assert_eq!(jpeg_thumbnail(temp_dir.path(), Some(6)).0, 128);
+    }
+
+    #[test]
+    fn shared_previews_are_small_copies_in_the_same_format() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let photo = temp_dir.path().join("photo.jpg");
+        write_test_jpeg(&photo, 2400, 1200, Some(6));
+        let preview = shared_picture_preview(&photo, 320).unwrap().unwrap();
+        assert_eq!(
+            image::guess_format(&preview).unwrap(),
+            image::ImageFormat::Jpeg
+        );
+        let picture = image::load_from_memory(&preview).unwrap();
+        assert_eq!((picture.width(), picture.height()), (160, 320));
+
+        let transparent = temp_dir.path().join("logo.png");
+        image::RgbaImage::from_fn(900, 600, |x, y| {
+            image::Rgba([
+                (x * 7) as u8,
+                (y * 5) as u8,
+                9,
+                if x < 450 { 0 } else { 255 },
+            ])
+        })
+        .save(&transparent)
+        .unwrap();
+        let preview = shared_picture_preview(&transparent, 320).unwrap().unwrap();
+        assert_eq!(
+            image::guess_format(&preview).unwrap(),
+            image::ImageFormat::Png
+        );
+        let picture = image::load_from_memory(&preview).unwrap().to_rgba8();
+        assert_eq!((picture.width(), picture.height()), (320, 213));
+        assert_eq!(picture.get_pixel(10, 100).0[3], 0);
+        assert_eq!(picture.get_pixel(300, 100).0[3], 255);
+        assert_eq!(fs::read_dir(temp_dir.path()).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn shared_previews_leave_other_pictures_alone() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = |name: &str| temp_dir.path().join(name);
+        write_test_animated_gif(&path("a.gif"), 600, 600, 2);
+        write_test_animated_gif(&path("gif.png"), 600, 600, 2);
+        write_test_bmp(&path("bmp.jpg"), 600, 600);
+        write_test_bmp(&path("a.bmp"), 600, 600);
+        write_test_jpeg(&path("small.jpg"), 300, 200, None);
+        for name in ["a.webp", "a.avif", "a.svg", "a.txt"] {
+            write_test_jpeg(&path("photo.jpg"), 900, 600, None);
+            fs::rename(path("photo.jpg"), path(name)).unwrap();
+        }
+        for entry in fs::read_dir(temp_dir.path()).unwrap() {
+            let entry = entry.unwrap().path();
+            assert_eq!(shared_picture_preview(&entry, 320), Ok(None), "{entry:?}");
+        }
+
+        fs::write(path("broken.jpg"), [0xff, 0xd8, 0xff, 0xe0, 0, 1]).unwrap();
+        // 20000 x 20000 pixels in the header, no picture behind it.
+        write_test_jpeg(&path("huge.jpg"), 64, 64, None);
+        let mut content = fs::read(path("huge.jpg")).unwrap();
+        let header = content
+            .windows(2)
+            .position(|marker| marker == [0xff, 0xc0])
+            .unwrap();
+        content[header + 5..header + 9].copy_from_slice(&[0x4e, 0x20, 0x4e, 0x20]);
+        fs::write(path("huge.jpg"), content).unwrap();
+        // Too large to be read at all.
+        write_test_png(&path("long.png"), 900, 600);
+        let long = File::options().write(true).open(path("long.png")).unwrap();
+        long.set_len(MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES + 1)
+            .unwrap();
+        // 49 million pixels are fine, but not with 8 bytes each.
+        let deep = File::create(path("deep.png")).unwrap();
+        let mut encoder = png::Encoder::new(deep, 7000, 7000);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Sixteen);
+        let mut writer = encoder.write_header().unwrap();
+        writer.write_chunk(png::chunk::IDAT, &[]).unwrap();
+        drop(writer);
+        for name in ["broken.jpg", "huge.jpg", "long.png", "deep.png"] {
+            assert_eq!(shared_picture_preview(&path(name), 320), Ok(None), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_shared_preview_ends_at_its_time_limit() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let photo = temp_dir.path().join("photo.jpg");
+        write_test_jpeg(&photo, 2400, 1200, None);
+        let decode = |deadline| {
+            let source = File::open(&photo).unwrap();
+            decode_scaled_jpeg_from(BufReader::new(ReadUntil { source, deadline }), 320)
+        };
+        assert!(decode(Instant::now() + SHARED_PREVIEW_MAX_TIME).is_ok());
+        assert!(decode(Instant::now()).is_err());
     }
 
     #[test]

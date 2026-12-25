@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Multipart, Query, State};
+use axum::extract::{DefaultBodyLimit, Multipart, Query, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
@@ -18,7 +18,8 @@ use tokio_util::sync::CancellationToken;
 use crate::utils::{path_entry_exists, unique_path_with_index};
 
 use super::streaming::{
-    resolve_sub_path, safe_upload_name, share_root_label, stream_file_response,
+    file_or_preview_response, resolve_sub_path, safe_upload_name, share_root_label,
+    stream_file_response,
 };
 use super::types::{
     DirEntryInfo, ListQuery, ShareState, UploadQuery, FTP_HTML, FTP_MAX_UPLOAD_BYTES, STREAM_HTML,
@@ -217,6 +218,7 @@ async fn hub_file_handler(
     hub: &[PathBuf],
     file_path: &str,
     request_headers: &HeaderMap,
+    preview: bool,
 ) -> Response {
     let target = match file_path.parse::<usize>() {
         Ok(idx) => hub.get(idx),
@@ -231,16 +233,18 @@ async fn hub_file_handler(
         return (StatusCode::NOT_FOUND, "File not found").into_response();
     }
 
-    stream_file_response(target, request_headers, false).await
+    file_or_preview_response(target, request_headers, false, preview).await
 }
 
 async fn ftp_file_handler(
     State(state): State<ShareState>,
     headers: HeaderMap,
+    RawQuery(query): RawQuery,
     axum::extract::Path(file_path): axum::extract::Path<String>,
 ) -> Response {
+    let preview = query.as_deref() == Some("preview=1");
     if let Some(hub) = &state.file_hub {
-        return hub_file_handler(hub, &file_path, &headers).await;
+        return hub_file_handler(hub, &file_path, &headers, preview).await;
     }
 
     let target = match resolve_sub_path(&state.share_path, Some(&file_path)) {
@@ -268,7 +272,7 @@ async fn ftp_file_handler(
         return (StatusCode::NOT_FOUND, "File not found").into_response();
     }
 
-    stream_file_response(&target, &headers, state.render_html).await
+    file_or_preview_response(&target, &headers, state.render_html, preview).await
 }
 
 async fn ftp_upload_handler(
@@ -594,6 +598,114 @@ mod tests {
             "{listing}"
         );
         assert_eq!(get("/files/.upload-x1.part").await.0, StatusCode::NOT_FOUND);
+    }
+
+    fn write_photo(path: &Path) {
+        image::RgbImage::from_fn(1200, 900, |x, y| {
+            image::Rgb([(x * 7) as u8, (y * 5) as u8, (x + y) as u8])
+        })
+        .save(path)
+        .unwrap();
+    }
+
+    fn stream_state(path: &Path, file_hub: Option<Vec<PathBuf>>) -> ShareState {
+        ShareState {
+            file_hub,
+            render_html: false,
+            ..web_state(path)
+        }
+    }
+
+    async fn is_preview(response: Response) -> bool {
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        image::load_from_memory(&bytes).unwrap().width() == 320
+    }
+
+    #[tokio::test]
+    async fn previews_are_small_and_as_safe_as_the_file() {
+        let temp = tempfile::tempdir().unwrap();
+        write_photo(&temp.path().join("photo.jpg"));
+        std::fs::write(temp.path().join("broken.jpg"), "no picture").unwrap();
+        let router = build_stream_dir_router(stream_state(temp.path(), None));
+        let original = send(&router, get_request("/files/photo.jpg")).await;
+        let preview = send(&router, get_request("/files/photo.jpg?preview=1")).await;
+        for name in [
+            header::CONTENT_TYPE,
+            header::X_CONTENT_TYPE_OPTIONS,
+            header::CONTENT_SECURITY_POLICY,
+            header::CONTENT_DISPOSITION,
+            header::CACHE_CONTROL,
+        ] {
+            assert_eq!(
+                original.headers()[&name],
+                preview.headers()[&name],
+                "{name}"
+            );
+        }
+        let original_tag = original.headers()[header::ETAG].clone();
+        let preview_tag = preview.headers()[header::ETAG].clone();
+        assert_ne!(original_tag, preview_tag);
+        assert!(is_preview(preview).await);
+        assert!(!is_preview(original).await);
+
+        let ask = |uri: &str, tag: &axum::http::HeaderValue| {
+            let mut request = get_request(uri);
+            request
+                .headers_mut()
+                .insert(header::IF_NONE_MATCH, tag.clone());
+            send(&router, request)
+        };
+        let known = ask("/files/photo.jpg?preview=1", &preview_tag).await;
+        assert_eq!(known.status(), StatusCode::NOT_MODIFIED);
+        assert!(body(known).await.1.is_empty());
+        let other = ask("/files/photo.jpg", &preview_tag).await;
+        assert_eq!(other.status(), StatusCode::OK);
+
+        let broken = send(&router, get_request("/files/broken.jpg?preview=1")).await;
+        let tag = broken.headers()[header::ETAG].clone();
+        assert_eq!(body(broken).await, (StatusCode::OK, "no picture".into()));
+        let known = ask("/files/broken.jpg?preview=1", &tag).await;
+        assert_eq!(known.status(), StatusCode::NOT_MODIFIED);
+    }
+
+    #[tokio::test]
+    async fn previews_stay_inside_the_share() {
+        let temp = tempfile::tempdir().unwrap();
+        let share = temp.path().join("share");
+        std::fs::create_dir(&share).unwrap();
+        let secret = temp.path().join("secret.jpg");
+        write_photo(&secret);
+        write_photo(&share.join("photo.jpg"));
+        std::fs::copy(&secret, share.join(".upload-x.jpg.part")).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&secret, share.join("link.jpg")).unwrap();
+
+        let folder = build_stream_dir_router(stream_state(&share, None));
+        let absolute = urlencoding::encode(secret.to_str().unwrap()).into_owned();
+        for file in [
+            "..%2Fsecret.jpg",
+            "%252e%252e%252fsecret.jpg",
+            absolute.as_str(),
+            "link.jpg",
+            ".upload-x.jpg.part",
+            "",
+        ] {
+            let uri = format!("/files/{file}?preview=1");
+            let status = send(&folder, get_request(&uri)).await.status();
+            assert!(status.is_client_error(), "{file}: {status}");
+        }
+
+        let photo = share.join("photo.jpg");
+        let hub = build_stream_dir_router(stream_state(&share, Some(vec![photo.clone(), photo])));
+        assert!(is_preview(send(&hub, get_request("/files/1?preview=1")).await).await);
+        for file in ["2", "-1", "photo.jpg", "..%2Fsecret.jpg"] {
+            let uri = format!("/files/{file}?preview=1");
+            let status = send(&hub, get_request(&uri)).await.status();
+            assert_eq!(status, StatusCode::NOT_FOUND, "{file}");
+        }
     }
 
     async fn send(router: &Router, request: axum::http::Request<axum::body::Body>) -> Response {

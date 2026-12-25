@@ -308,7 +308,9 @@ mod tests {
         let folder_a = temp.path().join("a");
         std::fs::create_dir(&folder_a).unwrap();
         std::fs::write(folder_a.join("a.txt"), "file a").unwrap();
-        std::fs::write(folder_a.join("photo.jpg"), "photo").unwrap();
+        image::RgbImage::from_fn(700, 500, |x, y| image::Rgb([x as u8, y as u8, 9]))
+            .save(folder_a.join("photo.jpg"))
+            .unwrap();
         std::fs::write(temp.path().join("b.txt"), "file b").unwrap();
         std::fs::write(temp.path().join("secret.txt"), "secret").unwrap();
 
@@ -552,8 +554,13 @@ mod tests {
     /// What the browser kept is no way into a share that has ended or is protected now.
     #[tokio::test(start_paused = true)]
     async fn a_known_image_is_still_checked() {
+        for uri in ["/fotos/files/photo.jpg", "/fotos/files/photo.jpg?preview=1"] {
+            check_known_image(uri).await;
+        }
+    }
+
+    async fn check_known_image(uri: &str) {
         let fixture = fixture();
-        let uri = "/fotos/files/photo.jpg";
         let first = get_with(&fixture.router, uri, None).await;
         assert_eq!(first.headers()[header::CACHE_CONTROL], "private, no-cache");
         let tag = first.headers()[header::ETAG].clone();
@@ -576,6 +583,9 @@ mod tests {
             assert_eq!(response.status(), status);
             assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         }
+        let full = get_with(&fixture.router, uri, Some("geheim")).await;
+        assert_eq!(full.status(), StatusCode::OK);
+        assert_eq!(full.headers()[header::CACHE_CONTROL], "no-store");
 
         with_options(&fixture, "fotos", |options| options.https_only = true);
         assert_eq!(again(Some("geheim")).await.status(), StatusCode::NOT_FOUND);

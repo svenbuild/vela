@@ -297,6 +297,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
     /* SHARED_JS */
 
     const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico", "avif"];
+    // Others come as the original: the overview and the opened picture then share one download.
+    const PREVIEW_EXTENSIONS = ["jpg", "jpeg", "png"];
     const VIDEO_EXTENSIONS = ["mp4", "webm", "ogv", "mov"];
     const AUDIO_EXTENSIONS = ["mp3", "wav", "ogg", "flac", "aac", "m4a", "opus"];
 
@@ -402,7 +404,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
         let previewHtml;
         if (mediaType === "image") {
-          previewHtml = '<img src="' + fileUrl + '" alt="" loading="lazy" decoding="async">';
+          const query = PREVIEW_EXTENSIONS.includes(getExtension(file.name)) ? "?preview=1" : "";
+          previewHtml = '<img src="' + fileUrl + query + '" alt="" loading="lazy" decoding="async">';
         } else if (mediaType === "video") {
           previewHtml = '<div class="media-card__preview-icon">&#127916;</div>';
         } else {
