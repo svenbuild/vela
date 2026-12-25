@@ -23,7 +23,6 @@
  *   await projectsStore.openProject(id)                  ProjectOpenResult, replaces the current view
  *   projectsStore.hasPreviousView                        true after a view was replaced
  *   await projectsStore.restorePreviousView()            ProjectOpenResult, swaps back
- *   projectsStore.isOpening, projectsStore.cancelOpen()  folders on a dead drive can take a while
  *
  * A change is `false` or `null` when the name is empty or taken, the project is unknown, the
  * current view is empty or the file could not be read or written. The list only changes once the
@@ -272,14 +271,12 @@ export const useProjectsStore = defineStore('projects', () => {
   const projects = ref<Project[]>([]);
   // Kept for this session only.
   const previousView = shallowRef<ProjectView | null>(null);
-  const openingCount = ref(0);
   let storedProjects: unknown[] = [];
   let initPromise: Promise<boolean> | null = null;
   let changeQueue: Promise<unknown> = Promise.resolve();
   let openRequestId = 0;
 
   const hasPreviousView = computed(() => previousView.value !== null);
-  const isOpening = computed(() => openingCount.value > 0);
 
   function init(): Promise<boolean> {
     initPromise ??= load();
@@ -395,33 +392,26 @@ export const useProjectsStore = defineStore('projects', () => {
     }
 
     const paths = [...new Set(workspace.panes.flatMap(pane => pane.tabs.map(tab => tab.path)))];
-    openingCount.value++;
+    const skippedPaths = await findUnreachablePaths(paths, () => requestId !== openRequestId);
 
-    try {
-      const skippedPaths = await findUnreachablePaths(paths, () => requestId !== openRequestId);
-
-      if (requestId !== openRequestId) {
-        return createOpenResult('superseded', 0, skippedPaths);
-      }
-
-      workspace.panes
-        .flatMap(pane => pane.tabs)
-        .filter(tab => skippedPaths.includes(tab.path))
-        .forEach(tab => removeTab(workspace, tab.id));
-
-      const replacedView = captureCurrentView();
-      const openedTabCount = workspace.panes.flatMap(pane => pane.tabs).length;
-
-      if (openedTabCount === 0 || !await workspacesStore.replacePanes(withFreshIds(workspace))) {
-        return createOpenResult('unavailable', 0, skippedPaths);
-      }
-
-      previousView.value = replacedView;
-      return createOpenResult('opened', openedTabCount, skippedPaths);
+    if (requestId !== openRequestId) {
+      return createOpenResult('superseded', 0, skippedPaths);
     }
-    finally {
-      openingCount.value--;
+
+    workspace.panes
+      .flatMap(pane => pane.tabs)
+      .filter(tab => skippedPaths.includes(tab.path))
+      .forEach(tab => removeTab(workspace, tab.id));
+
+    const replacedView = captureCurrentView();
+    const openedTabCount = workspace.panes.flatMap(pane => pane.tabs).length;
+
+    if (openedTabCount === 0 || !await workspacesStore.replacePanes(withFreshIds(workspace))) {
+      return createOpenResult('unavailable', 0, skippedPaths);
     }
+
+    previousView.value = replacedView;
+    return createOpenResult('opened', openedTabCount, skippedPaths);
   }
 
   async function openProject(id: string): Promise<ProjectOpenResult> {
@@ -443,7 +433,6 @@ export const useProjectsStore = defineStore('projects', () => {
   return {
     projects,
     hasPreviousView,
-    isOpening,
     init,
     getProjectNameError,
     createProject,

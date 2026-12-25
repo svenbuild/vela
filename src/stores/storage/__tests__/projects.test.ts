@@ -367,10 +367,13 @@ describe('projects storage', () => {
       createStoredProject('project-2', 'Fast', ['C:/Fast']),
     ];
 
+    let slowProbeCount = 0;
+
     let finishSlowProbe: (exists: boolean) => void = () => {};
 
     mockPaths({}, path => (path === 'C:/Slow'
       ? new Promise<boolean>((resolve) => {
+          slowProbeCount++;
           finishSlowProbe = resolve;
         })
       : Promise.resolve(true)));
@@ -380,7 +383,7 @@ describe('projects storage', () => {
     await projectsStore.init();
 
     const slowOpen = projectsStore.openProject('project-1');
-    await vi.waitFor(() => expect(projectsStore.isOpening).toBe(true));
+    await vi.waitFor(() => expect(slowProbeCount).toBe(1));
     expect((await projectsStore.openProject('project-2')).status).toBe('opened');
     finishSlowProbe(true);
 
@@ -388,12 +391,11 @@ describe('projects storage', () => {
     expect(workspacesStore.tabs.map(tab => tab.path)).toEqual(['C:/Fast']);
 
     const cancelledOpen = projectsStore.openProject('project-1');
-    await vi.waitFor(() => expect(projectsStore.isOpening).toBe(true));
+    await vi.waitFor(() => expect(slowProbeCount).toBe(2));
     projectsStore.cancelOpen();
     finishSlowProbe(true);
 
     expect((await cancelledOpen).status).toBe('superseded');
-    expect(projectsStore.isOpening).toBe(false);
     expect(workspacesStore.tabs.map(tab => tab.path)).toEqual(['C:/Fast']);
   });
 });
