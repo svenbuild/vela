@@ -6,13 +6,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { Component } from 'vue';
 import { Minimize2Icon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useNavigatorItemIcon } from '@/composables/use-navigator-item-icon';
-import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
-import { getNetworkRootLabel, getPathDisplayName, isWslPath } from '@/utils/normalize-path';
+import { getNetworkRootLabel, getPathDisplayName } from '@/utils/normalize-path';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { useInfoPanelLayout } from './composables/use-info-panel-layout';
@@ -28,22 +25,6 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { hasCustomPanelSizes } = useInfoPanelLayout();
 
-const { iconSrc, fallbackIconComponent } = useNavigatorItemIcon({
-  path: () => props.selectedEntry?.path ?? '',
-  isDir: () => props.selectedEntry?.is_dir ?? false,
-  extension: () => props.selectedEntry?.ext ?? null,
-  size: () => 24,
-  enabled: () => props.selectedEntry !== null,
-});
-
-const entryFallbackIconComponent = computed<Component>(() => {
-  if (props.selectedEntry?.is_dir && isWslPath(props.selectedEntry.path)) {
-    return UbuntuWslIcon;
-  }
-
-  return fallbackIconComponent.value;
-});
-
 const entryName = computed(() => {
   const entry = props.selectedEntry;
 
@@ -57,35 +38,10 @@ const entryName = computed(() => {
 
   return getNetworkRootLabel(entry.path) ?? entry.name;
 });
-
-const rootComponent = computed<Component | 'img'>(() => {
-  return iconSrc.value ? 'img' : entryFallbackIconComponent.value;
-});
-
-const rootProps = computed<Record<string, unknown>>(() => {
-  if (rootComponent.value === 'img') {
-    return {
-      src: iconSrc.value,
-      width: 24,
-      height: 24,
-      draggable: false,
-    };
-  }
-
-  return {
-    size: 24,
-  };
-});
 </script>
 
 <template>
   <div class="info-panel-header">
-    <component
-      :is="rootComponent"
-      v-bind="rootProps"
-      class="info-panel-header__icon"
-      :class="{ 'info-panel-header__icon--folder': selectedEntry?.is_dir }"
-    />
     <span
       class="info-panel-header__name"
       dir="auto"
@@ -132,10 +88,6 @@ const rootProps = computed<Record<string, unknown>>(() => {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-}
-
-.info-panel-header__icon {
-  display: none;
 }
 
 .info-panel-header__name {
