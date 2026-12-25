@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { onMounted, watch } from 'vue';
+import { onBeforeMount, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { Tab } from '@/types/workspaces';
 import normalizePath from '@/utils/normalize-path';
@@ -14,7 +14,8 @@ export function useFileBrowserLifecycle(options: {
   init: () => void;
   shouldAddExternalPathToHistory?: (tabId: string, path: string) => boolean;
 }) {
-  onMounted(() => {
+  // Before the first render, so a tab with a known listing shows it at once instead of an empty list.
+  onBeforeMount(() => {
     options.init();
   });
 

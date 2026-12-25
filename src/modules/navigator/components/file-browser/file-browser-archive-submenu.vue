@@ -34,7 +34,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined);
+const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined)?.value;
 
 const archiveJobsStore = useArchiveJobsStore();
 const workspacesStore = useWorkspacesStore();

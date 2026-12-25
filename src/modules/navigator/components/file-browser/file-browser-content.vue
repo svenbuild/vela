@@ -4,7 +4,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref, type ComponentPublicInstance } from 'vue';
+import {
+  computed, onBeforeUnmount, ref, watch, type ComponentPublicInstance,
+} from 'vue';
 import {
   ScrollAreaCorner,
   ScrollAreaRoot,
@@ -13,7 +15,7 @@ import {
 import { ScrollBar } from '@/components/ui/scroll-area';
 import FileBrowserListHeader from './file-browser-list-header.vue';
 import FileBrowserContentBody from './file-browser-content-body.vue';
-import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { useShownFileBrowserContext } from './composables/use-file-browser-context';
 import { provideFileBrowserListColumns } from './composables/use-file-browser-list-columns';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useTextDirection } from '@/composables/use-text-direction';
@@ -25,38 +27,43 @@ import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
   viewMode?: NavigatorViewMode;
+  setScrollViewportRef: (element: Element | ComponentPublicInstance | null) => void;
 }>(), {
   viewMode: undefined,
 });
 
 const layout = computed(() => getViewModeLayout(props.viewMode));
 
-const ctx = useFileBrowserContext();
+const ctx = useShownFileBrowserContext();
 const userSettingsStore = useUserSettingsStore();
 // Reka's scroll area sets its own dir (ltr by default), so it needs the locale direction.
 const { textDirection } = useTextDirection();
-const { listColumnsTemplate, setScrollViewportElement } = provideFileBrowserListColumns();
+const { listColumnsTemplate, setScrollViewportElement, cancelColumnResize } = provideFileBrowserListColumns();
 const listColumnFillWidth = computed(() => {
   return layout.value === 'list' && userSettingsStore.userSettings.navigator.listColumnFillWidth;
 });
 const contentStyle = computed(() => {
-  const listSideGutter = getFileBrowserListSideGutter(ctx.increaseFileViewGaps.value);
+  const listSideGutter = getFileBrowserListSideGutter(ctx.value.increaseFileViewGaps.value);
 
   return {
     '--file-browser-list-columns': listColumnsTemplate.value,
     '--file-browser-list-side-gutter': `${listSideGutter}px`,
   };
 });
-const isNetworkView = computed(() => isNetworkVirtualPath(ctx.currentPath.value));
+const isNetworkView = computed(() => isNetworkVirtualPath(ctx.value.currentPath.value));
 const listHeaderRef = ref<InstanceType<typeof FileBrowserListHeader> | null>(null);
 
+// This component stays for the next tab or is replaced; a running resize ends with the old one.
+watch(() => ctx.value.tabId, cancelColumnResize);
+onBeforeUnmount(cancelColumnResize);
+
 function handleScrollViewportRef(element: Element | ComponentPublicInstance | null) {
-  ctx.setScrollViewportRef(element);
+  props.setScrollViewportRef(element);
   setScrollViewportElement(element);
 }
 
 function handleViewportScroll(event: Event) {
-  ctx.handleVirtualScroll(event);
+  ctx.value.handleVirtualScroll(event);
 
   const viewport = event.target;
 
@@ -80,6 +87,7 @@ function handleViewportScroll(event: Event) {
   >
     <NetworkLocations
       v-if="isNetworkView"
+      :key="ctx.tabId"
       class="file-browser__network-locations"
       active
       :show-connected="false"

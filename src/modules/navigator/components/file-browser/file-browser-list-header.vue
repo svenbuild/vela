@@ -27,7 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { useShownFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserListColumns } from './composables/use-file-browser-list-columns';
 import { useFileBrowserVisibleListColumns } from './composables/use-file-browser-visible-list-columns';
 import { measureHeaderColumnWidths } from './utils/file-browser-list-columns';
@@ -38,7 +38,7 @@ import FileBrowserListColumnsEditor from './file-browser-list-columns-editor.vue
 const { locale, t } = useI18n();
 const LINK_COLUMN_WARNING_MIN_ITEMS = 1000;
 const userSettingsStore = useUserSettingsStore();
-const ctx = useFileBrowserContext();
+const ctx = useShownFileBrowserContext();
 const isColumnsPopoverOpen = ref(false);
 const { setMeasuredColumnWidths, setHeaderGridElement } = useFileBrowserListColumns();
 const { visibleOptionalListColumns, visibleListColumnOrderKey } = useFileBrowserVisibleListColumns();
@@ -47,13 +47,13 @@ let headerResizeObserver: ResizeObserver | null = null;
 
 const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
   userSettingsStore.userSettings.navigator,
-  ctx.currentPath.value,
+  ctx.value.currentPath.value,
 ));
 const columnVisibility = computed(() => userSettingsStore.userSettings.navigator.listColumnVisibility);
 const listColumnFillWidth = computed(() => userSettingsStore.userSettings.navigator.listColumnFillWidth);
 const listSortColumn = computed(() => appliedFolderSettings.value.listSortColumn);
 const listSortDirection = computed(() => appliedFolderSettings.value.listSortDirection);
-const showLinkColumnPerformanceWarning = computed(() => ctx.directoryEntryCount.value >= LINK_COLUMN_WARNING_MIN_ITEMS);
+const showLinkColumnPerformanceWarning = computed(() => ctx.value.directoryEntryCount.value >= LINK_COLUMN_WARNING_MIN_ITEMS);
 const showCheckedLinkColumnPerformanceWarning = computed(() => {
   const visibility = columnVisibility.value;
 
@@ -63,13 +63,13 @@ const showCheckedLinkColumnPerformanceWarning = computed(() => {
 
 async function handleColumnHeaderClick(column: ListSortColumn) {
   if (listSortColumn.value === column) {
-    await persistNavigatorOptions({ folder: ctx.currentPath.value }, {
+    await persistNavigatorOptions({ folder: ctx.value.currentPath.value }, {
       listSortDirection: getNextNavigatorSortDirection(listSortDirection.value),
     });
     return;
   }
 
-  await persistNavigatorOptions({ folder: ctx.currentPath.value }, {
+  await persistNavigatorOptions({ folder: ctx.value.currentPath.value }, {
     listSortColumn: column,
     listSortDirection: 'asc',
   });

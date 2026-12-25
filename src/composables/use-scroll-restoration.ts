@@ -241,7 +241,8 @@ export function useScrollRestoration(options: {
 
       void restoreScrollForKey(stateKey);
     },
-    { flush: 'pre' },
+    // Before any render: a list that is replaced first would leave only the position 0 to save.
+    { flush: 'sync' },
   );
 
   if (options.restoreTriggers?.length) {

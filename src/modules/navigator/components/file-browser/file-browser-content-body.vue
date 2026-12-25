@@ -14,7 +14,7 @@ import FileBrowserListView from './file-browser-list-view.vue';
 import FileBrowserContextMenu from './file-browser-context-menu.vue';
 import FileBrowserLoading from './file-browser-loading.vue';
 import FileBrowserError from './file-browser-error.vue';
-import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { useShownFileBrowserContext } from './composables/use-file-browser-context';
 import { isNetworkVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
@@ -23,9 +23,9 @@ const props = withDefaults(defineProps<{
   layout: undefined,
 });
 
-const ctx = useFileBrowserContext();
+const ctx = useShownFileBrowserContext();
 const { t } = useI18n();
-const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.currentPath.value)
+const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.value.currentPath.value)
   ? {
       title: t('networkLocations.emptyTitle'),
       description: t('networkLocations.emptyDescription'),
@@ -48,6 +48,7 @@ const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.currentPath.valu
 
     <ContextMenu
       v-else-if="ctx.isDirectoryEmpty.value"
+      :key="`empty-${ctx.tabId}`"
     >
       <ContextMenuTrigger as-child>
         <div
@@ -69,7 +70,7 @@ const emptyStateText = computed(() => (isNetworkVirtualPath(ctx.currentPath.valu
     </ContextMenu>
 
     <template v-else>
-      <ContextMenu>
+      <ContextMenu :key="ctx.tabId">
         <ContextMenuTrigger as-child>
           <div
             :ref="ctx.setEntriesContainerRef"

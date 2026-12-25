@@ -4,18 +4,19 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import {
+  computed, ref, shallowRef, watch, type ComponentPublicInstance,
+} from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import type { NavigatorViewMode } from '@/types/user-settings';
-import { getScrollRestorationKey } from '@/stores/runtime/scroll-restoration';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
+import { getPathDisplayName } from '@/utils/normalize-path';
 import { isDriveListVirtualPath } from '@/utils/virtual-path-constants';
-import { shouldFoldPathCaseForComparison } from '@/utils/path-comparison-volume-cache';
-import { useFileBrowser } from './composables/use-file-browser';
-import { useOpenCopiedPath } from './composables/use-open-copied-path';
 import { provideFileBrowserContext } from './composables/use-file-browser-context';
+import { closeAllTooltips } from '@/components/ui/tooltip/tooltip-close-signal';
+import type { FileBrowserTabState } from './composables/use-file-browser-tab';
+import FileBrowserTab from './file-browser-tab.vue';
 import FileBrowserContent from './file-browser-content.vue';
 import FileBrowserToolbar from './file-browser-toolbar.vue';
 import FileBrowserFilterBar from './file-browser-filter-bar.vue';
@@ -30,15 +31,7 @@ import FileBrowserConflictDialog from './file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from './file-browser-top-level-conflict-dialog.vue';
 import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue';
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
-import type { AddressBarEditorMode } from './address-bar-editor-utils';
-import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
-import {
-  consumeViewModeWheel,
-  createPendingViewModeRequest,
-  createViewModeWheelState,
-  stepNavigatorViewMode,
-} from './utils/file-browser-view-modes';
-import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
+import ArchiveOptionsDialog from './archive-options-dialog.vue';
 
 const props = withDefaults(defineProps<{
   tab?: Tab;
@@ -69,35 +62,73 @@ const emit = defineEmits<{
   'update:selectedDetails': [entries: DirEntry[]];
   'update:currentDirEntry': [entry: DirEntry | null];
   'openEntry': [entry: DirEntry];
+  /** What the pages call. Every tab has its own, so a caller that waits stays with its tab. */
+  'tabRef': [tab: InstanceType<typeof FileBrowserTab> | null];
 }>();
 
 const fileBrowserRef = ref<HTMLElement | null>(null);
-const addressBarEditorRef = ref<InstanceType<typeof AddressBarEditorDialog> | null>(null);
 
-function getScrollStateKey(): string | undefined {
-  return props.tab ? getScrollRestorationKey('navigator', props.tab.id) : undefined;
+// The state of the shown tab. FileBrowserTab creates it and is replaced when another tab is shown.
+const fb = shallowRef<FileBrowserTabState>();
+// The toolbar and the scroll area with the list header stay when another tab is shown, everything else is
+// built anew. A new key also replaces these two.
+const frameKey = ref(0);
+let scrollViewport: Element | ComponentPublicInstance | null = null;
+
+function setRootElement(element: Element | ComponentPublicInstance | null) {
+  fileBrowserRef.value = element as HTMLElement | null;
+
+  if (element && fb.value) {
+    fb.value.rootElement.value = fileBrowserRef.value;
+  }
 }
 
-const fb = useFileBrowser({
-  tab: () => props.tab,
-  viewMode: () => props.viewMode,
-  onSelectedEntriesChange: entries => emit('update:selectedEntries', entries),
-  onSelectedDetailsChange: entries => emit('update:selectedDetails', entries),
-  onCurrentDirEntryChange: entry => emit('update:currentDirEntry', entry),
-  onOpenEntry: entry => emit('openEntry', entry),
-  componentRef: fileBrowserRef,
-  isActivePane: () => props.isActivePane ?? true,
-  entryDescription: props.entryDescription,
-  scrollStateKey: getScrollStateKey,
-  entryFilter: () => props.entryFilter,
-  interceptFileOpen: props.interceptFileOpen,
-});
+function setScrollViewportRef(element: Element | ComponentPublicInstance | null) {
+  scrollViewport = element;
+  fb.value?.setScrollViewportRef(element);
+}
 
-// Subfolder search results are what the pane lists.
-const batchRenameFolderEntries = computed(() => (fb.folderSearch?.results.value ?? fb.dirContents.value)?.entries ?? []);
-const batchRenameFoldsCase = computed(() =>
-  shouldFoldPathCaseForComparison(canonicalizePath(fb.currentPath.value)),
-);
+function showTab(next: FileBrowserTabState) {
+  const previous = fb.value;
+  const root = fileBrowserRef.value;
+  fb.value = next;
+
+  if (!previous || !root) {
+    return;
+  }
+
+  next.rootElement.value = root;
+  // Also ends the delay of a tooltip that has not opened yet.
+  closeAllTooltips();
+
+  // An open menu or popover and a pressed mouse button belong to the tab that was left.
+  if (root.querySelector('[data-state$="open"], :active')) {
+    frameKey.value += 1;
+    return;
+  }
+
+  // Now, while the page is unchanged: later this would force a layout of its own.
+  for (const element of root.querySelectorAll('.file-browser__scroll-area-viewport, .file-browser-list-view__header-scroll')) {
+    element.scrollTop = 0;
+    element.scrollLeft = 0;
+  }
+
+  // The size is known before the first render, unless the old tab's side by side columns stretch the content.
+  if (previous.virtualScrollAxis.value === 'y') {
+    next.setScrollViewportRef(scrollViewport);
+  }
+}
+
+watch(fb, () => {
+  fb.value?.setScrollViewportRef(scrollViewport);
+
+  // A new view has no focus.
+  const focusedElement = document.activeElement;
+
+  if (focusedElement instanceof HTMLElement && fileBrowserRef.value?.contains(focusedElement)) {
+    focusedElement.blur();
+  }
+}, { flush: 'post' });
 
 const externalClipboardContext = useExternalClipboardContext();
 const userSettingsStore = useUserSettingsStore();
@@ -116,148 +147,7 @@ const footerStyle = computed(() => {
     : undefined;
 });
 
-// Ctrl + mouse wheel steps through the view modes of this folder.
-const viewModeWheel = createViewModeWheelState();
-const pendingViewMode = createPendingViewModeRequest();
-
-watch(() => fb.currentPath.value, () => {
-  viewModeWheel.delta = 0;
-  pendingViewMode.reset();
-});
-
-function handleContentWheel(event: WheelEvent) {
-  if (!event.ctrlKey) {
-    fb.handleVirtualWheel(event);
-    return;
-  }
-
-  if (!props.viewMode || !fb.currentPath.value) {
-    return;
-  }
-
-  event.preventDefault();
-
-  const direction = consumeViewModeWheel(viewModeWheel, event);
-
-  if (!direction) {
-    return;
-  }
-
-  const currentViewMode = pendingViewMode.viewMode ?? props.viewMode;
-  const nextViewMode = stepNavigatorViewMode(currentViewMode, direction);
-
-  if (nextViewMode !== currentViewMode) {
-    pendingViewMode.track(
-      nextViewMode,
-      persistNavigatorOptions({ folder: fb.currentPath.value }, { viewMode: nextViewMode }),
-    );
-  }
-}
-
-const permanentDeleteIsOpen = fb.permanentDeleteConfirm.isOpen;
-const permanentDeletePendingEntries = fb.permanentDeleteConfirm.pendingEntries;
-
-const showArchiveOptions = ref(false);
-const archiveNeedsPassword = ref(false);
-const archiveNeedsEncoding = ref(false);
-const archiveDetectedEncoding = ref<string | undefined>(undefined);
-const archiveOptionsResolver = ref<((options: ArchiveOptions | null) => void) | null>(null);
-
-function requestArchiveOptions(
-  needsPassword = false,
-  needsEncoding = false,
-  detectedEncoding?: string,
-): Promise<ArchiveOptions | null> {
-  archiveNeedsPassword.value = needsPassword;
-  archiveNeedsEncoding.value = needsEncoding;
-  archiveDetectedEncoding.value = detectedEncoding;
-  showArchiveOptions.value = true;
-  return new Promise((resolve) => {
-    archiveOptionsResolver.value = resolve;
-  });
-}
-
-function onArchiveOptionsConfirmed(options: ArchiveOptions) {
-  showArchiveOptions.value = false;
-  const resolve = archiveOptionsResolver.value;
-  archiveOptionsResolver.value = null;
-  resolve?.(options);
-}
-
-function onArchiveOptionsCancelled() {
-  showArchiveOptions.value = false;
-  const resolve = archiveOptionsResolver.value;
-  archiveOptionsResolver.value = null;
-  resolve?.(null);
-}
-
-const { openCopiedPath } = useOpenCopiedPath({
-  openDirectory: fb.navigateToPath,
-  openFile: fb.openFile,
-});
-
-function openAddressBarEditor(mode: AddressBarEditorMode) {
-  addressBarEditorRef.value?.open(mode);
-}
-
-async function revealAddressBarEntry(parentPath: string, entryPath: string) {
-  fb.armFocusRevealStaleRestoreGuard();
-  fb.requestFocusEntryAfterRefresh(parentPath, entryPath);
-  await fb.navigateToPath(parentPath);
-}
-
-provideFileBrowserContext({
-  grouping: fb.grouping,
-  entries: fb.entries,
-  directoryEntryCount: computed(() => fb.dirContents.value?.total_count ?? 0),
-  currentPath: fb.currentPath,
-  isLoading: fb.isLoading,
-  isLinkMetadataLoading: fb.isLinkMetadataLoading,
-  isDirectoryEmpty: fb.isDirectoryEmpty,
-  error: fb.error,
-  selectedEntries: fb.selectedEntries,
-  isEntrySelected: fb.isEntrySelected,
-  contextMenu: fb.contextMenu,
-  getImageThumbnail: fb.getImageThumbnail,
-  shouldShowImageThumbnailFallback: fb.shouldShowImageThumbnailFallback,
-  cancelImageThumbnail: fb.cancelImageThumbnail,
-  getVideoThumbnail: fb.getVideoThumbnail,
-  cancelVideoThumbnail: fb.cancelVideoThumbnail,
-  setEntriesContainerRef: fb.setEntriesContainerRef,
-  setScrollViewportRef: fb.setScrollViewportRef,
-  handleVirtualScroll: fb.handleVirtualScroll,
-  virtualRows: fb.virtualRows,
-  visibleVirtualRows: fb.visibleVirtualRows,
-  activeGridSectionRow: fb.activeGridSectionRow,
-  virtualTotalSize: fb.virtualTotalSize,
-  virtualOffsetY: fb.virtualOffsetY,
-  virtualSpacerStyle: fb.virtualSpacerStyle,
-  virtualWindowStyle: fb.virtualWindowStyle,
-  virtualGridMetrics: fb.virtualGridMetrics,
-  virtualScrollAxis: fb.virtualScrollAxis,
-  handleVirtualWheel: fb.handleVirtualWheel,
-  onEntryMouseDown: fb.onEntryMouseDown,
-  onEntryMouseUp: fb.onEntryMouseUp,
-  handleEntriesContainerPointerDown: fb.handleEntriesContainerPointerDown,
-  increaseFileViewGaps: fb.increaseFileViewGaps,
-  handleEntryFocus: fb.handleEntryFocus,
-  handleEntryContextMenu: fb.handleEntryContextMenu,
-  handleBackgroundContextMenu: fb.handleBackgroundContextMenu,
-  closeContextMenu: fb.closeContextMenu,
-  onContextMenuAction: fb.onContextMenuAction,
-  openProperties: fb.openProperties,
-  createLinksForEntries: fb.createLinksForEntries,
-  openOpenWithDialog: fb.openOpenWithDialog,
-  openNewItemDialog: fb.openNewItemDialog,
-  navigateToHome: fb.navigateToHome,
-  navigateToPath: fb.navigateToPath,
-  refresh: fb.refresh,
-  requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
-  entryDescription: fb.entryDescription,
-  requestArchiveOptions,
-  requestConflictResolution: (loadConflicts, describeError) =>
-    fb.showConflictDialog('copy', loadConflicts, describeError),
-});
+provideFileBrowserContext(fb);
 
 // Hands the keyboard from the filter bar to the list: the selected entry, else the first one.
 function focusSelectedEntry() {
@@ -272,65 +162,33 @@ function focusSelectedEntry() {
     (document.activeElement as HTMLElement | null)?.blur();
   }
 }
-
-defineExpose({
-  rootElement: fileBrowserRef,
-  isFilterOpen: fb.isFilterOpen,
-  filterQuery: fb.filterQuery,
-  includeSubfolders: fb.includeSubfolders,
-  typeaheadQuery: fb.typeaheadQuery,
-  currentPath: fb.currentPath,
-  selectedEntries: fb.selectedEntries,
-  toggleFilter: fb.toggleFilter,
-  focusFilter: fb.focusFilter,
-  focusSubfolderSearch: fb.focusSubfolderSearch,
-  focusThisPcSearch: fb.focusThisPcSearch,
-  openFilter: fb.openFilter,
-  closeFilter: fb.closeFilter,
-  navigateToPath: fb.navigateToPath,
-  openAddressBarEditor,
-  openCopiedPath,
-  openFile: fb.openFile,
-  clearSelection: fb.clearSelection,
-  selectAll: fb.selectAll,
-  requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
-  armFocusRevealStaleRestoreGuard: fb.armFocusRevealStaleRestoreGuard,
-  getFocusedEntryRect: fb.getFocusedEntryRect,
-  selectEntryNearestTo: fb.selectEntryNearestTo,
-  navigateUp: fb.navigateUp,
-  navigateDown: fb.navigateDown,
-  navigateLeft: fb.navigateLeft,
-  navigateRight: fb.navigateRight,
-  navigateFirst: fb.navigateFirst,
-  navigateLast: fb.navigateLast,
-  openSelected: fb.openSelected,
-  goBack: fb.goBack,
-  goForward: fb.goForward,
-  navigateToParent: fb.navigateToParent,
-  openNewItemDialog: fb.openNewItemDialog,
-  copyItems: fb.copyItems,
-  cutItems: fb.cutItems,
-  pasteItems: fb.pasteItems,
-  transferItems: fb.transferItems,
-  deleteItems: fb.deleteItems,
-  startRename: fb.startRename,
-  startBatchRename: fb.startBatchRename,
-  quickView: fb.quickView,
-  printEntry: fb.printEntry,
-  openProperties: fb.openProperties,
-  performSelectionAction: fb.performSelectionAction,
-  refresh: fb.refresh,
-});
 </script>
 
 <template>
   <div
-    ref="fileBrowserRef"
+    :ref="setRootElement"
     class="file-browser"
     :class="{ 'file-browser--inactive-pane': props.isActivePane === false }"
   >
+    <FileBrowserTab
+      :key="props.tab?.id"
+      :ref="tab => emit('tabRef', tab as InstanceType<typeof FileBrowserTab> | null)"
+      :tab="props.tab"
+      :view-mode="props.viewMode"
+      :is-active-pane="props.isActivePane"
+      :entry-description="props.entryDescription"
+      :entry-filter="props.entryFilter"
+      :intercept-file-open="props.interceptFileOpen"
+      @created="showTab"
+      @update:selected-entries="entries => emit('update:selectedEntries', entries)"
+      @update:selected-details="entries => emit('update:selectedDetails', entries)"
+      @update:current-dir-entry="entry => emit('update:currentDirEntry', entry)"
+      @open-entry="entry => emit('openEntry', entry)"
+    />
+
     <FileBrowserToolbar
-      v-if="!hideToolbar"
+      v-if="fb && !hideToolbar"
+      :key="frameKey"
       v-model:path-input="fb.pathInput.value"
       :is-filter-open="fb.isFilterOpen.value"
       :can-go-back="fb.canGoBack.value"
@@ -349,13 +207,14 @@ defineExpose({
       @submit-path="fb.handlePathSubmit"
       @navigate-to="fb.navigateToPath"
       @open-file="fb.openFile"
-      @open-address-editor="openAddressBarEditor('path')"
+      @open-address-editor="fb.openAddressBarEditor('path')"
       @create-new-directory="fb.openNewItemDialog('directory')"
       @create-new-file="fb.openNewItemDialog('file')"
       @open-filter="fb.focusFilter"
     />
     <FileBrowserFilterBar
-      v-if="fb.isFilterOpen.value"
+      v-if="fb?.isFilterOpen.value"
+      :key="fb.tabId"
       v-model:filter-query="fb.filterQuery.value"
       v-model:include-subfolders="fb.includeSubfolders.value"
       v-model:search-this-pc="fb.searchThisPc.value"
@@ -367,119 +226,128 @@ defineExpose({
       @focus-list="focusSelectedEntry"
       @filter-input-focused="fb.clearFilterInputFocusRequest"
     />
-    <AddressBarEditorDialog
-      ref="addressBarEditorRef"
-      :current-path="fb.pathInput.value"
-      :current-dir-contents="fb.dirContents.value"
-      @open-directory="fb.navigateToPath"
-      @open-file="fb.openFile"
-      @reveal="revealAddressBarEntry"
-    />
-
     <FileBrowserContent
-      :view-mode="props.viewMode"
-      @wheel="handleContentWheel"
-    />
-
-    <FileBrowserTypeaheadHint
-      v-if="!showStatusBar && fb.typeaheadQuery.value"
-      class="file-browser__typeahead-hint"
-      :query="fb.typeaheadQuery.value"
-      :miss="fb.typeaheadMiss.value"
+      v-if="fb"
+      :key="frameKey"
+      :view-mode="fb.viewMode.value"
+      :set-scroll-viewport-ref="setScrollViewportRef"
+      @wheel="fb.handleContentWheel"
     />
 
     <div
-      v-if="showStatusBar"
-      class="file-browser__footer"
-      :style="footerStyle"
+      v-if="fb"
+      :key="fb.tabId"
+      class="file-browser__tab"
     >
-      <FileBrowserStatusBar
-        :dir-contents="fb.dirContents.value"
-        :filtered-count="fb.entries.value.length"
-        :selected-count="fb.selectedEntries.value.length"
-        :selected-entries="fb.selectedEntries.value"
-        :is-split-view="props.isSplitView"
-        :is-active-pane="props.isActivePane ?? true"
-        :typeahead-query="fb.typeaheadQuery.value"
-        :typeahead-miss="fb.typeaheadMiss.value"
-        :folder-search="fb.folderSearch?.isActive.value
-          ? { state: fb.folderSearch.state.value, scanned: fb.folderSearch.scanned.value }
-          : undefined"
-        class="file-browser__status-bar"
-        @select-all="fb.selectAll"
-        @deselect-all="fb.clearSelection"
-        @remove-from-selection="fb.removeFromSelection"
-        @load-more-results="fb.folderSearch?.loadMore()"
+      <AddressBarEditorDialog
+        :ref="fb.addressBarEditorRef"
+        :current-path="fb.pathInput.value"
+        :current-dir-contents="fb.dirContents.value"
+        @open-directory="fb.navigateToPath"
+        @open-file="fb.openFile"
+        @reveal="fb.revealAddressBarEntry"
+      />
+
+      <FileBrowserTypeaheadHint
+        v-if="!showStatusBar && fb.typeaheadQuery.value"
+        class="file-browser__typeahead-hint"
+        :query="fb.typeaheadQuery.value"
+        :miss="fb.typeaheadMiss.value"
+      />
+
+      <div
+        v-if="showStatusBar"
+        class="file-browser__footer"
+        :style="footerStyle"
+      >
+        <FileBrowserStatusBar
+          :dir-contents="fb.dirContents.value"
+          :filtered-count="fb.entries.value.length"
+          :selected-count="fb.selectedEntries.value.length"
+          :selected-entries="fb.selectedEntries.value"
+          :is-split-view="props.isSplitView"
+          :is-active-pane="props.isActivePane ?? true"
+          :typeahead-query="fb.typeaheadQuery.value"
+          :typeahead-miss="fb.typeaheadMiss.value"
+          :folder-search="fb.folderSearch?.isActive.value
+            ? { state: fb.folderSearch.state.value, scanned: fb.folderSearch.scanned.value }
+            : undefined"
+          class="file-browser__status-bar"
+          @select-all="fb.selectAll"
+          @deselect-all="fb.clearSelection"
+          @remove-from-selection="fb.removeFromSelection"
+          @load-more-results="fb.folderSearch?.loadMore()"
+        />
+      </div>
+
+      <FileBrowserInlineRename
+        :entry="fb.renameState.value.entry"
+        :root="fileBrowserRef"
+        :confirm="fb.confirmRename"
+        @cancel="fb.cancelRename"
+      />
+
+      <FileBrowserBatchRenameDialog
+        :entries="fb.batchRenameEntries.value"
+        :folder-entries="fb.batchRenameFolderEntries.value"
+        :fold-case="fb.batchRenameFoldsCase.value"
+        @apply="fb.applyBatchRename"
+        @cancel="fb.closeBatchRename"
+      />
+
+      <FileBrowserOpenWithDialog
+        v-model:open="fb.openWithState.value.isOpen"
+        :entries="fb.openWithState.value.entries"
+        @close="fb.closeOpenWithDialog"
+      />
+
+      <Transition name="cross-pane-drop-overlay">
+        <div
+          v-if="fb.isCrossPaneTarget.value"
+          class="cross-pane-drop-overlay"
+        />
+      </Transition>
+
+      <FileBrowserInboundDragOverlay
+        :is-active="fb.isExternalDragActive.value"
+        :item-count="fb.externalDragItemCount.value"
+        :operation-type="fb.externalDragOperationType.value"
+        :targeting-entry="fb.isTargetingEntry.value"
+      />
+
+      <FileBrowserConflictDialog
+        v-model:open="fb.conflictDialogState.value.isOpen"
+        :conflicts="fb.conflictDialogState.value.conflicts"
+        :operation-type="fb.conflictDialogState.value.operationType || 'copy'"
+        :is-checking-conflicts="fb.conflictDialogState.value.isCheckingConflicts"
+        @resolve="fb.handleConflictResolution"
+        @cancel="fb.handleConflictCancel"
+      />
+
+      <FileBrowserTopLevelConflictDialog
+        v-model:open="fb.topLevelNameConflictDialogState.value.isOpen"
+        :conflicts="fb.topLevelNameConflictDialogState.value.conflicts"
+        @rename="fb.handleTopLevelNameConflictRename"
+        @merge="fb.handleTopLevelNameConflictMerge"
+        @cancel="fb.handleTopLevelNameConflictCancel"
+      />
+
+      <PermanentDeleteConfirmDialog
+        :open="fb.permanentDeleteConfirm.isOpen.value"
+        :entries="fb.permanentDeleteConfirm.pendingEntries.value"
+        @update:open="fb.permanentDeleteConfirm.handleOpenChange"
+        @confirm="fb.permanentDeleteConfirm.handleConfirm"
+      />
+
+      <ArchiveOptionsDialog
+        :open="fb.showArchiveOptions.value"
+        :needs-password="fb.archiveNeedsPassword.value"
+        :needs-encoding="fb.archiveNeedsEncoding.value"
+        :detected-encoding="fb.archiveDetectedEncoding.value"
+        @update:open="(open: boolean) => { if (!open) fb!.onArchiveOptionsCancelled() }"
+        @confirm="fb.onArchiveOptionsConfirmed"
       />
     </div>
-
-    <FileBrowserInlineRename
-      :entry="fb.renameState.value.entry"
-      :root="fileBrowserRef"
-      :confirm="fb.confirmRename"
-      @cancel="fb.cancelRename"
-    />
-
-    <FileBrowserBatchRenameDialog
-      :entries="fb.batchRenameEntries.value"
-      :folder-entries="batchRenameFolderEntries"
-      :fold-case="batchRenameFoldsCase"
-      @apply="fb.applyBatchRename"
-      @cancel="fb.closeBatchRename"
-    />
-
-    <FileBrowserOpenWithDialog
-      v-model:open="fb.openWithState.value.isOpen"
-      :entries="fb.openWithState.value.entries"
-      @close="fb.closeOpenWithDialog"
-    />
-
-    <Transition name="cross-pane-drop-overlay">
-      <div
-        v-if="fb.isCrossPaneTarget.value"
-        class="cross-pane-drop-overlay"
-      />
-    </Transition>
-
-    <FileBrowserInboundDragOverlay
-      :is-active="fb.isExternalDragActive.value"
-      :item-count="fb.externalDragItemCount.value"
-      :operation-type="fb.externalDragOperationType.value"
-      :targeting-entry="fb.isTargetingEntry.value"
-    />
-
-    <FileBrowserConflictDialog
-      v-model:open="fb.conflictDialogState.value.isOpen"
-      :conflicts="fb.conflictDialogState.value.conflicts"
-      :operation-type="fb.conflictDialogState.value.operationType || 'copy'"
-      :is-checking-conflicts="fb.conflictDialogState.value.isCheckingConflicts"
-      @resolve="fb.handleConflictResolution"
-      @cancel="fb.handleConflictCancel"
-    />
-
-    <FileBrowserTopLevelConflictDialog
-      v-model:open="fb.topLevelNameConflictDialogState.value.isOpen"
-      :conflicts="fb.topLevelNameConflictDialogState.value.conflicts"
-      @rename="fb.handleTopLevelNameConflictRename"
-      @merge="fb.handleTopLevelNameConflictMerge"
-      @cancel="fb.handleTopLevelNameConflictCancel"
-    />
-
-    <PermanentDeleteConfirmDialog
-      :open="permanentDeleteIsOpen"
-      :entries="permanentDeletePendingEntries"
-      @update:open="fb.permanentDeleteConfirm.handleOpenChange"
-      @confirm="fb.permanentDeleteConfirm.handleConfirm"
-    />
-
-    <ArchiveOptionsDialog
-      :open="showArchiveOptions"
-      :needs-password="archiveNeedsPassword"
-      :needs-encoding="archiveNeedsEncoding"
-      :detected-encoding="archiveDetectedEncoding"
-      @update:open="(open: boolean) => { if (!open) onArchiveOptionsCancelled() }"
-      @confirm="onArchiveOptionsConfirmed"
-    />
   </div>
 </template>
 <style scoped>
@@ -489,6 +357,11 @@ defineExpose({
   overflow: hidden;
   height: 100%;
   flex-direction: column;
+}
+
+/* Only groups what is built anew for every tab; its parts lie directly in the file browser */
+.file-browser__tab {
+  display: contents;
 }
 
 /* Lists without a status line show the typeahead hint in their bottom left corner. */

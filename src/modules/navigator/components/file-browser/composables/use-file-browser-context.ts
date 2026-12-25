@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  provide, inject, type InjectionKey, type Ref, type ComputedRef, type ComponentPublicInstance,
+  computed, provide, inject, type InjectionKey, type Ref, type ComputedRef, type ComponentPublicInstance,
 } from 'vue';
 import type { ConflictItem, ConflictResolutionPayload } from '@/stores/runtime/clipboard';
 import type { DirEntry } from '@/types/dir-entry';
@@ -17,6 +17,8 @@ import type {
 import type { FileBrowserGridMetrics, FileBrowserScrollAxis } from '../utils/file-browser-view-modes';
 
 export interface FileBrowserContext {
+  /** The shown tab. What belongs to one tab only is keyed by it. */
+  tabId: string | undefined;
   grouping: ComputedRef<NavigatorGrouping>;
   entries: ComputedRef<DirEntry[]>;
   directoryEntryCount: ComputedRef<number>;
@@ -36,7 +38,6 @@ export interface FileBrowserContext {
   getVideoThumbnail: (entry: DirEntry) => string | undefined;
   cancelVideoThumbnail: (entry: DirEntry) => void;
   setEntriesContainerRef: (element: Element | ComponentPublicInstance | null) => void;
-  setScrollViewportRef: (element: Element | ComponentPublicInstance | null) => void;
   handleVirtualScroll: (event: Event) => void;
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
   visibleVirtualRows: ComputedRef<FileBrowserVirtualRow[]>;
@@ -84,18 +85,30 @@ export interface FileBrowserContext {
   } | null>;
 }
 
-export const FILE_BROWSER_CONTEXT_KEY: InjectionKey<FileBrowserContext> = Symbol('FileBrowserContext');
+/** The state of the tab the file browser shows; another one after a tab switch. */
+export type ShownFileBrowserContext = Readonly<Ref<FileBrowserContext | undefined>>;
 
-export function provideFileBrowserContext(context: FileBrowserContext): void {
+export const FILE_BROWSER_CONTEXT_KEY: InjectionKey<ShownFileBrowserContext> = Symbol('FileBrowserContext');
+
+export function provideFileBrowserContext(context: ShownFileBrowserContext): void {
   provide(FILE_BROWSER_CONTEXT_KEY, context);
 }
 
-export function useFileBrowserContext(): FileBrowserContext {
+/**
+ * For the parts that stay on the screen when another tab is shown (toolbar, scroll area, list header).
+ * Take the value once before an `await`: afterwards it can belong to another tab.
+ */
+export function useShownFileBrowserContext(): ComputedRef<FileBrowserContext> {
   const context = inject(FILE_BROWSER_CONTEXT_KEY);
 
-  if (!context) {
-    throw new Error('useFileBrowserContext must be used within a FileBrowser component that provides the context');
+  if (!context?.value) {
+    throw new Error('The file browser context must be used within a FileBrowser component that provides the context');
   }
 
-  return context;
+  return computed(() => context.value!);
+}
+
+/** For everything that is built anew for every tab: it keeps the state of its own tab for its whole life. */
+export function useFileBrowserContext(): FileBrowserContext {
+  return useShownFileBrowserContext().value;
 }

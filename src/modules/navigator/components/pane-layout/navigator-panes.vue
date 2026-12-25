@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { TabBar } from '@/modules/tab-bar';
 import { useTabDrag } from '@/modules/tab-bar/composables/use-tab-drag';
-import { FileBrowser } from '@/modules/navigator/components/file-browser';
+import { FileBrowser, type FileBrowserInstance } from '@/modules/navigator/components/file-browser';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -23,7 +23,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  'paneRef': [element: unknown, paneId: string];
+  'paneRef': [element: FileBrowserInstance | null, paneId: string];
   'paneFocus': [paneId: string];
   'paneEmptyAreaPointerdown': [paneId: string, event: PointerEvent];
   'update:selectedEntries': [entries: DirEntry[], paneId: string];
@@ -93,14 +93,13 @@ function getPaneDropZone(paneId: string) {
           >
             <FileBrowser
               v-if="getActiveTab(getPane(paneId))"
-              :key="getActiveTab(getPane(paneId))!.id"
-              :ref="(element) => emit('paneRef', element, paneId)"
               :tab="getActiveTab(getPane(paneId))!"
               :is-bottom-left-pane="paneId === bottomLeftPaneId"
               :view-mode="getViewModeForPath(getActiveTab(getPane(paneId))!.path)"
               :is-active-pane="paneId === workspacesStore.focusedPane?.id"
               :is-split-view="isSplitView"
               class="navigator-panes__file-browser"
+              @tab-ref="tab => emit('paneRef', tab, paneId)"
               @update:selected-entries="(entries) => emit('update:selectedEntries', entries, paneId)"
               @update:selected-details="entries => emit('update:selectedDetails', entries)"
               @update:current-dir-entry="(entry) => emit('update:currentDirEntry', entry, paneId)"

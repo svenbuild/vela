@@ -34,7 +34,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { FileBrowser } from '@/modules/navigator/components/file-browser';
+import { FileBrowser, type FileBrowserInstance } from '@/modules/navigator/components/file-browser';
 import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
 import {
   navigationPanelLayoutKey,
@@ -64,8 +64,6 @@ import {
 } from '../api';
 import { useFileDialog } from '../composables/use-file-dialog';
 import FileDialogControls from '../components/file-dialog-controls.vue';
-
-type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
@@ -341,7 +339,6 @@ onUnmounted(() => {
       />
       <FileBrowser
         v-if="fileDialog.session.value"
-        ref="fileBrowserRef"
         :key="fileDialog.session.value.id"
         class="file-dialog__browser"
         :tab="fileDialog.tab.value"
@@ -351,6 +348,7 @@ onUnmounted(() => {
         :intercept-file-open="true"
         show-folder-actions
         hide-status-bar
+        @tab-ref="tab => fileBrowserRef = tab"
         @update:selected-entries="fileDialog.handleSelectionChange"
         @update:current-dir-entry="fileDialog.handleCurrentDirChange"
         @open-entry="fileDialog.handleOpenFile"

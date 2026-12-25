@@ -38,7 +38,7 @@ import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { prefetchShellMenu } from '@/modules/navigator/components/file-browser/utils/shell-menu';
 import { useUndoHistoryStore } from '@/stores/runtime/undo-history';
-import { FileBrowser } from '@/modules/navigator/components/file-browser';
+import type { FileBrowserInstance as FileBrowserTabInstance } from '@/modules/navigator/components/file-browser';
 import { isFileBrowserEmptyAreaClickTarget } from '@/modules/navigator/components/file-browser/utils/file-browser-empty-area-click-target';
 import type { AddressBarEditorMode } from '@/modules/navigator/components/file-browser/address-bar-editor-utils';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
@@ -93,7 +93,7 @@ import { getFocusedPanePastePath } from '@/modules/navigator/utils/navigator-pas
 import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-search-request';
 import { getPathDisplayName, toNativePathSeparators } from '@/utils/normalize-path';
 
-type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
+type FileBrowserInstance = FileBrowserTabInstance & {
   rootElement?: HTMLElement | null;
   filterQuery?: string;
   isFilterOpen?: boolean;

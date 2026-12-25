@@ -15,7 +15,7 @@ import type { ListReorderableColumnId, ListSortColumn, ListSortDirection } from 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import FileBrowserListHeaderCell from './file-browser-list-header-cell.vue';
-import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { useShownFileBrowserContext } from './composables/use-file-browser-context';
 import { getFileBrowserListColumnLabel } from './utils/file-browser-sort-columns';
 
 const props = defineProps<{
@@ -29,7 +29,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const ctx = useFileBrowserContext();
+const ctx = useShownFileBrowserContext();
 const legendSizeText = '1.5 GB';
 
 function getColumnLabel() {

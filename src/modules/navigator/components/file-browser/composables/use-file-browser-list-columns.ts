@@ -184,6 +184,11 @@ export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
   }
 
   function updateColumnResize(columnId: FileBrowserListColumnId, width: number) {
+    // The pointer still moves after the resize was cancelled.
+    if (activeResizeColumnId.value !== columnId) {
+      return;
+    }
+
     const definition = getListColumnDefinition(columnId);
 
     if (listColumnFillWidth.value && Object.keys(resizeStartWidths.value).length > 0) {
@@ -213,6 +218,10 @@ export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
   }
 
   async function finishColumnResize(columnId: FileBrowserListColumnId) {
+    if (activeResizeColumnId.value !== columnId) {
+      return;
+    }
+
     const previewFlexWeights = { ...resizePreviewFlexWeights.value };
     const previewWidths = { ...resizePreviewWidths.value };
     const isFillWidth = listColumnFillWidth.value;
@@ -235,7 +244,9 @@ export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
   }
 
   function cancelColumnResize() {
-    clearResizeState();
+    if (activeResizeColumnId.value !== null) {
+      clearResizeState();
+    }
   }
 
   watch(listColumnsTemplate, async () => {
