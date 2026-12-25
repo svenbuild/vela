@@ -1933,6 +1933,7 @@
     "mergeUndo": "結合は元に戻せません。",
     "replaceUndo": "ファイルの置き換えは元に戻せません。",
     "externalChange": "元のファイルが変更または削除されました。編集内容はここに残っています。",
+    "oldVersionKept": "古いバージョンを残しました",
     "saveCopy": "コピーとして保存",
     "keepEditing": "編集を続ける",
     "copySaved": "コピーを {name} として保存しました"

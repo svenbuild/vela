@@ -1933,6 +1933,7 @@
     "mergeUndo": "Birleştirme işlemi geri alınamaz.",
     "replaceUndo": "Dosyaların üzerine yazma işlemi geri alınamaz.",
     "externalChange": "Özgün dosya değişti veya kaldırıldı. Düzenlemeleriniz hâlâ burada.",
+    "oldVersionKept": "Eski sürüm saklandı",
     "saveCopy": "Kopya olarak kaydet",
     "keepEditing": "Düzenlemeye devam et",
     "copySaved": "Kopya {name} adıyla kaydedildi"

@@ -54,13 +54,15 @@ const MESSAGE_KEY_BY_ERROR_CODE = new Map([
 export function translateArchiveErrorMessage(raw: string): string {
   const trimmed = raw.trim();
 
-  const messageKey = MESSAGE_KEY_BY_ERROR_CODE.get(trimmed);
+  // Further lines say where an original is that could not be put back.
+  const [code, ...details] = trimmed.split('\n');
+  const messageKey = MESSAGE_KEY_BY_ERROR_CODE.get(code);
 
   if (messageKey) {
-    return i18n.global.t(messageKey);
+    return [i18n.global.t(messageKey), ...details].join('\n');
   }
 
-  if (/encoding/i.test(trimmed)) {
+  if (/encoding/i.test(trimmed) && !trimmed.includes('.vela-replaced')) {
     return i18n.global.t('fileBrowser.archive.errors.encodingError');
   }
 

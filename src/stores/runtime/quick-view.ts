@@ -262,6 +262,7 @@ export function getQuickViewDisplayUrl(pathOrUrl: string): string {
 
 export const QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT = 'quick-view:displayed-path-changed';
 export const QUICK_VIEW_LOAD_FILE_EVENT = 'quick-view:load-file';
+export const QUICK_VIEW_CLOSE_FILE_EVENT = 'quick-view:close-file';
 export const PRINT_VIEW_LOAD_FILE_EVENT = 'quick-view:load-file:print-view';
 
 async function runAuxiliaryWindowSteps(
@@ -392,7 +393,13 @@ export const useQuickViewStore = defineStore('quickView', () => {
     return opened ?? false;
   }
 
-  async function closeWindow(): Promise<void> {
+  async function closeWindow(path: string): Promise<void> {
+    // Quick View waits for the save and stays open when that fails.
+    if (await invoke<boolean>('is_text_save_running')) {
+      await emitAuxiliaryWindowEvent('quick-view', QUICK_VIEW_CLOSE_FILE_EVENT, { path });
+      return;
+    }
+
     await releaseAuxiliaryWindow('quick-view');
     lastOpenedPath.value = null;
   }
@@ -425,7 +432,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
 
     if (isVisible && lastOpenedPath.value === path) {
       setAuxiliaryFocusReturnWindow(requester ?? null);
-      await closeWindow();
+      await closeWindow(path);
       return true;
     }
 

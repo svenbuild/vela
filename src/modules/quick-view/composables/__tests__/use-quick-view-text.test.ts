@@ -81,13 +81,13 @@ describe('useQuickViewText', () => {
 
     text.editorValue.value = 'one\ntwo\nthree\n';
 
-    expect(await text.save()).toBe('saved');
+    expect(await text.save()).toMatchObject({ status: 'saved' });
     expect(disk[NOTE_PATH]).toBe('one\r\ntwo\r\nthree\r\n');
     expect(text.savedBaseline.value).toBe('one\ntwo\nthree\n');
     expect(text.saveInProgress.value).toBe(false);
 
     text.editorValue.value = 'one\n';
-    expect(await text.save()).toBe('saved');
+    expect(await text.save()).toMatchObject({ status: 'saved' });
     expect(disk[NOTE_PATH]).toBe('one\r\n');
   });
 
@@ -98,7 +98,7 @@ describe('useQuickViewText', () => {
     text.editorValue.value = 'mine';
     disk[NOTE_PATH] = 'changed elsewhere';
 
-    expect(await text.save()).toBe('conflict');
+    expect(await text.save()).toMatchObject({ status: 'conflict' });
 
     expect(disk[NOTE_PATH]).toBe('changed elsewhere');
     expect(text.editorValue.value).toBe('mine');
@@ -113,11 +113,11 @@ describe('useQuickViewText', () => {
     text.editorValue.value = 'mine';
     delete disk[NOTE_PATH];
 
-    expect(await text.save()).toBe('conflict');
+    expect(await text.save()).toMatchObject({ status: 'conflict' });
     expect(text.saveConflict.value).toEqual({ diskContentHash: null });
     expect(disk[NOTE_PATH]).toBeUndefined();
 
-    expect(await text.save()).toBe('conflict');
+    expect(await text.save()).toMatchObject({ status: 'conflict' });
     expect(disk[NOTE_PATH]).toBeUndefined();
   });
 
@@ -144,9 +144,85 @@ describe('useQuickViewText', () => {
     text.editorValue.value = 'mine';
     mocks.invoke.mockRejectedValueOnce(new Error('No atomic replacement'));
     await expect(text.save()).rejects.toThrow();
-    expect(text.saveConflict.value).toEqual({ failed: true });
+    expect(text.saveConflict.value).toEqual({
+      failed: true,
+      message: 'No atomic replacement',
+    });
+
+    mocks.invoke.mockRejectedValueOnce('The original of note.txt is at note.txt.vela-replaced');
+    await expect(text.saveAsCopy()).rejects.toBeTruthy();
+    expect(text.saveConflict.value).toMatchObject({
+      message: 'The original of note.txt is at note.txt.vela-replaced',
+    });
+
     expect(disk[await text.saveAsCopy()]).toBe('mine');
     expect(disk[NOTE_PATH]).toBe('loaded');
+  });
+
+  it('keeps the reason of a failed save for a file that is no longer shown', async () => {
+    mockDisk({
+      [NOTE_PATH]: 'loaded',
+      'C:/docs/other.txt': 'other',
+    });
+    const text = useQuickViewText();
+    await text.load(NOTE_PATH);
+    text.editorValue.value = 'mine';
+    let fail!: (reason: string) => void;
+    mocks.invoke.mockReturnValueOnce(new Promise((_, reject) => {
+      fail = reject;
+    }));
+    const saving = text.save();
+    const closing = text.canClose();
+    text.stashIfDirty();
+    await text.load('C:/docs/other.txt');
+    fail('The original of note.txt is at note.txt.vela-replaced');
+    await expect(saving).rejects.toBeTruthy();
+    expect(await closing).toBe(false);
+    expect(text.saveConflict.value).toBeNull();
+    // Nothing runs any more, so the window can close.
+    expect(await text.canClose()).toBe(true);
+
+    await text.load(NOTE_PATH);
+    expect(text.editorValue.value).toBe('mine');
+    expect(text.saveConflict.value).toEqual({
+      failed: true,
+      message: 'The original of note.txt is at note.txt.vela-replaced',
+    });
+  });
+
+  it('closes after a running save, but not when another file was opened meanwhile', async () => {
+    mockDisk({
+      [NOTE_PATH]: 'loaded',
+      'C:/docs/other.txt': 'other',
+    });
+    const text = useQuickViewText();
+
+    for (const opensAnother of [false, true]) {
+      await text.load(NOTE_PATH);
+      text.editorValue.value = `mine ${opensAnother}`;
+      const saving = text.save();
+      const closing = text.canClose();
+      if (opensAnother) await text.load('C:/docs/other.txt');
+      await saving;
+      expect(await closing).toBe(!opensAnother);
+    }
+  });
+
+  it('passes on where the old version was kept', async () => {
+    mockDisk({ [NOTE_PATH]: 'loaded' });
+    const text = useQuickViewText();
+    await text.load(NOTE_PATH);
+    text.editorValue.value = 'mine';
+    mocks.invoke.mockResolvedValueOnce({
+      status: 'saved',
+      content_hash: 'hash',
+      warning: 'kept',
+    });
+    expect(await text.save()).toEqual({
+      status: 'saved',
+      warning: 'kept',
+    });
+    expect(text.saveConflict.value).toBeNull();
   });
 
   it('shows the disk content after a reload', async () => {
@@ -187,7 +263,7 @@ describe('useQuickViewText', () => {
     expect(text.editorValue.value).toBe('mine');
     expect(text.saveConflict.value).toEqual({ diskContentHash: 'hash:changed elsewhere' });
     expect(text.pendingEdits.value).toEqual({});
-    expect(await text.save()).toBe('conflict');
+    expect(await text.save()).toMatchObject({ status: 'conflict' });
   });
 
   it('books a save to its own file when another file is shown by then', async () => {
@@ -203,7 +279,7 @@ describe('useQuickViewText', () => {
     const saving = text.save();
     text.stashIfDirty();
     await text.load(otherPath);
-    expect(await saving).toBe('saved');
+    expect(await saving).toMatchObject({ status: 'saved' });
 
     expect(disk[NOTE_PATH]).toBe('mine');
     expect(text.editorValue.value).toBe('other');
@@ -211,7 +287,7 @@ describe('useQuickViewText', () => {
     expect(text.pendingEdits.value).toEqual({});
 
     text.editorValue.value = 'other edited';
-    expect(await text.save()).toBe('saved');
+    expect(await text.save()).toMatchObject({ status: 'saved' });
     expect(disk[otherPath]).toBe('other edited');
   });
 

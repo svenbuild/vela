@@ -40,6 +40,7 @@
     "mergeUndo": "Merging cannot be undone.",
     "replaceUndo": "Replacing files cannot be undone.",
     "externalChange": "The original changed or was removed. Your edits are still here.",
+    "oldVersionKept": "The old version was kept",
     "saveCopy": "Save as a copy",
     "keepEditing": "Keep editing",
     "copySaved": "Copy saved as {name}"

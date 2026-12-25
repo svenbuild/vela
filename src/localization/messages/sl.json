@@ -1933,6 +1933,7 @@
     "mergeUndo": "Združevanja ni mogoče razveljaviti.",
     "replaceUndo": "Zamenjave datotek ni mogoče razveljaviti.",
     "externalChange": "Izvirna datoteka je bila spremenjena ali odstranjena. Vaše spremembe so še vedno na voljo.",
+    "oldVersionKept": "Stara različica je bila ohranjena",
     "saveCopy": "Shrani kot kopijo",
     "keepEditing": "Nadaljuj urejanje",
     "copySaved": "Kopija je shranjena pod imenom »{name}«"

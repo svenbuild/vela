@@ -22,14 +22,19 @@ type SaveTextFileOutcome
   = | {
     status: 'saved';
     content_hash: string;
+    /** Says where the old version is when it was kept next to the file. */
+    warning: string | null;
   }
   | {
     status: 'conflict';
     disk_content_hash: string | null;
   };
 
-/** A save that was refused because the file changed on disk after it was loaded. */
-export type TextSaveConflict = { failed: true } | {
+/** A save that failed, or was refused because the file changed on disk after it was loaded. */
+export type TextSaveConflict = {
+  failed: true;
+  message: string;
+} | {
   /** Hash of the file as it is on disk now, null when the file is gone. */
   diskContentHash: string | null;
 };
@@ -55,6 +60,10 @@ const EMPTY_TEXT_STATE: TextState = {
   saveRoundTripSafe: true,
 };
 
+export function getErrorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** The text file shown in Quick View: loading, editing and saving it. */
 export function useQuickViewText() {
   const editorValue = ref('');
@@ -72,6 +81,8 @@ export function useQuickViewText() {
   let diskContentHash: string | null = null;
   let loadedPath: string | null = null;
   let requestId = 0;
+  /** Resolves to whether the last save worked. */
+  let lastSave = Promise.resolve(true);
 
   function currentState(): TextState {
     return {
@@ -185,6 +196,24 @@ export function useQuickViewText() {
     return true;
   }
 
+  /** Notes why a file could not be saved, also when another file is shown by now. */
+  function setSaveFailed(path: string, error: unknown) {
+    const failed = {
+      failed: true,
+      message: getErrorText(error),
+    } as const;
+
+    if (path === loadedPath) {
+      saveConflict.value = failed;
+    }
+    else if (pendingEdits.value[path]) {
+      setPendingEdit(path, {
+        ...pendingEdits.value[path],
+        saveConflict: failed,
+      });
+    }
+  }
+
   /** The shown file as it would be written. Throws when it must not be written. */
   function editedFile(): {
     path: string;
@@ -204,10 +233,19 @@ export function useQuickViewText() {
 
   /**
    * Saves the editor text over the file, if the disk still has the content with
-   * `expectedContentHash` (null: no file). Resolves to 'conflict' when it does not: nothing is
+   * `expectedContentHash` (null: no file). The status is 'conflict' when it does not: nothing is
    * written then, the editor keeps its text and `saveConflict` is set. Throws when writing fails.
    */
-  async function save(): Promise<'saved' | 'conflict'> {
+  function save() {
+    const saving = writeFile();
+    lastSave = saving.then(({ status }) => status === 'saved', () => false);
+    return saving;
+  }
+
+  async function writeFile(): Promise<{
+    status: 'saved' | 'conflict';
+    warning?: string | null;
+  }> {
     const { path, text, data } = editedFile();
     saveInProgress.value = true;
 
@@ -240,10 +278,15 @@ export function useQuickViewText() {
         setPendingEdit(path, pending.text === pending.baseline ? null : pending);
       }
 
-      return outcome.status;
+      return outcome.status === 'saved'
+        ? {
+            status: outcome.status,
+            warning: outcome.warning,
+          }
+        : { status: outcome.status };
     }
     catch (error) {
-      if (path === loadedPath) saveConflict.value = { failed: true };
+      setSaveFailed(path, error);
       throw error;
     }
     finally {
@@ -255,7 +298,13 @@ export function useQuickViewText() {
    * Saves the editor text as a new file next to the shown one ("name (2).ext") and resolves to
    * the path of that copy. The editor and a conflict stay as they are.
    */
-  async function saveAsCopy(): Promise<string> {
+  function saveAsCopy(): Promise<string> {
+    const saving = writeCopy();
+    lastSave = saving.then(() => true, () => false);
+    return saving;
+  }
+
+  async function writeCopy(): Promise<string> {
     const { path, data } = editedFile();
     saveInProgress.value = true;
 
@@ -265,9 +314,26 @@ export function useQuickViewText() {
         data,
       });
     }
+    catch (error) {
+      setSaveFailed(path, error);
+      throw error;
+    }
     finally {
       saveInProgress.value = false;
     }
+  }
+
+  /**
+   * Whether the window can close, after a running save. It stays open when the save did not work,
+   * so its reason and the text are not lost, and when another file was opened meanwhile.
+   */
+  async function canClose(): Promise<boolean> {
+    if (!saveInProgress.value) {
+      return true;
+    }
+
+    const path = loadedPath;
+    return await lastSave && path === loadedPath;
   }
 
   /** Drops the editor text and a conflict, and shows the file as it is on disk now. */
@@ -295,6 +361,7 @@ export function useQuickViewText() {
     load,
     save,
     saveAsCopy,
+    canClose,
     reloadFromDisk,
   };
 }

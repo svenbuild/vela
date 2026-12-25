@@ -1933,6 +1933,7 @@
     "mergeUndo": "Không thể hoàn tác việc hợp nhất.",
     "replaceUndo": "Không thể hoàn tác việc thay thế tệp.",
     "externalChange": "Bản gốc đã thay đổi hoặc đã bị xóa. Các chỉnh sửa của bạn vẫn còn ở đây.",
+    "oldVersionKept": "Phiên bản cũ đã được giữ lại",
     "saveCopy": "Lưu thành bản sao",
     "keepEditing": "Tiếp tục chỉnh sửa",
     "copySaved": "Đã lưu bản sao thành {name}"

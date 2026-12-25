@@ -22,10 +22,14 @@ vi.mock('@tauri-apps/api/event', () => ({
 }));
 vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('@/components/ui/toaster', () => ({
-  toast: { custom: vi.fn() },
+  toast: {
+    custom: vi.fn(),
+    warning: vi.fn(),
+  },
   ToastStatic: {},
 }));
 
+import { toast } from '@/components/ui/toaster';
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
 
 const options = {
@@ -68,6 +72,19 @@ describe('archive jobs runJob', () => {
       error: null,
       resultPath: '/a.zip',
     })).resolves.toBe('/a.zip');
+  });
+
+  it('tells where the old version was kept when the job succeeds', async () => {
+    await expect(runAndFinish({
+      success: true,
+      cancelled: false,
+      error: 'The original of a.zip is at a.zip.vela-replaced',
+      resultPath: '/a.zip',
+    })).resolves.toBe('/a.zip');
+    expect(toast.warning).toHaveBeenCalledWith(
+      'fileWorkflows.oldVersionKept',
+      expect.objectContaining({ description: 'The original of a.zip is at a.zip.vela-replaced' }),
+    );
   });
 
   it('resolves null when the job fails', async () => {

@@ -1933,6 +1933,7 @@
     "mergeUndo": "La fusion est irréversible.",
     "replaceUndo": "Le remplacement de fichiers est irréversible.",
     "externalChange": "L’original a été modifié ou supprimé. Vos modifications sont toujours là.",
+    "oldVersionKept": "L’ancienne version a été conservée",
     "saveCopy": "Enregistrer une copie",
     "keepEditing": "Continuer la modification",
     "copySaved": "Copie enregistrée sous le nom {name}"

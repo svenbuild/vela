@@ -1933,6 +1933,7 @@
     "mergeUndo": "合并操作无法撤销。",
     "replaceUndo": "替换文件的操作无法撤销。",
     "externalChange": "原文件已更改或已被移除。你的编辑内容仍保留在此。",
+    "oldVersionKept": "已保留旧版本",
     "saveCopy": "另存为副本",
     "keepEditing": "继续编辑",
     "copySaved": "副本已保存为 {name}"

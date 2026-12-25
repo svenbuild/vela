@@ -1933,6 +1933,7 @@
     "mergeUndo": "Zusammenführen lässt sich nicht rückgängig machen.",
     "replaceUndo": "Das Ersetzen von Dateien lässt sich nicht rückgängig machen.",
     "externalChange": "Das Original wurde geändert oder gelöscht. Deine Änderungen sind noch im Editor.",
+    "oldVersionKept": "Die alte Version wurde behalten",
     "saveCopy": "Als Kopie speichern",
     "keepEditing": "Weiter bearbeiten",
     "copySaved": "Kopie als {name} gespeichert"

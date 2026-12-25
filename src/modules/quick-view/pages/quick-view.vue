@@ -35,6 +35,7 @@ import {
   isHttpOrHttpsUrl,
   isTextByContentOnly,
   QUICK_VIEW_DISPLAYED_PATH_CHANGED_EVENT,
+  QUICK_VIEW_CLOSE_FILE_EVENT,
   QUICK_VIEW_LOAD_FILE_EVENT,
   type QuickViewFileType,
 } from '@/stores/runtime/quick-view';
@@ -57,7 +58,7 @@ import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixe
 import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
 import { useImageZoom } from '@/modules/quick-view/composables/use-image-zoom';
 import { useQuickViewNavigation } from '@/modules/quick-view/composables/use-quick-view-navigation';
-import { useQuickViewText } from '@/modules/quick-view/composables/use-quick-view-text';
+import { getErrorText, useQuickViewText } from '@/modules/quick-view/composables/use-quick-view-text';
 import { useMediaPreviewSrc } from '@/composables/use-media-preview-src';
 
 const { t } = useI18n();
@@ -75,6 +76,7 @@ const {
   stashIfDirty: stashCurrentTextIfDirty,
   load: loadText,
   save: saveText,
+  canClose: canCloseText,
   saveConflict: textSaveConflict,
   saveAsCopy: saveTextAsCopy,
   reloadFromDisk: reloadTextFromDisk,
@@ -140,6 +142,7 @@ const pdfIframeRef = ref<HTMLIFrameElement | null>(null);
 const textEditorRef = ref<HTMLTextAreaElement | null>(null);
 let markdownPreviewRequestId = 0;
 let unlistenLoadFile: UnlistenFn | null = null;
+let unlistenCloseFile: UnlistenFn | null = null;
 let unlistenCloseRequested: UnlistenFn | null = null;
 
 watch(
@@ -778,6 +781,8 @@ function resetQuickViewWindowState() {
 }
 
 async function closeWindow() {
+  if (!await canCloseText()) return;
+
   resetQuickViewWindowState();
   await nextTick();
 
@@ -834,9 +839,19 @@ async function saveConflictCopy() {
       syncTextEditorScrollHeight();
     }
   }
-  catch {
-    toast.error(t('quickView.textSaveFailed'));
+  catch (error) {
+    showTextSaveError(path, error);
   }
+}
+
+/** The banner shows the reason for the file in the editor. */
+function showTextSaveError(path: string | null, error: unknown) {
+  if (path && path === currentFilePath.value && textSaveConflict.value) return;
+
+  toast.error(t('quickView.textSaveFailed'), {
+    description: `${getFileName(path ?? '')}: ${getErrorText(error)}`,
+    duration: 30000,
+  });
 }
 
 async function saveTextFile() {
@@ -847,12 +862,20 @@ async function saveTextFile() {
   }
 
   try {
-    if (await saveText() === 'saved') {
+    const { status, warning } = await saveText();
+
+    if (warning) {
+      toast.warning(t('fileWorkflows.oldVersionKept'), {
+        description: warning,
+        duration: 30000,
+      });
+    }
+    else if (status === 'saved') {
       toast.success(t('quickView.textSaved'), { duration: 2500 });
     }
   }
-  catch {
-    if (!textSaveConflict.value) toast.error(t('quickView.textSaveFailed'));
+  catch (error) {
+    showTextSaveError(path, error);
   }
 }
 
@@ -966,6 +989,10 @@ async function setupEventListeners() {
     },
   );
 
+  unlistenCloseFile = await listen<{ path: string }>(QUICK_VIEW_CLOSE_FILE_EVENT, async (event) => {
+    if (event.payload.path === currentFilePath.value) await closeWindow();
+  });
+
   unlistenCloseRequested = await currentWindow.onCloseRequested(async (event) => {
     event.preventDefault();
     await closeWindow();
@@ -1042,6 +1069,10 @@ onUnmounted(() => {
 
   if (unlistenLoadFile) {
     unlistenLoadFile();
+  }
+
+  if (unlistenCloseFile) {
+    unlistenCloseFile();
   }
 
   if (unlistenCloseRequested) {
@@ -1200,7 +1231,11 @@ onUnmounted(() => {
             class="quick-view__text-toolbar quick-view__save-conflict"
             role="status"
           >
-            <span>{{ t('failed' in textSaveConflict ? 'quickView.textSaveFailed' : 'fileWorkflows.externalChange') }}</span>
+            <span class="quick-view__save-conflict-text">
+              {{ 'failed' in textSaveConflict
+                ? `${t('quickView.textSaveFailed')}. ${textSaveConflict.message}`
+                : t('fileWorkflows.externalChange') }}
+            </span>
             <Button
               size="xs"
               :disabled="!canSaveText"
@@ -1577,6 +1612,12 @@ onUnmounted(() => {
   flex-wrap: wrap;
   background: hsl(var(--muted));
   font-size: 13px;
+}
+
+.quick-view__save-conflict-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .quick-view__text-toolbar-hint {

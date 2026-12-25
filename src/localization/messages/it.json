@@ -1933,6 +1933,7 @@
     "mergeUndo": "L’unione non può essere annullata.",
     "replaceUndo": "La sostituzione dei file non può essere annullata.",
     "externalChange": "L’originale è stato modificato o rimosso. Le tue modifiche sono ancora qui.",
+    "oldVersionKept": "La versione precedente è stata conservata",
     "saveCopy": "Salva come copia",
     "keepEditing": "Continua a modificare",
     "copySaved": "Copia salvata come {name}"

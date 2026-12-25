@@ -141,6 +141,14 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
+
+          if (payload.error) {
+            toast.warning(i18n.global.t('fileWorkflows.oldVersionKept'), {
+              description: payload.error,
+              duration: 30000,
+            });
+          }
+
           handlers?.onComplete?.({ resultPath: payload.resultPath });
           const statAction = handlers && ARCHIVE_STAT_ACTIONS[handlers.kind];
 
@@ -167,7 +175,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
                 description: errorText,
               },
             },
-            duration: 5000,
+            duration: rawError.includes('.vela-replaced') ? 30000 : 5000,
           });
         }
 

@@ -23,6 +23,11 @@ it.each([
   ['__ARCHIVE_ENCRYPTED__', 'fileBrowser.archive.errors.encrypted'],
   ['__ARCHIVE_READ_ONLY__', 'fileBrowser.archive.errors.readOnly'],
   ['__ARCHIVE_MOVE_INEXACT__', 'fileBrowser.archive.errors.moveInexact'],
+  [
+    '__ARCHIVE_WRONG_PASSWORD__\nThe original of a is at /encoding/a.vela-replaced',
+    'fileBrowser.archive.errors.wrongPassword\nThe original of a is at /encoding/a.vela-replaced',
+  ],
+  ['The original of a is at /encoding/a.vela-replaced', 'The original of a is at /encoding/a.vela-replaced'],
   ['Unknown Encoding', 'fileBrowser.archive.errors.encodingError'],
   [' something else ', ' something else '],
   ['constructor', 'constructor'],

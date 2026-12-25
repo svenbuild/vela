@@ -1933,6 +1933,7 @@
     "mergeUndo": "Não é possível desfazer a mesclagem.",
     "replaceUndo": "Não é possível desfazer a substituição de arquivos.",
     "externalChange": "O original foi alterado ou removido. Suas edições continuam aqui.",
+    "oldVersionKept": "A versão antiga foi mantida",
     "saveCopy": "Salvar como cópia",
     "keepEditing": "Continuar editando",
     "copySaved": "Cópia salva como {name}"

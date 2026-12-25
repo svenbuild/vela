@@ -1933,6 +1933,7 @@
     "mergeUndo": "La combinación no se puede deshacer.",
     "replaceUndo": "El reemplazo de archivos no se puede deshacer.",
     "externalChange": "El original se ha modificado o eliminado. Tus cambios siguen aquí.",
+    "oldVersionKept": "Se conservó la versión anterior",
     "saveCopy": "Guardar como copia",
     "keepEditing": "Seguir editando",
     "copySaved": "Copia guardada como {name}"
