@@ -3,36 +3,17 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { createStorageAdapter } from '@/test-support/storage-adapter';
 import {
   USER_SETTINGS_SCHEMA_VERSION,
   DEFAULT_TOOLTIP_DELAY_MS,
   USER_SETTINGS_SCHEMA_VERSION_KEY,
   migrateUserSettingsStorage,
 } from '@/stores/schemas/user-settings';
-import type { StorageAdapter } from '@/stores/schemas/schema-utils';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
 import { presetPalette } from '@/modules/appearance/appearance';
 import { ROLE_VARIABLES, type PaletteRole } from '@/modules/glyph-palette';
-
-function createStorageAdapter(initialEntries: Record<string, unknown>): StorageAdapter & {
-  values: Map<string, unknown>;
-  save: ReturnType<typeof vi.fn>;
-} {
-  const values = new Map<string, unknown>(Object.entries(initialEntries));
-  const save = vi.fn(async () => {});
-
-  return {
-    values,
-    async get<T>(key: string) {
-      return values.get(key) as T | undefined;
-    },
-    async set(key: string, value: unknown) {
-      values.set(key, value);
-    },
-    save,
-  };
-}
 
 describe('migrateUserSettingsStorage', () => {
   it('preserves saved network locations when migrating', async () => {

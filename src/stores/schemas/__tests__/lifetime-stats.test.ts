@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 
 import { describe, expect, it } from 'vitest';
+import { createStorageAdapter } from '@/test-support/storage-adapter';
 import {
   createDefaultLifetimeStats,
   migrateLifetimeStatsStorage,
@@ -77,14 +78,8 @@ describe('lifetime stats schema', () => {
   });
 
   it('writes the schema version to a new file', async () => {
-    const values = new Map<string, unknown>();
-    await migrateLifetimeStatsStorage({
-      get: async <T>(key: string) => values.get(key) as T | undefined,
-      set: async (key, value) => {
-        values.set(key, value);
-      },
-      save: async () => {},
-    });
-    expect(values.get('__schemaVersion')).toBe(1);
+    const storage = createStorageAdapter({});
+    await migrateLifetimeStatsStorage(storage);
+    expect(storage.values.get('__schemaVersion')).toBe(1);
   });
 });

@@ -3,6 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
+import { createStorageAdapter } from '@/test-support/storage-adapter';
+import { leaf } from '@/test-support/tabs';
 import {
   PANE_WORKSPACES_KEY,
   WORKSPACES_SCHEMA_VERSION_KEY,
@@ -12,26 +14,8 @@ import {
   serializeWorkspaces,
   writeStoredWorkspaces,
 } from '@/stores/schemas/workspaces';
-import type { StorageAdapter } from '@/stores/schemas/schema-utils';
 import { closePane, getPaneOrder } from '@/stores/storage/pane-layout';
 import type { PaneLayoutNode, Workspace } from '@/types/workspaces';
-
-function createStorageAdapter(initialEntries: Record<string, unknown>): StorageAdapter & {
-  values: Map<string, unknown>;
-} {
-  const values = new Map<string, unknown>(Object.entries(initialEntries));
-
-  return {
-    values,
-    async get<T>(key: string) {
-      return values.get(key) as T | undefined;
-    },
-    async set(key: string, value: unknown) {
-      values.set(key, value);
-    },
-    async save() {},
-  };
-}
 
 function storedTab(id: string) {
   return {
@@ -68,13 +52,6 @@ function paneRecord(id: string, tabIds: string[]) {
     id,
     activeTabId: tabIds[0],
     tabs: tabIds.map(storedTab),
-  };
-}
-
-function leaf(paneId: string) {
-  return {
-    type: 'pane',
-    paneId,
   };
 }
 
