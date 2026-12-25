@@ -98,7 +98,7 @@ const mountButtonLabel = computed(() => (
         <Tooltip>
           <TooltipTrigger as-child>
             <DriveCard
-              v-bind="getStaggerSlideUpBinding(itemIndex, {initialDelayMs: 300})"
+              v-bind="getStaggerSlideUpBinding(itemIndex)"
               :drive="drive"
             />
           </TooltipTrigger>
@@ -111,7 +111,7 @@ const mountButtonLabel = computed(() => (
       >
         <TooltipTrigger as-child>
           <DriveCard
-            v-bind="getStaggerSlideUpBinding(drives.length + itemIndex, {initialDelayMs: 300})"
+            v-bind="getStaggerSlideUpBinding(drives.length + itemIndex)"
             :drive="drive"
           />
         </TooltipTrigger>

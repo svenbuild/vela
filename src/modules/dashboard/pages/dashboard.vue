@@ -50,11 +50,7 @@ import { useToday } from '@/modules/dashboard/composables/use-today';
 import { useItemOpener } from '@/composables/use-item-opener';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
-import {
-  DASHBOARD_CARD_ENTRANCE,
-  getDashboardContentEntranceBinding,
-  getStaggerSlideUpBinding,
-} from '@/utils/stagger-animation';
+import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -70,7 +66,6 @@ const DASHBOARD_TABS = ['favorites', 'tagged', 'frequent', 'history', 'stats'] a
 type DashboardTab = typeof DASHBOARD_TABS[number];
 
 const activeTab = useRestoredChoice('dashboard', DASHBOARD_TABS, 'favorites');
-const dashboardContentEntrance = getDashboardContentEntranceBinding();
 const dropContainerRef = ref<HTMLElement | null>(null);
 
 const {
@@ -225,15 +220,14 @@ function formatRelativeTime(timestamp: number): string {
           />
           <DashboardEmptyState
             v-if="favoriteItems.length === 0"
-            v-bind="dashboardContentEntrance"
+            class="animate-dashboard-content"
             type="favorites"
             :title="t('dashboard.emptyFavorites')"
             :description="t('dashboard.emptyFavoritesDescription')"
           />
           <div
             v-else
-            v-bind="dashboardContentEntrance"
-            class="dashboard-page__items-grid"
+            class="dashboard-page__items-grid animate-dashboard-content"
           >
             <DirEntryInteractive
               v-for="(item, itemIndex) in favoriteItems"
@@ -243,7 +237,7 @@ function formatRelativeTime(timestamp: number): string {
               :resolve-entry-on-menu-open="item.isFile === undefined"
             >
               <EntryCard
-                v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"
+                v-bind="getStaggerSlideUpBinding(itemIndex)"
                 :path="item.path"
                 :is-file="isFavoriteFile(item)"
                 @click="openItem(item.path, isFavoriteFile(item))"
@@ -267,7 +261,7 @@ function formatRelativeTime(timestamp: number): string {
           value="stats"
           class="dashboard-page__tab-content"
         >
-          <StatsTab v-bind="dashboardContentEntrance" />
+          <StatsTab class="animate-dashboard-content" />
         </TabsContent>
 
         <TabsContent
@@ -281,15 +275,14 @@ function formatRelativeTime(timestamp: number): string {
           />
           <DashboardEmptyState
             v-if="frequentItems.length === 0"
-            v-bind="dashboardContentEntrance"
+            class="animate-dashboard-content"
             type="frequent"
             :title="t('dashboard.emptyFrequent')"
             :description="t('dashboard.emptyFrequentDescription')"
           />
           <div
             v-else
-            v-bind="dashboardContentEntrance"
-            class="dashboard-page__items-grid"
+            class="dashboard-page__items-grid animate-dashboard-content"
           >
             <DirEntryInteractive
               v-for="(item, itemIndex) in frequentItems"
@@ -298,7 +291,7 @@ function formatRelativeTime(timestamp: number): string {
               :is-file="item.isFile"
             >
               <EntryCard
-                v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"
+                v-bind="getStaggerSlideUpBinding(itemIndex)"
                 :path="item.path"
                 :is-file="item.isFile"
                 @click="openItem(item.path, item.isFile)"
@@ -325,15 +318,14 @@ function formatRelativeTime(timestamp: number): string {
           />
           <DashboardEmptyState
             v-if="historyItems.length === 0"
-            v-bind="dashboardContentEntrance"
+            class="animate-dashboard-content"
             type="history"
             :title="t('dashboard.emptyHistory')"
             :description="t('dashboard.emptyHistoryDescription')"
           />
           <div
             v-else
-            v-bind="dashboardContentEntrance"
-            class="dashboard-page__items-grid"
+            class="dashboard-page__items-grid animate-dashboard-content"
           >
             <DirEntryInteractive
               v-for="(item, itemIndex) in historyItems"
@@ -342,7 +334,7 @@ function formatRelativeTime(timestamp: number): string {
               :is-file="item.isFile"
             >
               <EntryCard
-                v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"
+                v-bind="getStaggerSlideUpBinding(itemIndex)"
                 :path="item.path"
                 :is-file="item.isFile"
                 @click="openItem(item.path, item.isFile)"

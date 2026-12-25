@@ -628,7 +628,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 }
 
 .file-browser-list-view__list--animate {
-  animation: vela-ui-fade-in 0.2s ease-out;
+  animation: vela-ui-fade-in var(--vela-dur) var(--vela-ease);
 }
 
 .file-browser-list-view__entry {

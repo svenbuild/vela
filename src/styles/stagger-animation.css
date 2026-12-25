@@ -1,12 +1,12 @@
 .animate-stagger-slide-up {
-  animation: animate-stagger-slide-up 0.44s ease-out forwards;
-  opacity: 0;
+  /* Hidden only by the animation: a theme with an invalid duration shows the items without it. */
+  animation: animate-stagger-slide-up var(--vela-dur) var(--vela-ease) both;
 }
 
 @keyframes animate-stagger-slide-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(var(--vela-shift));
   }
 
   to {
@@ -16,10 +16,7 @@
 }
 
 .animate-dashboard-content {
-  animation-fill-mode: both;
-  animation-name: animate-dashboard-content;
-  animation-timing-function: ease-out;
-  opacity: 0;
+  animation: animate-dashboard-content var(--vela-dur) var(--vela-ease) both;
 }
 
 @keyframes animate-dashboard-content {

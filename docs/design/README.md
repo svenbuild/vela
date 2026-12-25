@@ -82,8 +82,8 @@ never upper-cased.
 
 - One curve, Glyph "glide": `cubic-bezier(0.25, 1, 0.5, 1)`, 140 ms.
 - Hover enters instantly and leaves in 140 ms. Menus and dialogs fade and
-  move 4 px. Page changes 280 ms. Pane resize and scrolling are never
-  animated.
+  move 4 px. Page changes 280 ms; the cards of a page start 20 ms apart, the
+  last one after 140 ms. Pane resize and scrolling are never animated.
 - With reduced motion from the system, everything is instant.
 
 ## Icons
