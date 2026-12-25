@@ -331,19 +331,11 @@ mod tests {
 
     #[test]
     fn self_extracting_zip_with_data_in_front_is_found() {
-        use std::io::Write;
         let temp = tempfile::tempdir().unwrap();
-        let mut zip_bytes = std::io::Cursor::new(Vec::new());
-        {
-            let mut writer = zip::ZipWriter::new(&mut zip_bytes);
-            writer
-                .start_file("a.txt", zip::write::SimpleFileOptions::default())
-                .unwrap();
-            writer.write_all(b"alpha").unwrap();
-            writer.finish().unwrap();
-        }
+        let zip_path = temp.path().join("plain.zip");
+        super::super::browse::tests::write_zip(&zip_path, &[("a.txt", b"alpha")]);
         let mut sfx = b"MZ fake program stub".repeat(20);
-        sfx.extend_from_slice(zip_bytes.get_ref());
+        sfx.extend(fs::read(&zip_path).unwrap());
         let path = temp.path().join("setup.exe");
         fs::write(&path, &sfx).unwrap();
 

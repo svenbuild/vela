@@ -373,6 +373,7 @@ pub fn extract_archive_to_directory_with_options(
 
 #[cfg(test)]
 mod tests {
+    use super::super::browse::tests::write_zip;
     use super::super::jobs::ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS;
     use super::*;
     use std::io::Write;
@@ -452,15 +453,13 @@ mod tests {
         assert_eq!(fs::read(&extracted).unwrap(), b"content");
     }
 
+    /// Each file holds its own name.
     fn write_zip_with_files(zip_path: &Path, entry_names: &[&str]) {
-        let mut zip_writer = ZipWriter::new(fs::File::create(zip_path).unwrap());
-        for entry_name in entry_names {
-            zip_writer
-                .start_file(*entry_name, zip_file_options())
-                .unwrap();
-            zip_writer.write_all(entry_name.as_bytes()).unwrap();
-        }
-        zip_writer.finish().unwrap();
+        let files: Vec<(&str, &[u8])> = entry_names
+            .iter()
+            .map(|name| (*name, name.as_bytes()))
+            .collect();
+        write_zip(zip_path, &files);
     }
 
     #[test]

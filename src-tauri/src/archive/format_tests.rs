@@ -6,6 +6,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use super::browse::tests::write_zip;
 use super::compress::create_archive_from_sources_with_sink;
 use super::extract::{
     extract_archive_to_directory_with_options, list_extract_conflicts, ExtractOptions, RootFolder,
@@ -411,12 +412,7 @@ fn rar_tool_output_goes_through_the_safe_writer() {
     // Any installed tool (bsdtar, unrar, 7z) also reads zip, so a zip stands in for a RAR file.
     let temp = tempfile::tempdir().unwrap();
     let archive = temp.path().join("stand-in.zip");
-    let mut writer = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
-    writer
-        .start_file("top/a.txt", zip::write::SimpleFileOptions::default())
-        .unwrap();
-    writer.write_all(b"alpha").unwrap();
-    writer.finish().unwrap();
+    write_zip(&archive, &[("top/a.txt", b"alpha")]);
 
     let dest = temp.path().join("dest");
     match rar_archive::extract(&archive, &dest, options(None, RootFolder::Strip, None)) {
@@ -645,13 +641,7 @@ fn entries_inside_a_file_or_link_are_refused() {
     }
 
     let zip_path = temp.path().join("nested.zip");
-    let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
-    for name in ["a", "a/b"] {
-        writer
-            .start_file(name, zip::write::SimpleFileOptions::default())
-            .unwrap();
-    }
-    writer.finish().unwrap();
+    write_zip(&zip_path, &[("a", b""), ("a/b", b"")]);
     assert!(extract(&zip_path, &temp.path().join("zip-dest")).is_err());
 }
 
@@ -670,11 +660,7 @@ fn too_deep_or_too_long_paths_are_refused_and_deep_ones_below_work() {
     ];
     for (index, name) in cases.iter().enumerate() {
         let zip_path = temp.path().join(format!("deep-{index}.zip"));
-        let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
-        writer
-            .start_file(name.as_str(), zip::write::SimpleFileOptions::default())
-            .unwrap();
-        writer.finish().unwrap();
+        write_zip(&zip_path, &[(name, b"")]);
         let error = extract(&zip_path, &temp.path().join(format!("dest-{index}"))).unwrap_err();
         assert_eq!(error, ARCHIVE_ERROR_PATH_TOO_LONG, "{index}");
     }
@@ -682,12 +668,7 @@ fn too_deep_or_too_long_paths_are_refused_and_deep_ones_below_work() {
     // Just below the limit, the folders are created one by one.
     let name = format!("{}/file", deep(MAX_PATH_COMPONENTS - 1));
     let zip_path = temp.path().join("deep-ok.zip");
-    let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
-    writer
-        .start_file(name.as_str(), zip::write::SimpleFileOptions::default())
-        .unwrap();
-    writer.write_all(b"deep").unwrap();
-    writer.finish().unwrap();
+    write_zip(&zip_path, &[(&name, b"deep")]);
     let dest = temp.path().join("dest-ok");
     extract(&zip_path, &dest).unwrap();
     assert_eq!(fs::read(dest.join(&name)).unwrap(), b"deep");

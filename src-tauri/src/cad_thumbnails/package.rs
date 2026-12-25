@@ -113,7 +113,7 @@ impl Package {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
+    use crate::archive::browse::tests::write_zip;
 
     fn png_bytes(width: u32, height: u32) -> Vec<u8> {
         let mut bytes = Vec::new();
@@ -126,23 +126,12 @@ mod tests {
         bytes
     }
 
-    fn write_package(path: &Path, entries: &[(&str, &[u8])]) {
-        let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
-        for (name, bytes) in entries {
-            writer
-                .start_file(*name, zip::write::SimpleFileOptions::default())
-                .unwrap();
-            writer.write_all(bytes).unwrap();
-        }
-        writer.finish().unwrap();
-    }
-
     #[test]
     fn office_files_use_the_thumbnail_their_relationships_name() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("slides.pptx");
         let relationships = br#"<?xml version="1.0"?><Relationships><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail" Target="./docProps/thumbnail.jpeg"/></Relationships>"#;
-        write_package(
+        write_zip(
             &path,
             &[
                 ("_rels/.rels", relationships),
@@ -158,7 +147,7 @@ mod tests {
     fn opendocument_files_use_their_thumbnails_folder() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("text.odt");
-        write_package(&path, &[("Thumbnails/thumbnail.png", &png_bytes(5, 7))]);
+        write_zip(&path, &[("Thumbnails/thumbnail.png", &png_bytes(5, 7))]);
 
         let picture = Package::open(&path, 1 << 20).unwrap().thumbnail().unwrap();
         assert_eq!((picture.width(), picture.height()), (5, 7));
@@ -169,7 +158,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("letter.docx");
         let relationships = br#"<Relationships><Relationship Type=".../metadata/thumbnail" Target="docProps/thumbnail.emf"/></Relationships>"#;
-        write_package(
+        write_zip(
             &path,
             &[
                 ("_rels/.rels", relationships),
