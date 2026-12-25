@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getFileBrowserSortReadDirOptions,
-  getNavigatorSortColumnChangeUpdates,
+  getNavigatorSortColumnChangePatch,
   getNavigatorSortSettingsForLayout,
   getResolvedNavigatorSortColumn,
 } from '../file-browser-sort-columns';
@@ -147,15 +147,9 @@ describe('file browser sort columns', () => {
       listSortDirection: 'desc',
     });
 
-    expect(getNavigatorSortColumnChangeUpdates(navigator, 'list', 'modified')).toEqual([
-      {
-        key: 'navigator.listSortColumn',
-        value: 'modified',
-      },
-      {
-        key: 'navigator.listSortDirection',
-        value: 'asc',
-      },
-    ]);
+    expect(getNavigatorSortColumnChangePatch(navigator, 'list', 'modified')).toEqual({
+      listSortColumn: 'modified',
+      listSortDirection: 'asc',
+    });
   });
 });

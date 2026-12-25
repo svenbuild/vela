@@ -151,6 +151,7 @@ function getModifiedSectionStarts(now: number): ModifiedSectionStarts {
   ];
 }
 
+/** Windows Explorer date groups. Future dates count as today. */
 function findModifiedSectionId(modifiedTime: number, starts: ModifiedSectionStarts): FileBrowserModifiedSectionId {
   if (!Number.isFinite(modifiedTime) || modifiedTime <= 0) {
     return 'longAgo';
@@ -163,14 +164,6 @@ function findModifiedSectionId(modifiedTime: number, starts: ModifiedSectionStar
   }
 
   return 'longAgo';
-}
-
-/** Windows Explorer date groups. Future dates count as today. */
-export function getFileBrowserModifiedSectionId(
-  modifiedTime: number,
-  now: number,
-): FileBrowserModifiedSectionId {
-  return findModifiedSectionId(modifiedTime, getModifiedSectionStarts(now));
 }
 
 export function getFileBrowserSizeSectionId(entry: DirEntry): FileBrowserSizeSectionId {

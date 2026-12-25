@@ -7,7 +7,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import {
   getFileBrowserEntryOrder,
   getFileBrowserEntrySections,
-  getFileBrowserModifiedSectionId,
   getFileBrowserNameSectionId,
   getFileBrowserSizeSectionId,
 } from '../file-browser-entry-groups';
@@ -221,8 +220,13 @@ describe('file browser entry groups', () => {
     // Wednesday, 2026-06-10 15:00 local time. The week started on Monday 2026-06-08.
     const now = new Date(2026, 5, 10, 15).getTime();
 
+    function sectionIdOf(modifiedTime: number, currentTime: number) {
+      const [section] = getFileBrowserEntrySections([createEntry('a.txt', { modified_time: modifiedTime })], 'modified', currentTime);
+      return section.id.replace('modified:', '');
+    }
+
     function bucketOf(year: number, month: number, day: number, hour = 12) {
-      return getFileBrowserModifiedSectionId(new Date(year, month, day, hour).getTime(), now);
+      return sectionIdOf(new Date(year, month, day, hour).getTime(), now);
     }
 
     it('puts each day into its Windows group', () => {
@@ -238,26 +242,26 @@ describe('file browser entry groups', () => {
       expect(bucketOf(2026, 3, 30, 23)).toBe('earlierThisYear');
       expect(bucketOf(2026, 0, 1, 0)).toBe('earlierThisYear');
       expect(bucketOf(2025, 11, 31, 23)).toBe('longAgo');
-      expect(getFileBrowserModifiedSectionId(0, now)).toBe('longAgo');
+      expect(sectionIdOf(0, now)).toBe('longAgo');
     });
 
     it('uses earlier this month when last week is in the same month', () => {
       // Thursday, 2026-06-25. Last week starts on Monday 2026-06-15.
       const lateInMonth = new Date(2026, 5, 25, 9).getTime();
 
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 5, 15, 0).getTime(), lateInMonth)).toBe('lastWeek');
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 5, 14, 23).getTime(), lateInMonth)).toBe('earlierThisMonth');
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 5, 1, 0).getTime(), lateInMonth)).toBe('earlierThisMonth');
+      expect(sectionIdOf(new Date(2026, 5, 15, 0).getTime(), lateInMonth)).toBe('lastWeek');
+      expect(sectionIdOf(new Date(2026, 5, 14, 23).getTime(), lateInMonth)).toBe('earlierThisMonth');
+      expect(sectionIdOf(new Date(2026, 5, 1, 0).getTime(), lateInMonth)).toBe('earlierThisMonth');
     });
 
     it('treats Sunday as the last day of the week and Monday yesterday as yesterday', () => {
       // Monday, 2026-06-08: yesterday (Sunday) belongs to last week but shows as yesterday.
       const monday = new Date(2026, 5, 8, 9).getTime();
 
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 5, 7, 12).getTime(), monday)).toBe('yesterday');
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 5, 6, 12).getTime(), monday)).toBe('lastWeek');
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 5, 1, 0).getTime(), monday)).toBe('lastWeek');
-      expect(getFileBrowserModifiedSectionId(new Date(2026, 4, 31, 23).getTime(), monday)).toBe('lastMonth');
+      expect(sectionIdOf(new Date(2026, 5, 7, 12).getTime(), monday)).toBe('yesterday');
+      expect(sectionIdOf(new Date(2026, 5, 6, 12).getTime(), monday)).toBe('lastWeek');
+      expect(sectionIdOf(new Date(2026, 5, 1, 0).getTime(), monday)).toBe('lastWeek');
+      expect(sectionIdOf(new Date(2026, 4, 31, 23).getTime(), monday)).toBe('lastMonth');
     });
 
     it('keeps the sorted order inside each date group', () => {

@@ -7,7 +7,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import {
   buildNavigationTreeRows,
-  flattenDirectoryTree,
   getDirectoryTreeAncestorPaths,
   toDirectoryTreeEntries,
   type DirectoryTreeOrder,
@@ -105,7 +104,7 @@ describe('toDirectoryTreeEntries', () => {
   });
 });
 
-describe('flattenDirectoryTree', () => {
+describe('buildNavigationTreeRows without user folders', () => {
   const childrenByPath = new Map<string, DirEntry[]>([
     ['/', [createEntry('/etc', 'etc'), createEntry('/home', 'home'), createEntry('/srv', 'srv')]],
     ['/home', [createEntry('/home/user', 'user')]],
@@ -113,11 +112,13 @@ describe('flattenDirectoryTree', () => {
   ]);
 
   function flatten(expandedPaths: string[]) {
-    return flattenDirectoryTree(
-      [createEntry('/', '/'), createEntry('/home/user', 'user')],
-      path => expandedPaths.includes(path),
-      path => childrenByPath.get(path),
-    );
+    return buildNavigationTreeRows({
+      userDirectories: [],
+      isUserDirectoriesGroupOpen: false,
+      locationEntries: [createEntry('/', '/'), createEntry('/home/user', 'user')],
+      isExpanded: path => expandedPaths.includes(path),
+      getChildren: path => childrenByPath.get(path),
+    });
   }
 
   it('lists loaded children of expanded directories in tree order', () => {

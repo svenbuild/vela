@@ -36,11 +36,6 @@ export type FileBrowserListColumnLabelId = ListSortColumn | 'linkTarget';
 
 export type NavigatorSortLayout = 'list' | 'grid' | 'compact-list' | undefined;
 
-export type NavigatorSortSettingKeys = {
-  column: 'navigator.listSortColumn' | 'navigator.gridSortColumn';
-  direction: 'navigator.listSortDirection' | 'navigator.gridSortDirection';
-};
-
 export type NavigatorSortSettings = {
   column: ListSortColumn | null;
   direction: ListSortDirection;
@@ -122,20 +117,6 @@ export function getFileBrowserSortReadDirOptions(
   };
 }
 
-export function getNavigatorSortSettingKeys(layout: NavigatorSortLayout): NavigatorSortSettingKeys {
-  if (layout === 'grid') {
-    return {
-      column: 'navigator.gridSortColumn',
-      direction: 'navigator.gridSortDirection',
-    };
-  }
-
-  return {
-    column: 'navigator.listSortColumn',
-    direction: 'navigator.listSortDirection',
-  };
-}
-
 export function getNextNavigatorSortDirection(direction: ListSortDirection): ListSortDirection {
   return direction === 'asc' ? 'desc' : 'asc';
 }
@@ -162,57 +143,4 @@ export function getNavigatorSortColumnChangePatch(
         listSortColumn: column,
         listSortDirection: 'asc',
       };
-}
-
-export function getNavigatorSortStoreUpdates(
-  patch: NavigatorSortSettingsPatch,
-): Array<{
-  key: NavigatorSortSettingKeys['column'] | NavigatorSortSettingKeys['direction'];
-  value: ListSortColumn | ListSortDirection;
-}> {
-  const updates: Array<{
-    key: NavigatorSortSettingKeys['column'] | NavigatorSortSettingKeys['direction'];
-    value: ListSortColumn | ListSortDirection;
-  }> = [];
-
-  if (patch.listSortColumn !== undefined && patch.listSortColumn !== null) {
-    updates.push({
-      key: 'navigator.listSortColumn',
-      value: patch.listSortColumn,
-    });
-  }
-
-  if (patch.listSortDirection !== undefined) {
-    updates.push({
-      key: 'navigator.listSortDirection',
-      value: patch.listSortDirection,
-    });
-  }
-
-  if (patch.gridSortColumn !== undefined && patch.gridSortColumn !== null) {
-    updates.push({
-      key: 'navigator.gridSortColumn',
-      value: patch.gridSortColumn,
-    });
-  }
-
-  if (patch.gridSortDirection !== undefined) {
-    updates.push({
-      key: 'navigator.gridSortDirection',
-      value: patch.gridSortDirection,
-    });
-  }
-
-  return updates;
-}
-
-export function getNavigatorSortColumnChangeUpdates(
-  source: NavigatorSortSource,
-  layout: NavigatorSortLayout,
-  column: ListSortColumn,
-): Array<{
-  key: NavigatorSortSettingKeys['column'] | NavigatorSortSettingKeys['direction'];
-  value: ListSortColumn | ListSortDirection;
-}> {
-  return getNavigatorSortStoreUpdates(getNavigatorSortColumnChangePatch(source, layout, column));
 }

@@ -192,29 +192,6 @@ function appendDirectoryTreeRows(
   appendEntries(roots, placement.depth, placement.parentIndex, placement.parentKey, true);
 }
 
-export function flattenDirectoryTree(
-  rootEntries: readonly DirEntry[],
-  isExpanded: (path: string) => boolean,
-  getChildren: (path: string) => readonly DirEntry[] | undefined,
-): DirectoryTreeRow[] {
-  const rows: DirectoryTreeRow[] = [];
-  appendDirectoryTreeRows(
-    rows,
-    rootEntries.map(entry => ({ entry })),
-    {
-      depth: 0,
-      parentIndex: -1,
-      parentKey: '',
-      scope: 'locations',
-    },
-    {
-      isExpanded: path => isExpanded(path),
-      getChildren,
-    },
-  );
-  return rows;
-}
-
 /** The user folders group (when there are user folders) above the drives. */
 export function buildNavigationTreeRows(options: {
   userDirectories: readonly DirectoryTreeRoot[];

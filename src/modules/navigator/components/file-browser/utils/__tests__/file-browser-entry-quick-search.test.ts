@@ -13,7 +13,6 @@ import type { DirSizesStore } from '../file-browser-sort';
 import {
   createFileBrowserQuickSearchCache,
   createFileBrowserQuickSearchMatcher,
-  fileBrowserEntryMatchesQuickSearch,
 } from '../file-browser-entry-quick-search';
 
 vi.mock('@/stores/storage/user-settings', () => ({
@@ -65,11 +64,15 @@ function createFileEntry(overrides: Partial<DirEntry> = {}): DirEntry {
   };
 }
 
-describe('fileBrowserEntryMatchesQuickSearch', () => {
+function matchesQuickSearch(entry: DirEntry, filterQuery: string, dirSizesStore: DirSizesStore): boolean {
+  return createFileBrowserQuickSearchMatcher(filterQuery, dirSizesStore)(entry);
+}
+
+describe('createFileBrowserQuickSearchMatcher', () => {
   it('matches by filename substring', () => {
     const entry = createFileEntry({ name: 'annual-report.pdf' });
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'report', createMockDirSizesStore())).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'missing', createMockDirSizesStore())).toBe(false);
+    expect(matchesQuickSearch(entry, 'report', createMockDirSizesStore())).toBe(true);
+    expect(matchesQuickSearch(entry, 'missing', createMockDirSizesStore())).toBe(false);
   });
 
   it('without a prefix matches only the name, not size, type, items or dates', () => {
@@ -81,19 +84,19 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
       modified_time: Date.UTC(2024, 0, 15, 12, 0, 0),
     });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'NOT', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'NOT', store)).toBe(true);
 
     for (const query of ['m', 'mb', 'markdown', '12', '2024', 'jan']) {
-      expect(fileBrowserEntryMatchesQuickSearch(entry, query, store)).toBe(false);
+      expect(matchesQuickSearch(entry, query, store)).toBe(false);
     }
   });
 
   it('matches by formatted size only, not raw bytes', () => {
     const entry = createFileEntry({ size: 1024 });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: kb', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: 1 kb', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: 1024', store)).toBe(false);
+    expect(matchesQuickSearch(entry, 'size: kb', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'size: 1 kb', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'size: 1024', store)).toBe(false);
   });
 
   it('matches by extension and mime', () => {
@@ -104,8 +107,8 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
       mime: 'application/pdf',
     });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'pdf', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'mime: application', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'pdf', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'mime: application', store)).toBe(true);
   });
 
   it('matches by item count and localized label', () => {
@@ -117,32 +120,32 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
       item_count: 12,
     });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'items: 12', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'items: items', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'items: 12', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'items: items', store)).toBe(true);
   });
 
   it('does not match by path segment without a property prefix', () => {
     const entry = createFileEntry({ path: 'C:/Users/projects/demo.txt' });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'projects', store)).toBe(false);
+    expect(matchesQuickSearch(entry, 'projects', store)).toBe(false);
   });
 
   it('matches by formatted date only, not raw timestamp', () => {
     const modifiedTime = Date.UTC(2024, 0, 15, 12, 0, 0);
     const entry = createFileEntry({ modified_time: modifiedTime });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, `modified: ${modifiedTime}`, store)).toBe(false);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'modified: 2024', store)).toBe(true);
+    expect(matchesQuickSearch(entry, `modified: ${modifiedTime}`, store)).toBe(false);
+    expect(matchesQuickSearch(entry, 'modified: 2024', store)).toBe(true);
   });
 
   it('matches size property with comparison and range predicates', () => {
     const store = createMockDirSizesStore();
     const largeFile = createFileEntry({ size: 3 * MB });
-    expect(fileBrowserEntryMatchesQuickSearch(largeFile, 'size: >=2', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(largeFile, 'size: <1mb', store)).toBe(false);
-    expect(fileBrowserEntryMatchesQuickSearch(largeFile, 'size: 2mb..4mb', store)).toBe(true);
+    expect(matchesQuickSearch(largeFile, 'size: >=2', store)).toBe(true);
+    expect(matchesQuickSearch(largeFile, 'size: <1mb', store)).toBe(false);
+    expect(matchesQuickSearch(largeFile, 'size: 2mb..4mb', store)).toBe(true);
     const smallFile = createFileEntry({ size: 400 * 1024 });
-    expect(fileBrowserEntryMatchesQuickSearch(smallFile, 'size: <=500kb', store)).toBe(true);
+    expect(matchesQuickSearch(smallFile, 'size: <=500kb', store)).toBe(true);
   });
 
   it('matches items property with comparison and range predicates', () => {
@@ -154,15 +157,15 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
       is_dir: true,
       item_count: 8,
     });
-    expect(fileBrowserEntryMatchesQuickSearch(folder, 'items: >=5', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(folder, 'items: 3..10', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(folder, 'items: ==12', store)).toBe(false);
+    expect(matchesQuickSearch(folder, 'items: >=5', store)).toBe(true);
+    expect(matchesQuickSearch(folder, 'items: 3..10', store)).toBe(true);
+    expect(matchesQuickSearch(folder, 'items: ==12', store)).toBe(false);
     const fileEntry = createFileEntry({
       name: 'f',
       path: 'C:/f',
       item_count: null,
     });
-    expect(fileBrowserEntryMatchesQuickSearch(fileEntry, 'items: >=0', store)).toBe(false);
+    expect(matchesQuickSearch(fileEntry, 'items: >=0', store)).toBe(false);
   });
 
   it('property prefix limits search to that field', () => {
@@ -172,10 +175,10 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
       size: 1024,
     });
     const store = createMockDirSizesStore();
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'path: pics', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'name: pics', store)).toBe(false);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: kb', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: photo', store)).toBe(false);
+    expect(matchesQuickSearch(entry, 'path: pics', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'name: pics', store)).toBe(false);
+    expect(matchesQuickSearch(entry, 'size: kb', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'size: photo', store)).toBe(false);
   });
 
   it('uses directory size cache when present', () => {
@@ -200,9 +203,9 @@ describe('fileBrowserEntryMatchesQuickSearch', () => {
         return undefined;
       },
     });
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: mb', store)).toBe(true);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'size: 5000000', store)).toBe(false);
-    expect(fileBrowserEntryMatchesQuickSearch(entry, 'items: 3', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'size: mb', store)).toBe(true);
+    expect(matchesQuickSearch(entry, 'size: 5000000', store)).toBe(false);
+    expect(matchesQuickSearch(entry, 'items: 3', store)).toBe(true);
   });
 
   it('invalidates cached haystacks when directory size info changes', () => {

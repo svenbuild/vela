@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import { buildNavigationTreeRows, flattenDirectoryTree } from '../directory-tree';
+import { buildNavigationTreeRows } from '../directory-tree';
 import {
   getTreeViewStickyRowLimit,
   getTreeViewStickyRows,
@@ -39,11 +39,13 @@ const childrenByPath = new Map<string, DirEntry[]>([
   ['/a', [createDirectory('/a/b'), ...createChildren('/a', 3)]],
   ['/a/b', createChildren('/a/b', 4)],
 ]);
-const rows = flattenDirectoryTree(
-  [createDirectory('/a'), createDirectory('/z')],
-  path => childrenByPath.has(path),
-  path => childrenByPath.get(path),
-);
+const rows = buildNavigationTreeRows({
+  userDirectories: [],
+  isUserDirectoriesGroupOpen: false,
+  locationEntries: [createDirectory('/a'), createDirectory('/z')],
+  isExpanded: path => childrenByPath.has(path),
+  getChildren: path => childrenByPath.get(path),
+});
 
 function stickyRowsAt(scrollTopPx: number, limit = 7) {
   return getTreeViewStickyRows({

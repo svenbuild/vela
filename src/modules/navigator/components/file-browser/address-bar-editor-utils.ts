@@ -313,21 +313,6 @@ export function addressBarTrimmedQueryLooksLikeFilesystemPath(trimmedNormalizedQ
   return false;
 }
 
-export function addressBarQueryUsesFilesystemPathMode(
-  trimmedQuery: string,
-  pathExists: boolean,
-  homeDir: string,
-): boolean {
-  const normalizedQuery = normalizePath(trimmedQuery).trim();
-  const expandedQuery = expandLeadingTilde(normalizedQuery, homeDir);
-
-  if (expandedQuery !== normalizedQuery) {
-    return true;
-  }
-
-  return pathExists;
-}
-
 export interface AddressBarGoUpTarget {
   currentQuery: string;
   parentQuery: string;

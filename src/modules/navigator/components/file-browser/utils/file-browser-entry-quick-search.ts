@@ -286,14 +286,6 @@ function buildHaystackForProperty(
   return '';
 }
 
-export function fileBrowserEntryMatchesQuickSearch(
-  entry: DirEntry,
-  filterQueryRaw: string,
-  dirSizesStore: DirSizesStore,
-): boolean {
-  return createFileBrowserQuickSearchMatcher(filterQueryRaw, dirSizesStore)(entry);
-}
-
 export function createFileBrowserQuickSearchMatcher(
   filterQueryRaw: string,
   dirSizesStore: DirSizesStore,

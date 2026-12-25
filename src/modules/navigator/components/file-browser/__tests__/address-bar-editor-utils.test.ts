@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import {
   addressBarPathHasNoParentDirectory,
-  addressBarQueryUsesFilesystemPathMode,
   addressBarTrimmedQueryLooksLikeFilesystemPath,
   createRecentSuggestionGroup,
   createTaggedSuggestionGroups,
@@ -93,27 +92,6 @@ describe('addressBarTrimmedQueryLooksLikeFilesystemPath', () => {
     expect(addressBarTrimmedQueryLooksLikeFilesystemPath('~user')).toBe(false);
     expect(addressBarTrimmedQueryLooksLikeFilesystemPath('~$Budget.xlsx')).toBe(false);
     expect(addressBarTrimmedQueryLooksLikeFilesystemPath('notes~')).toBe(false);
-  });
-});
-
-describe('address bar tilde path mode', () => {
-  it('uses path mode when a leading tilde can expand', () => {
-    expect(addressBarQueryUsesFilesystemPathMode('~', false, '/home/user')).toBe(true);
-    expect(addressBarQueryUsesFilesystemPathMode('~/de', false, '/home/user')).toBe(true);
-    expect(addressBarQueryUsesFilesystemPathMode('~\\de', false, 'C:/Users/aleks')).toBe(true);
-  });
-
-  it('stays in search mode when home is empty or the tilde is not a home prefix', () => {
-    expect(addressBarQueryUsesFilesystemPathMode('~', false, '')).toBe(false);
-    expect(addressBarQueryUsesFilesystemPathMode('~/Desktop', false, '')).toBe(false);
-    expect(addressBarQueryUsesFilesystemPathMode('~user', false, '/home/user')).toBe(false);
-    expect(addressBarQueryUsesFilesystemPathMode('notes~', false, '/home/user')).toBe(false);
-    expect(addressBarQueryUsesFilesystemPathMode('Downloads', false, '/home/user')).toBe(false);
-  });
-
-  it('keeps an existing absolute path in path mode', () => {
-    expect(addressBarQueryUsesFilesystemPathMode('C:/Windows', true, '')).toBe(true);
-    expect(addressBarQueryUsesFilesystemPathMode('C:/Missing', false, 'C:/Users/aleks')).toBe(false);
   });
 });
 
