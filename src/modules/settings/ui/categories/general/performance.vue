@@ -97,38 +97,4 @@ async function onPrelaunchPrintViewWindowChange(enabled: boolean) {
   </SettingsItem>
 </template>
 
-<style scoped>
-.performance-settings {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.performance-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-.performance-settings__copy {
-  display: flex;
-  min-width: min(100%, 16rem);
-  flex: 1 1 12rem;
-  flex-direction: column;
-}
-
-.performance-settings__label {
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-}
-
-.performance-settings__description {
-  margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-</style>
+<style scoped src="../setting-rows.css"></style>

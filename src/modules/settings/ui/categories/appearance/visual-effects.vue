@@ -622,46 +622,11 @@ async function resetVisualEffectsSection(): Promise<void> {
   </SettingsItem>
 </template>
 
+<style scoped src="./visual-settings.css"></style>
+
 <style scoped>
-.visual-effects-settings__header-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-
-.visual-effects-settings__header-action-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.visual-effects-settings {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.visual-effects-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 .visual-effects-settings__row--toggle {
   gap: 2rem;
-}
-
-.visual-effects-settings__label {
-  flex-shrink: 0;
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-}
-
-.visual-effects-settings__slider {
-  width: 200px;
 }
 
 .visual-effects-settings__background-controls {

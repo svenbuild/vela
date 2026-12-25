@@ -1,0 +1,43 @@
+/* Shared by the visual effects and the visual filters section */
+.visual-effects-settings__header-controls,
+.visual-filters-settings__header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.visual-effects-settings__header-action-icon,
+.visual-filters-settings__header-action-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.visual-effects-settings,
+.visual-filters-settings {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.visual-effects-settings__row,
+.visual-filters-settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.visual-effects-settings__label,
+.visual-filters-settings__label {
+  flex-shrink: 0;
+  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+}
+
+.visual-effects-settings__slider,
+.visual-filters-settings__slider {
+  width: 200px;
+}

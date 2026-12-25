@@ -87,41 +87,9 @@ const showToolbarForExternalPaths = computed({
   </SettingsItem>
 </template>
 
+<style scoped src="../setting-rows.css"></style>
+
 <style scoped>
-.clipboard-settings {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.clipboard-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-.clipboard-settings__copy {
-  display: flex;
-  min-width: min(100%, 16rem);
-  flex: 1 1 12rem;
-  flex-direction: column;
-}
-
-.clipboard-settings__label {
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-}
-
-.clipboard-settings__description {
-  margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-
 .clipboard-settings__shortcut {
   display: inline-flex;
   padding: 0.0625rem 0.3125rem;

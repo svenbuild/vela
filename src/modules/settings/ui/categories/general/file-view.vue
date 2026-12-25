@@ -97,38 +97,4 @@ async function onOfficePreviewsChange(enabled: boolean) {
   </SettingsItem>
 </template>
 
-<style scoped>
-.file-view-settings {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.file-view-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-.file-view-settings__copy {
-  display: flex;
-  min-width: min(100%, 16rem);
-  flex: 1 1 12rem;
-  flex-direction: column;
-}
-
-.file-view-settings__label {
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-}
-
-.file-view-settings__description {
-  margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-</style>
+<style scoped src="../setting-rows.css"></style>

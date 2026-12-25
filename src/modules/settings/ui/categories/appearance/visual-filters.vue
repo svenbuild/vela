@@ -109,41 +109,4 @@ async function resetVisualFiltersSection() {
   </SettingsItem>
 </template>
 
-<style scoped>
-.visual-filters-settings__header-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-
-.visual-filters-settings__header-action-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.visual-filters-settings {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.visual-filters-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.visual-filters-settings__label {
-  flex-shrink: 0;
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-}
-
-.visual-filters-settings__slider {
-  width: 200px;
-}
-</style>
+<style scoped src="./visual-settings.css"></style>

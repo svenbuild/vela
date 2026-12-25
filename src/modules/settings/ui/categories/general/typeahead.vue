@@ -133,41 +133,9 @@ const selectedDelay = computed({
   </SettingsItem>
 </template>
 
+<style scoped src="../setting-rows.css"></style>
+
 <style scoped>
-.typeahead-settings {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.typeahead-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-.typeahead-settings__copy {
-  display: flex;
-  min-width: min(100%, 16rem);
-  flex: 1 1 12rem;
-  flex-direction: column;
-}
-
-.typeahead-settings__label {
-  color: hsl(var(--foreground));
-  font-size: 0.875rem;
-}
-
-.typeahead-settings__description {
-  margin: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-
 .typeahead-settings__select-trigger {
   width: 180px;
 }
