@@ -278,17 +278,6 @@ function buildOperationDetails(operation: Operation): string {
   }
 
   if (operation.type === 'copy' || operation.type === 'move') {
-    if (operation.status === 'error') {
-      const primary = primaryLabelForTransferOperation(operation);
-      const pathHint = operation.path?.trim() ?? '';
-
-      if (pathHint && pathHint !== primary) {
-        return pathHint;
-      }
-
-      return '';
-    }
-
     if (isActive.value) {
       // Wraps only between segments, so "11 sec left" never breaks apart.
       return transferProgressSegments(operation)
@@ -300,17 +289,6 @@ function buildOperationDetails(operation: Operation): string {
   }
 
   if (operation.type === 'deleteTrash' || operation.type === 'deletePermanent') {
-    if (operation.status === 'error') {
-      const primary = primaryLabelForTransferOperation(operation);
-      const pathHint = operation.path?.trim() ?? '';
-
-      if (pathHint && pathHint !== primary) {
-        return pathHint;
-      }
-
-      return '';
-    }
-
     if (
       operation.status === 'in-progress'
       || operation.status === 'pending'
