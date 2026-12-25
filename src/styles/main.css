@@ -192,12 +192,6 @@
     animation: vela-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
   }
 
-  .animate-fade-in-x2 {
-    --animate-fade-in-duration: var(--vela-dur-slow);
-
-    animation: vela-ui-fade-in var(--animate-fade-in-duration) var(--vela-ease);
-  }
-
   .animate-vela-ui-spin {
     animation: vela-ui-spin 1s linear infinite;
   }
@@ -242,6 +236,3 @@
   animation: vela-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease forwards, vela-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 0.5s) infinite;
 }
 
-.vela-ui-skeleton.animate-fade-in-x2 {
-  animation: vela-ui-fade-in var(--animate-fade-in-duration, 1s) ease forwards, vela-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 1s) infinite;
-}

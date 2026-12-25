@@ -180,7 +180,7 @@ watch(
     </div>
     <div
       v-else-if="previewBlockReason"
-      class="info-panel-preview__blocked animate-fade-in-x2"
+      class="info-panel-preview__blocked animate-fade-in-fast"
     >
       <p class="info-panel-preview__blocked-message">
         {{ blockedPreviewMessage }}
@@ -230,7 +230,7 @@ watch(
       <video
         ref="videoPreviewRef"
         :src="playableMediaSrc"
-        class="info-panel-preview__video animate-fade-in-x2"
+        class="info-panel-preview__video animate-fade-in-fast"
         controls
         :autoplay="autoplayVideoPreview"
         preload="metadata"
@@ -243,7 +243,7 @@ watch(
     >
       <audio
         :src="playableMediaSrc"
-        class="info-panel-preview__audio animate-fade-in-x2"
+        class="info-panel-preview__audio animate-fade-in-fast"
         controls
         preload="metadata"
       />
@@ -267,7 +267,7 @@ watch(
     </div>
     <div
       v-else-if="infoPanelPreviewKind === 'text'"
-      class="info-panel-preview__text-shell animate-fade-in-x2"
+      class="info-panel-preview__text-shell animate-fade-in-fast"
     >
       <div
         v-if="textPreviewLoading"

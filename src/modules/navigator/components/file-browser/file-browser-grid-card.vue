@@ -339,7 +339,7 @@ watch(imagePreviewSrc, () => {
         v-else-if="videoThumbnail || otherThumbnail"
         :src="videoThumbnail || otherThumbnail"
         :alt="props.entry.name"
-        class="file-browser-grid-card__image animate-fade-in-x2"
+        class="file-browser-grid-card__image animate-fade-in-fast"
       >
       <FileBrowserEntryIcon
         v-if="!isThumbnailShown"
