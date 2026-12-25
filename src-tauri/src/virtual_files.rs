@@ -10,6 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use std::ptr;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crate::archive::is_windows_safe_name;
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::HGLOBAL;
 use windows::Win32::System::Com::StructuredStorage::{IStorage, StgCreateDocfile};
@@ -83,7 +84,12 @@ fn safe_relative_path(name: &str) -> Option<PathBuf> {
             })
             .collect();
 
-        path.push(cleaned);
+        // Windows cannot create files with device names such as CON or NUL.
+        if is_windows_safe_name(&cleaned) {
+            path.push(cleaned);
+        } else {
+            path.push(format!("_{cleaned}"));
+        }
     }
 
     if path.as_os_str().is_empty() {
@@ -757,6 +763,18 @@ mod tests {
             PathBuf::from("Attachments").join("report.pdf")
         );
         assert_eq!(files[1].size, Some(5_000_000_000));
+    }
+
+    #[test]
+    fn device_names_become_plain_file_names() {
+        for (name, expected) in [
+            ("NUL", "_NUL"),
+            ("CON.txt", "_CON.txt"),
+            ("console.txt", "console.txt"),
+            ("report.pdf", "report.pdf"),
+        ] {
+            assert_eq!(safe_relative_path(name), Some(PathBuf::from(expected)));
+        }
     }
 
     #[test]

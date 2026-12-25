@@ -7,6 +7,8 @@ pub mod compress;
 pub mod encoding;
 pub mod extract;
 mod extract_output;
+#[cfg(windows)]
+pub(crate) use extract_output::is_windows_safe_name;
 pub mod format;
 #[cfg(test)]
 mod format_tests;
