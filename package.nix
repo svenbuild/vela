@@ -49,6 +49,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   # The Nix build sandbox restricts setuid, setgid and user extended attributes.
   checkFlags = [
+    "--skip=archive::extract_output::tests::an_unpacked_file_reaches_a_share_from_a_local_folder"
     "--skip=archive::extract_output::tests::an_unpacked_file_without_read_permission_is_published"
     "--skip=system_integration::properties::linux::tests::recursive_chmod_changes_children_but_skips_symlinks"
     "--skip=system_integration::trash::platform::tests::staged_restore_preserves_times_and_extended_attributes"
