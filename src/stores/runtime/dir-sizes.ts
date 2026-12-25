@@ -854,7 +854,6 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
 
   /**
    * Recover active calculations after frontend reload.
-   * Queries backend for any in-progress calculations and resumes tracking them.
    */
   async function recoverActiveCalculations(): Promise<void> {
     try {
@@ -888,8 +887,6 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
 
         watchCalculationCompletion(calc.path, operationId);
       }
-
-      console.log(`Recovered ${activeCalcs.length} active calculation(s)`);
     }
     catch (error) {
       console.error('Failed to recover active calculations:', error);

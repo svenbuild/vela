@@ -754,9 +754,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
     );
   }
 
-  /**
-   * Checks if paste operation is allowed for the given destination
-   */
   function canPasteTo(destinationPath: string): boolean {
     if (isDriveListVirtualPath(destinationPath) || getArchiveReadOnlyReason(destinationPath) !== null) {
       return false;
@@ -770,12 +767,10 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return false;
     }
 
-    // Can't paste into a folder that's in the clipboard
     if (isDestinationInsideClipboardItem(destinationPath)) {
       return false;
     }
 
-    // For move operations, can't move to the same directory
     if (isMoveOperation.value && isSameAsSourceDirectory(destinationPath)) {
       return false;
     }

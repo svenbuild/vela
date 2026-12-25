@@ -11,18 +11,7 @@
  * File: `<appUserDataDir>/projects.json` with the keys `__schemaVersion` and `projects`.
  *
  * API. Every action loads the file itself on first use, `init()` is only needed to show the list.
- *
- *   const projectsStore = useProjectsStore();
- *   await projectsStore.init();                          true when the list is ready, retry on false
- *   projectsStore.projects                               Project[] in creation order, read only
- *   projectsStore.getProjectNameError(name, exceptId?)   'empty' | 'taken' | null
- *   await projectsStore.createProject(name)              Project | null, saves the current view
- *   await projectsStore.renameProject(id, name)          boolean
- *   await projectsStore.updateProject(id)                boolean, overwrites with the current view
- *   await projectsStore.deleteProject(id)                boolean
- *   await projectsStore.openProject(id)                  ProjectOpenResult, replaces the current view
- *   projectsStore.hasPreviousView                        true after a view was replaced
- *   await projectsStore.restorePreviousView()            ProjectOpenResult, swaps back
+ * When `init()` returns false the list could not be read; call it again to retry.
  *
  * A change is `false` or `null` when the name is empty or taken, the project is unknown, the
  * current view is empty or the file could not be read or written. The list only changes once the

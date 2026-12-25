@@ -457,7 +457,6 @@ export const useUserStatsStore = defineStore('userStats', () => {
     await saveStats();
   }
 
-  /** `modifiedAt` of an opened file, when known, for the stats. */
   async function recordItemOpen(path: string, isFile: boolean, modifiedAt?: number) {
     recordLifetimeStat(isFile
       ? {

@@ -30,7 +30,6 @@ const forwarded = useForwardPropsEmits(props, emits);
 </template>
 
 <style>
-/* Toggle: s3 track with a grey knob, on = white track with an ink knob */
 .vela-ui-switch {
   display: inline-flex;
   width: var(--vela-switch-width);
