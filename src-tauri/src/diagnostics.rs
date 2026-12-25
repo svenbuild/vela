@@ -299,8 +299,7 @@ pub fn track_commands<R: Runtime>(
             return handler(invoke);
         }
         let command = invoke.message.command().to_owned();
-        // LAN share options carry a password; the log batches are logged anyway.
-        // LAN share and archive calls can carry a password.
+        // LAN share and archive calls can carry a password; the log batches are logged anyway.
         let args = if ["lan_share", "archive", "password", "diagnostics_log"]
             .iter()
             .any(|word| command.contains(word))

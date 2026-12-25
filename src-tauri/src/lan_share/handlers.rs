@@ -338,7 +338,6 @@ fn get_unique_path(path: &Path) -> PathBuf {
     unique_path_with_index(path, 1, "file", None, None)
 }
 
-/// Gives the finished upload the first free name; never replaces an existing file.
 /// Hidden temporary name of a running upload: never listed or served.
 fn is_upload_temp_name(name: &str) -> bool {
     name.starts_with(UPLOAD_TEMP_PREFIX) && name.ends_with(UPLOAD_TEMP_SUFFIX)
