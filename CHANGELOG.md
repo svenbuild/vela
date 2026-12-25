@@ -46,6 +46,10 @@ the heading format `## [version] - date`.
 - Images with a wrong .gif extension get a thumbnail, and empty files can be
   dropped from a link.
 - Address bar: the row picked right after going up a folder stays picked.
+- Renaming: a rename that takes long no longer closes the name field of the next
+  one.
+- LAN share: going back in the media view after opening a folder with fewer files
+  no longer leaves the view empty.
 - Windows: a command of another program in the context menu that fails shows its
   error, and dropped attachments named like a device (NUL, CON.txt) get a usable
   name.
