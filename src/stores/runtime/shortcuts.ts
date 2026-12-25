@@ -1622,56 +1622,54 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     return getPrimaryShortcutDefinition(shortcutId);
   }
 
-  async function setShortcut(
-    shortcutId: ShortcutId,
-    keys: ShortcutKeys,
-    bindingSlot = 0,
-  ): Promise<void> {
-    const arrayLength = getMaxBindingSlotIndex(shortcutId) + 1;
+  function removeShortcutEntry(shortcutId: ShortcutId): void {
+    const newShortcuts = { ...userShortcuts.value };
+    delete newShortcuts[shortcutId];
+    userShortcuts.value = newShortcuts;
+  }
 
-    if (arrayLength <= 1) {
-      const newShortcuts = {
-        ...userShortcuts.value,
-        [shortcutId]: keys,
-      };
-      userShortcuts.value = newShortcuts;
-      return;
-    }
-
-    const current = userShortcuts.value[shortcutId];
-    const nextArray: Array<ShortcutKeys | null> = Array.from({ length: arrayLength }, () => null);
-
-    if (Array.isArray(current)) {
-      for (let slotIndex = 0; slotIndex < arrayLength; slotIndex += 1) {
-        nextArray[slotIndex] = current[slotIndex] ?? null;
-      }
-    }
-    else if (current !== undefined) {
-      nextArray[0] = current;
-    }
-
-    nextArray[bindingSlot] = keys;
-
-    if (nextArray.every(slotValue => slotValue == null)) {
-      const newShortcuts = { ...userShortcuts.value };
-      delete newShortcuts[shortcutId];
-      userShortcuts.value = newShortcuts;
+  /** Stores the keys per binding slot; an entry without any own keys is deleted. */
+  function writeShortcutSlots(shortcutId: ShortcutId, slots: Array<ShortcutKeys | null>): void {
+    if (slots.every(slotValue => slotValue == null)) {
+      removeShortcutEntry(shortcutId);
       return;
     }
 
     userShortcuts.value = {
       ...userShortcuts.value,
-      [shortcutId]: nextArray,
+      [shortcutId]: slots,
     };
   }
 
-  async function resetShortcut(shortcutId: ShortcutId, bindingSlot?: number): Promise<void> {
+  function writeShortcutSlot(shortcutId: ShortcutId, bindingSlot: number, keys: ShortcutKeys | null): void {
     const arrayLength = getMaxBindingSlotIndex(shortcutId) + 1;
+    const current = userShortcuts.value[shortcutId];
+    const currentSlots = Array.isArray(current) ? current : [current];
+    const nextArray = Array.from({ length: arrayLength }, (_, slotIndex) => currentSlots[slotIndex] ?? null);
 
+    nextArray[bindingSlot] = keys;
+    writeShortcutSlots(shortcutId, nextArray);
+  }
+
+  async function setShortcut(
+    shortcutId: ShortcutId,
+    keys: ShortcutKeys,
+    bindingSlot = 0,
+  ): Promise<void> {
+    if (getMaxBindingSlotIndex(shortcutId) === 0) {
+      userShortcuts.value = {
+        ...userShortcuts.value,
+        [shortcutId]: keys,
+      };
+      return;
+    }
+
+    writeShortcutSlot(shortcutId, bindingSlot, keys);
+  }
+
+  async function resetShortcut(shortcutId: ShortcutId, bindingSlot?: number): Promise<void> {
     if (bindingSlot === undefined) {
-      const newShortcuts = { ...userShortcuts.value };
-      delete newShortcuts[shortcutId];
-      userShortcuts.value = newShortcuts;
+      removeShortcutEntry(shortcutId);
 
       const clearedExtras: ShortcutUserAlternateChordSlots = {
         ...(userSettingsStore.userSettings.shortcutUserAlternateChordSlots ?? {}),
@@ -1681,60 +1679,20 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
       return;
     }
 
-    if (arrayLength <= 1) {
-      const newShortcuts = { ...userShortcuts.value };
-      delete newShortcuts[shortcutId];
-      userShortcuts.value = newShortcuts;
+    if (getMaxBindingSlotIndex(shortcutId) === 0) {
+      removeShortcutEntry(shortcutId);
       return;
     }
 
-    const current = userShortcuts.value[shortcutId];
-    const nextArray: Array<ShortcutKeys | null> = Array.from({ length: arrayLength }, () => null);
-
-    if (Array.isArray(current)) {
-      for (let slotIndex = 0; slotIndex < arrayLength; slotIndex += 1) {
-        nextArray[slotIndex] = current[slotIndex] ?? null;
-      }
-    }
-    else if (current !== undefined) {
-      nextArray[0] = current;
-    }
-
-    nextArray[bindingSlot] = null;
-
-    if (nextArray.every(slotValue => slotValue == null)) {
-      const newShortcuts = { ...userShortcuts.value };
-      delete newShortcuts[shortcutId];
-      userShortcuts.value = newShortcuts;
-      return;
-    }
-
-    userShortcuts.value = {
-      ...userShortcuts.value,
-      [shortcutId]: nextArray,
-    };
+    writeShortcutSlot(shortcutId, bindingSlot, null);
   }
 
   function trimUserShortcutEntryToMaxSlot(shortcutId: ShortcutId): void {
-    const maxSlotIndex = getMaxBindingSlotIndex(shortcutId);
-    const arrayLength = maxSlotIndex + 1;
     const currentEntry = userShortcuts.value[shortcutId];
 
     if (!Array.isArray(currentEntry)) return;
 
-    const trimmed = currentEntry.slice(0, arrayLength);
-
-    if (trimmed.every(slotValue => slotValue == null)) {
-      const newShortcuts = { ...userShortcuts.value };
-      delete newShortcuts[shortcutId];
-      userShortcuts.value = newShortcuts;
-      return;
-    }
-
-    userShortcuts.value = {
-      ...userShortcuts.value,
-      [shortcutId]: trimmed,
-    };
+    writeShortcutSlots(shortcutId, currentEntry.slice(0, getMaxBindingSlotIndex(shortcutId) + 1));
   }
 
   async function addUserAlternateChordBinding(

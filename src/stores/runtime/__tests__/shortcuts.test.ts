@@ -255,6 +255,37 @@ describe('shortcuts store', () => {
     });
   });
 
+  it('writes and resets one binding slot at a time, deletes the entry when none is left', async () => {
+    const shortcutsStore = useShortcutsStore();
+
+    function stored() {
+      return userSettingsStoreMock.userSettings.shortcuts;
+    }
+
+    // One slot: a plain object, no array
+    await shortcutsStore.setShortcut('navigatePageBack', { key: 'x' });
+    expect(stored()).toEqual({ navigatePageBack: { key: 'x' } });
+    await shortcutsStore.resetShortcut('navigatePageBack', 0);
+    expect(stored()).toEqual({});
+
+    // Two slots: an array with null for a slot that keeps its default
+    await shortcutsStore.setShortcut('navigateHistoryBack', { key: 'a' }, 1);
+    expect(stored()).toEqual({ navigateHistoryBack: [null, { key: 'a' }] });
+    await shortcutsStore.setShortcut('navigateHistoryBack', { key: 'b' });
+    expect(stored()).toEqual({ navigateHistoryBack: [{ key: 'b' }, { key: 'a' }] });
+    await shortcutsStore.resetShortcut('navigateHistoryBack', 1);
+    expect(stored()).toEqual({ navigateHistoryBack: [{ key: 'b' }, null] });
+    await shortcutsStore.resetShortcut('navigateHistoryBack', 0);
+    expect(stored()).toEqual({});
+
+    // An object from before the second slot existed counts as slot 0
+    userSettingsStoreMock.userSettings.shortcuts = { navigateHistoryBack: { key: 'c' } };
+    await shortcutsStore.setShortcut('navigateHistoryBack', { key: 'd' }, 1);
+    expect(stored()).toEqual({ navigateHistoryBack: [{ key: 'c' }, { key: 'd' }] });
+    await shortcutsStore.resetShortcut('navigateHistoryBack');
+    expect(stored()).toEqual({});
+  });
+
   it('has a key while any binding of the command has one', async () => {
     const shortcutsStore = useShortcutsStore();
 
