@@ -701,12 +701,16 @@ impl<'a> TreeCopy<'a> {
 }
 
 /// The errors of a finished copy or move, followed by warnings about items that are done but
-/// left something behind. A job with only warnings still succeeds.
+/// left something behind. A job with only warnings still succeeds. None for a cancelled job.
 fn finished_message(
+    cancelled: bool,
     failed_count: u32,
     last_error: Option<String>,
     warnings: Vec<String>,
 ) -> Option<String> {
+    if cancelled {
+        return None;
+    }
     let messages: Vec<String> = file_operation_error_from_counts(failed_count, last_error)
         .into_iter()
         .chain(warnings)
@@ -1957,6 +1961,21 @@ fn move_merge(
     }
 }
 
+fn check_destination(destination_path: &str) -> Result<(), String> {
+    let destination = Path::new(destination_path);
+    if !destination.exists() {
+        return Err(format!(
+            "Destination path does not exist: {destination_path}"
+        ));
+    }
+    if !destination.is_dir() {
+        return Err(format!(
+            "Destination is not a directory: {destination_path}"
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn copy_items_impl(
     source_paths: Vec<String>,
     destination_path: String,
@@ -1972,24 +1991,8 @@ pub(crate) fn copy_items_impl(
     let merge_map: Option<HashMap<String, ConflictResolution>> =
         per_path_resolutions.map(path_resolution_from_entries);
 
-    if !destination.exists() {
-        return (
-            operation_failed(format!(
-                "Destination path does not exist: {}",
-                destination_path
-            )),
-            false,
-        );
-    }
-
-    if !destination.is_dir() {
-        return (
-            operation_failed(format!(
-                "Destination is not a directory: {}",
-                destination_path
-            )),
-            false,
-        );
+    if let Err(error) = check_destination(&destination_path) {
+        return (operation_failed(error), false);
     }
 
     let _cancel_scope = CancelScope::enter(cancel);
@@ -2147,22 +2150,14 @@ pub(crate) fn copy_items_impl(
         }
     }
 
-    let error = if cancelled {
-        None
-    } else {
-        finished_message(failed_count, last_error, warnings)
+    let result = FileOperationResult {
+        success: !cancelled && failed_count == 0,
+        error: finished_message(cancelled, failed_count, last_error, warnings),
+        copied_count: Some(copied_count),
+        skipped_count: Some(skipped_count),
+        moved_paths: copied_paths,
     };
-    let success = !cancelled && failed_count == 0;
-    (
-        FileOperationResult {
-            success,
-            error,
-            copied_count: Some(copied_count),
-            skipped_count: Some(skipped_count),
-            moved_paths: copied_paths,
-        },
-        cancelled,
-    )
+    (result, cancelled)
 }
 
 /// Runs a file operation off the main thread, so a slow disk does not freeze the window.
@@ -2225,24 +2220,8 @@ pub(crate) fn move_items_impl(
     let merge_map: Option<HashMap<String, ConflictResolution>> =
         per_path_resolutions.map(path_resolution_from_entries);
 
-    if !destination.exists() {
-        return (
-            operation_failed(format!(
-                "Destination path does not exist: {}",
-                destination_path
-            )),
-            false,
-        );
-    }
-
-    if !destination.is_dir() {
-        return (
-            operation_failed(format!(
-                "Destination is not a directory: {}",
-                destination_path
-            )),
-            false,
-        );
+    if let Err(error) = check_destination(&destination_path) {
+        return (operation_failed(error), false);
     }
 
     let mut moved_count: u32 = 0;
@@ -2342,22 +2321,14 @@ pub(crate) fn move_items_impl(
         }
     }
 
-    let error = if cancelled {
-        None
-    } else {
-        finished_message(failed_count, last_error, warnings)
+    let result = FileOperationResult {
+        success: !cancelled && failed_count == 0,
+        error: finished_message(cancelled, failed_count, last_error, warnings),
+        copied_count: Some(moved_count),
+        skipped_count: Some(skipped_count),
+        moved_paths,
     };
-    let success = !cancelled && failed_count == 0;
-    (
-        FileOperationResult {
-            success,
-            error,
-            copied_count: Some(moved_count),
-            skipped_count: Some(skipped_count),
-            moved_paths,
-        },
-        cancelled,
-    )
+    (result, cancelled)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
