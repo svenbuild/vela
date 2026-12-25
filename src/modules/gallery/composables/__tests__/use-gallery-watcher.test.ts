@@ -5,6 +5,7 @@ import {
 } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
+import { createDeferred } from '@/test-support/deferred';
 import type { DirChangeSubscriber } from '@/modules/navigator/utils/dir-change-listener';
 
 const { subscribers, runningScan, listenerReady } = vi.hoisted(() => ({
@@ -50,6 +51,29 @@ async function mountWatcher(sources: () => readonly string[], refresh = vi.fn().
     scope,
     watcher,
     refresh,
+  };
+}
+
+/** Starts a scan and returns the function that finishes it. */
+function startScan() {
+  const scan = createDeferred();
+  runningScan.current = {
+    startedAt: performance.now(),
+    listing: scan.promise,
+  };
+  return scan.resolve;
+}
+
+/** A refresh that runs until `finishRefresh` ends the latest call. */
+function createSlowRefresh() {
+  let latest = createDeferred();
+  const refresh = vi.fn(() => {
+    latest = createDeferred();
+    return latest.promise;
+  });
+  return {
+    refresh,
+    finishRefresh: () => latest.resolve(),
   };
 }
 
@@ -105,14 +129,7 @@ describe('Gallery watcher', () => {
   it('waits for a scan that started before the change and then refreshes once', async () => {
     const { refresh } = await mountWatcher(() => ['/pictures']);
 
-    let finishScan: () => void = () => {};
-
-    runningScan.current = {
-      startedAt: performance.now(),
-      listing: new Promise<void>((resolve) => {
-        finishScan = resolve;
-      }),
-    };
+    const finishScan = startScan();
 
     await vi.advanceTimersByTimeAsync(10);
     change(subscribers[0], '/pictures', '/pictures/a.jpg');
@@ -140,11 +157,7 @@ describe('Gallery watcher', () => {
   });
 
   it('queues one follow-up for changes during a refresh', async () => {
-    let finishRefresh: () => void = () => {};
-
-    const refresh = vi.fn(() => new Promise<void>((resolve) => {
-      finishRefresh = resolve;
-    }));
+    const { refresh, finishRefresh } = createSlowRefresh();
     await mountWatcher(() => ['/pictures'], refresh);
 
     change(subscribers[0], '/pictures', '/pictures/a.jpg');
@@ -168,14 +181,7 @@ describe('Gallery watcher', () => {
   it('does nothing after the page was left while waiting for a running scan', async () => {
     const { scope, refresh } = await mountWatcher(() => ['/pictures']);
 
-    let finishScan: () => void = () => {};
-
-    runningScan.current = {
-      startedAt: performance.now(),
-      listing: new Promise<void>((resolve) => {
-        finishScan = resolve;
-      }),
-    };
+    const finishScan = startScan();
 
     await vi.advanceTimersByTimeAsync(10);
     change(subscribers[0], '/pictures', '/pictures/a.jpg');
@@ -189,11 +195,7 @@ describe('Gallery watcher', () => {
   });
 
   it('keeps the timer of newer changes when a queued refresh runs, so leaving the page clears it', async () => {
-    let finishRefresh: () => void = () => {};
-
-    const refresh = vi.fn(() => new Promise<void>((resolve) => {
-      finishRefresh = resolve;
-    }));
+    const { refresh, finishRefresh } = createSlowRefresh();
     const { scope } = await mountWatcher(() => ['/pictures'], refresh);
 
     change(subscribers[0], '/pictures', '/pictures/a.jpg');
@@ -211,11 +213,8 @@ describe('Gallery watcher', () => {
   });
 
   it('lets the first scan go on after the timeout and looks once for missed changes when the watch is late', async () => {
-    let registered: () => void = () => {};
-
-    vi.mocked(invoke).mockReturnValue(new Promise<void>((resolve) => {
-      registered = resolve;
-    }));
+    const watch = createDeferred();
+    vi.mocked(invoke).mockReturnValue(watch.promise);
     const { watcher, refresh } = await mountWatcher(() => ['/pictures']);
     const onReady = vi.fn();
     void watcher.whenWatching('/pictures').then(onReady);
@@ -225,17 +224,14 @@ describe('Gallery watcher', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(onReady).toHaveBeenCalledTimes(1);
 
-    registered();
+    watch.resolve();
     await vi.advanceTimersByTimeAsync(GALLERY_WATCH_DEBOUNCE_MS);
     expect(refresh.mock.calls).toEqual([['/pictures']]);
   });
 
   it('settles the readiness when the source is left and releases a watch that completes later', async () => {
-    let registered: () => void = () => {};
-
-    vi.mocked(invoke).mockReturnValue(new Promise<void>((resolve) => {
-      registered = resolve;
-    }));
+    const watch = createDeferred();
+    vi.mocked(invoke).mockReturnValue(watch.promise);
     const { scope, watcher } = await mountWatcher(() => ['/pictures']);
     const onReady = vi.fn();
     void watcher.whenWatching('/pictures').then(onReady);
@@ -245,7 +241,7 @@ describe('Gallery watcher', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(calls('unwatch_directory')).toEqual([]);
 
-    registered();
+    watch.resolve();
     await vi.advanceTimersByTimeAsync(0);
     expect(calls('unwatch_directory')).toEqual([{ path: '/pictures' }]);
   });

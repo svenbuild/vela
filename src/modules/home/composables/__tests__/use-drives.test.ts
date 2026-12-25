@@ -56,14 +56,23 @@ function commandCount(command: string) {
   return invokeMock.mock.calls.filter(([name]) => name === command).length;
 }
 
-async function mountDrivesUser() {
+const DRIVE_LISTS = {
+  mounted: [{ path: '/' }],
+  unmounted: [],
+};
+
+async function createDrivesUser() {
   const { useDrives } = await import('../use-drives');
-  return mount(defineComponent({
+  return defineComponent({
     setup() {
       useDrives();
       return () => null;
     },
-  }));
+  });
+}
+
+async function mountDrivesUser() {
+  return mount(await createDrivesUser());
 }
 
 describe('useDrives', () => {
@@ -79,10 +88,7 @@ describe('useDrives', () => {
     hasDriveEvents = true;
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_drive_lists') {
-        return {
-          mounted: [{ path: '/' }],
-          unmounted: [],
-        };
+        return DRIVE_LISTS;
       }
 
       if (command === 'watch_drives') {
@@ -162,10 +168,7 @@ describe('useDrives', () => {
         await new Promise<void>((resolve) => {
           finishScan = resolve;
         });
-        return {
-          mounted: [{ path: '/' }],
-          unmounted: [],
-        };
+        return DRIVE_LISTS;
       }
 
       return undefined;
@@ -188,10 +191,7 @@ describe('useDrives', () => {
     let finishWatch: ((available: boolean) => void) | undefined;
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_drive_lists') {
-        return {
-          mounted: [{ path: '/' }],
-          unmounted: [],
-        };
+        return DRIVE_LISTS;
       }
 
       if (command === 'watch_drives') {
@@ -223,13 +223,7 @@ describe('useDrives', () => {
   });
 
   it('keeps one watcher across a quick remount and stops before the next start', async () => {
-    const { useDrives } = await import('../use-drives');
-    const user = defineComponent({
-      setup() {
-        useDrives();
-        return () => null;
-      },
-    });
+    const user = await createDrivesUser();
 
     mount(user).unmount();
     const second = mount(user);

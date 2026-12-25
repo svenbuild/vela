@@ -31,6 +31,15 @@ const startupRecoveryScript = readFileSync(
   'utf8',
 );
 
+function mockReload() {
+  const reloadMock = vi.fn();
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { reload: reloadMock },
+  });
+  return reloadMock;
+}
+
 describe('module load recovery', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -71,11 +80,7 @@ describe('module load recovery', () => {
   });
 
   it('reloads after the delay on the first recovery attempt', () => {
-    const reloadMock = vi.fn();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { reload: reloadMock },
-    });
+    const reloadMock = mockReload();
 
     recoverFromModuleLoadFailure();
 
@@ -88,11 +93,7 @@ describe('module load recovery', () => {
   });
 
   it('shows a recovery message when throttled', () => {
-    const reloadMock = vi.fn();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { reload: reloadMock },
-    });
+    const reloadMock = mockReload();
     sessionStorage.setItem(
       MODULE_LOAD_RECOVERY_STORAGE_KEY,
       String(Date.now()),
@@ -107,11 +108,7 @@ describe('module load recovery', () => {
   });
 
   it('shows a recovery message when session storage is unavailable', () => {
-    const reloadMock = vi.fn();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { reload: reloadMock },
-    });
+    const reloadMock = mockReload();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('Storage unavailable');
     });
@@ -125,11 +122,7 @@ describe('module load recovery', () => {
   });
 
   it('installs recovery handlers once and routes module load failures', () => {
-    const reloadMock = vi.fn();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { reload: reloadMock },
-    });
+    const reloadMock = mockReload();
     const router = {
       onError: vi.fn((handler: (error: unknown) => void) => {
         handler(new TypeError('Failed to fetch dynamically imported module: /assets/navigator.js'));

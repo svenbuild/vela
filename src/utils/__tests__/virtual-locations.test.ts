@@ -18,6 +18,38 @@ import {
 } from '@/utils/virtual-locations';
 import type { DriveInfo } from '@/types/drive-info';
 
+const localDrive: DriveInfo = {
+  name: 'Local Disk (C:)',
+  path: 'C:/',
+  mount_point: 'C:\\',
+  file_system: 'NTFS',
+  drive_type: 'SSD',
+  total_space: 1000,
+  available_space: 500,
+  used_space: 500,
+  percent_used: 50,
+  is_removable: false,
+  is_read_only: false,
+  is_mounted: true,
+  device_path: '\\\\.\\C:',
+};
+
+const wslDrive: DriveInfo = {
+  name: 'Ubuntu-24.04',
+  path: '//wsl.localhost/Ubuntu-24.04/',
+  mount_point: '//wsl.localhost/Ubuntu-24.04/',
+  file_system: 'WSL',
+  drive_type: 'WSL',
+  total_space: 0,
+  available_space: 0,
+  used_space: 0,
+  percent_used: 0,
+  is_removable: false,
+  is_read_only: false,
+  is_mounted: true,
+  device_path: '//wsl.localhost/Ubuntu-24.04/',
+};
+
 describe('virtual-locations', () => {
   it('detects the wsl host virtual path', () => {
     expect(isWslHostVirtualPath('//wsl.localhost')).toBe(true);
@@ -46,37 +78,6 @@ describe('virtual-locations', () => {
   });
 
   it('keeps wsl distribution drives flat in locations', () => {
-    const localDrive: DriveInfo = {
-      name: 'Local Disk (C:)',
-      path: 'C:/',
-      mount_point: 'C:\\',
-      file_system: 'NTFS',
-      drive_type: 'SSD',
-      total_space: 1000,
-      available_space: 500,
-      used_space: 500,
-      percent_used: 50,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '\\\\.\\C:',
-    };
-    const wslDrive: DriveInfo = {
-      name: 'Ubuntu-24.04',
-      path: '//wsl.localhost/Ubuntu-24.04/',
-      mount_point: '//wsl.localhost/Ubuntu-24.04/',
-      file_system: 'WSL',
-      drive_type: 'WSL',
-      total_space: 0,
-      available_space: 0,
-      used_space: 0,
-      percent_used: 0,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '//wsl.localhost/Ubuntu-24.04/',
-    };
-
     const contents = buildLocationsDirectoryFromDrives([localDrive, wslDrive]);
 
     expect(contents.entries.map(entry => entry.path)).toEqual([
@@ -87,36 +88,6 @@ describe('virtual-locations', () => {
   });
 
   it('builds wsl host directory contents from wsl distribution drives only', () => {
-    const localDrive: DriveInfo = {
-      name: 'Local Disk (C:)',
-      path: 'C:/',
-      mount_point: 'C:\\',
-      file_system: 'NTFS',
-      drive_type: 'SSD',
-      total_space: 1000,
-      available_space: 500,
-      used_space: 500,
-      percent_used: 50,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '\\\\.\\C:',
-    };
-    const wslDrive: DriveInfo = {
-      name: 'Ubuntu-24.04',
-      path: '//wsl.localhost/Ubuntu-24.04/',
-      mount_point: '//wsl.localhost/Ubuntu-24.04/',
-      file_system: 'WSL',
-      drive_type: 'WSL',
-      total_space: 0,
-      available_space: 0,
-      used_space: 0,
-      percent_used: 0,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '//wsl.localhost/Ubuntu-24.04/',
-    };
     const contents = buildWslHostDirectoryFromDrives([localDrive, wslDrive]);
 
     expect(contents.path).toBe(WSL_HOST_VIRTUAL_PATH);
@@ -125,21 +96,7 @@ describe('virtual-locations', () => {
   });
 
   it('detects drive metadata changes in locations display signatures', () => {
-    const baseDrive: DriveInfo = {
-      name: 'Local Disk (C:)',
-      path: 'C:/',
-      mount_point: 'C:\\',
-      file_system: 'NTFS',
-      drive_type: 'SSD',
-      total_space: 1000,
-      available_space: 500,
-      used_space: 500,
-      percent_used: 50,
-      is_removable: false,
-      is_read_only: false,
-      is_mounted: true,
-      device_path: '\\\\.\\C:',
-    };
+    const baseDrive = localDrive;
 
     const renamedDrive = {
       ...baseDrive,

@@ -34,24 +34,28 @@ const cadEntry = {
   modified_time: 123,
 } as DirEntry;
 
+function mountPanes(count: number): NavigatorImageThumbnailHelpers[] {
+  const panes: NavigatorImageThumbnailHelpers[] = [];
+  const Pane = defineComponent({
+    setup() {
+      panes.push(useNavigatorImageThumbnails());
+      return () => h('div');
+    },
+  });
+
+  mount(defineComponent({
+    setup() {
+      provideNavigatorImageThumbnails();
+      return () => Array.from({ length: count }, () => h(Pane));
+    },
+  }));
+
+  return panes;
+}
+
 describe('useNavigatorImageThumbnails', () => {
   it('keeps thumbnails of one pane when the other pane clears on navigation', async () => {
-    const panes: NavigatorImageThumbnailHelpers[] = [];
-    const Pane = defineComponent({
-      setup() {
-        panes.push(useNavigatorImageThumbnails());
-        return () => h('div');
-      },
-    });
-
-    mount(defineComponent({
-      setup() {
-        provideNavigatorImageThumbnails();
-        return () => [h(Pane), h(Pane)];
-      },
-    }));
-
-    const [paneA, paneB] = panes;
+    const [paneA, paneB] = mountPanes(2);
     paneA.getImageThumbnail(cadEntry);
     await vi.waitFor(() => expect(paneA.getImageThumbnail(cadEntry)).toBe('asset:///cache/thumb.png'));
 
@@ -62,19 +66,7 @@ describe('useNavigatorImageThumbnails', () => {
   });
 
   it('tries a failed file again once a pane navigates', async () => {
-    let helpers!: NavigatorImageThumbnailHelpers;
-    const Pane = defineComponent({
-      setup() {
-        helpers = useNavigatorImageThumbnails();
-        return () => h('div');
-      },
-    });
-    mount(defineComponent({
-      setup() {
-        provideNavigatorImageThumbnails();
-        return () => h(Pane);
-      },
-    }));
+    const [helpers] = mountPanes(1);
     const failingEntry = {
       ...cadEntry,
       path: 'C:/cad/locked.sldprt',
