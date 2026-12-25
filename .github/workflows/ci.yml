@@ -211,10 +211,19 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: windows-2025
+    env:
+      # Unpacking the crates takes about 25 s on drive C and 10 s on drive D.
+      CARGO_HOME: D:\cargo
     steps:
       # The real-time scan slows down unpacking the cache and reading the crate index a lot.
       - name: Disable Defender real-time scan
         run: Set-MpPreference -DisableRealtimeMonitoring $true
+
+      # Updating the toolchain of the runner image also updates parts Vela does not use.
+      - name: Remove an outdated Rust toolchain
+        run: |
+          if (rustup check | Select-String 'stable.*update available') { rustup toolchain uninstall stable }
+          exit 0 # "rustup check" also fails when only rustup itself is outdated.
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -241,9 +250,18 @@ jobs:
   windows-build:
     name: Windows debug build
     runs-on: windows-2025
+    env:
+      # Unpacking the crates takes about 25 s on drive C and 10 s on drive D.
+      CARGO_HOME: D:\cargo
     steps:
       - name: Disable Defender real-time scan
         run: Set-MpPreference -DisableRealtimeMonitoring $true
+
+      # Updating the toolchain of the runner image also updates parts Vela does not use.
+      - name: Remove an outdated Rust toolchain
+        run: |
+          if (rustup check | Select-String 'stable.*update available') { rustup toolchain uninstall stable }
+          exit 0 # "rustup check" also fails when only rustup itself is outdated.
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -269,15 +287,15 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Cache npm
+      - name: Cache node_modules
+        id: node-modules
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
-          path: ~\AppData\Local\npm-cache
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('package.json', 'package-lock.json') }}
 
       - name: Install npm dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
 
       - name: Debug build
