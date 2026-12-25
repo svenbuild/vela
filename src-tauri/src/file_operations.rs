@@ -369,6 +369,47 @@ fn copy_file_cancellable(
     Err(error)
 }
 
+/// Whether the kernel refuses to copy between the file systems of these files by itself, which
+/// it can do for example between two folders of a Btrfs disk. Asks for 0 bytes, so nothing moves.
+#[cfg(target_os = "linux")]
+fn needs_plain_copy(source: &fs::File, dest: &fs::File) -> bool {
+    use std::os::fd::AsRawFd;
+
+    // SAFETY: both files are open; without offsets nothing is written to memory.
+    let result = unsafe {
+        libc::copy_file_range(
+            source.as_raw_fd(),
+            std::ptr::null_mut(),
+            dest.as_raw_fd(),
+            std::ptr::null_mut(),
+            0,
+            0,
+        )
+    };
+    result < 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::EXDEV)
+}
+
+/// Copies what one read returns; 0 at the end of the file.
+#[cfg(target_os = "linux")]
+fn copy_block(
+    source: &mut fs::File,
+    dest: &mut fs::File,
+    block: &mut [u8],
+) -> std::io::Result<u64> {
+    use std::io::{ErrorKind, Read, Write};
+
+    loop {
+        match source.read(block) {
+            Ok(length) => {
+                dest.write_all(&block[..length])?;
+                return Ok(length as u64);
+            }
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn copy_file_cancellable(
     source: &Path,
@@ -379,6 +420,8 @@ fn copy_file_cancellable(
 
     // Small enough that pause, cancel and the byte counter react within a moment on slow disks.
     const CHUNK_BYTES: u64 = 16 * 1024 * 1024;
+    // A network folder of the desktop (FUSE) sends one request per read and write.
+    const BLOCK_BYTES: u64 = 1024 * 1024;
 
     let mut source_file = fs::File::open(source)?;
     let metadata = source_file.metadata()?;
@@ -388,6 +431,9 @@ fn copy_file_cancellable(
         .create_new(true)
         .open(dest)?;
     let mut copied_bytes = 0u64;
+    // `std::io::copy` moves 64 KB at a time when the kernel cannot copy from one to the other.
+    let mut block = needs_plain_copy(&source_file, &dest_file)
+        .then(|| vec![0; metadata.len().clamp(64 * 1024, BLOCK_BYTES) as usize]);
 
     let result = loop {
         with_progress(wait_while_paused);
@@ -395,7 +441,11 @@ fn copy_file_cancellable(
             break Err(cancelled_io_error());
         }
 
-        match std::io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file) {
+        let copied = match &mut block {
+            Some(block) => copy_block(&mut source_file, &mut dest_file, block),
+            None => std::io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file),
+        };
+        match copied {
             Ok(0) => break Ok(()),
             Ok(chunk_bytes) => {
                 copied_bytes += chunk_bytes;
@@ -4159,6 +4209,45 @@ mod tests {
 
         assert_eq!(copied_bytes, contents.len() as u64);
         assert_eq!(read_file(&dest), contents);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_copy_to_another_file_system_keeps_content_time_and_permissions() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let temp = tempdir().unwrap();
+        let Ok(other) = tempfile::tempdir_in("/dev/shm") else {
+            return;
+        };
+        let volume = |path: &Path| fs::metadata(path).unwrap().dev();
+        if volume(temp.path()) == volume(other.path()) {
+            return;
+        }
+        // Empty, one block, an exact end of a block, and more than one block.
+        for length in [0, 100, 1024 * 1024, 2 * 1024 * 1024 + 7] {
+            let source = temp.path().join(format!("{length}.bin"));
+            let dest = other.path().join(format!("{length}.bin"));
+            let contents: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            write_file(&source, &contents);
+            fs::set_permissions(&source, fs::Permissions::from_mode(0o640)).unwrap();
+            let copied = copy_file_cancellable(&source, &dest, &Arc::default()).unwrap();
+
+            assert_eq!(copied, length as u64);
+            assert_eq!(read_file(&dest), contents);
+            let (from, to) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
+            assert_eq!(from.modified().unwrap(), to.modified().unwrap());
+            assert_eq!(from.mode(), to.mode());
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn files_without_a_known_size_are_copied_to_another_file_system() {
+        // The size of these is 0, but they have content.
+        let temp = tempdir().unwrap();
+        let dest = temp.path().join("version");
+        copy_file_cancellable(Path::new("/proc/version"), &dest, &Arc::default()).unwrap();
+        assert_eq!(read_file(&dest), fs::read("/proc/version").unwrap());
     }
 
     #[test]
