@@ -4,20 +4,15 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { eventListeners } from '@/test-support/tauri-events';
 
 const mocks = vi.hoisted(() => ({
-  listeners: new Map<string, (event: { payload: unknown }) => void>(),
   invoke: vi.fn(async () => undefined),
 }));
 
 vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
-vi.mock('@tauri-apps/api/event', () => ({
-  listen: vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
-    mocks.listeners.set(name, handler);
-    return () => undefined;
-  }),
-}));
+vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-events'));
 vi.mock('@/components/ui/toaster', () => ({
   toast: { custom: vi.fn() },
   ToastStatic: {},
@@ -48,7 +43,7 @@ describe('cancelled job', () => {
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
 
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId,
         cancelled: true,
@@ -95,7 +90,7 @@ describe('abort signal', () => {
     const cancel = ['cancel_copy_move_job', { jobId: request.jobId }];
     expect(mocks.invoke.mock.calls.slice(1)).toEqual([cancel]);
 
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId: request.jobId,
         cancelled: true,
@@ -139,7 +134,7 @@ describe('abort signal', () => {
     });
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId,
         cancelled: false,
@@ -175,7 +170,7 @@ describe('finished job', () => {
       bytesTotal: 1024 * 1024,
       verifiedBytes: 0,
     };
-    const onProgress = mocks.listeners.get('copy-move-job-progress')!;
+    const onProgress = eventListeners.get('copy-move-job-progress')!;
     onProgress({ payload: progress });
     expect(useStatusCenterStore().getOperation(jobId)?.progress).toBe(47);
     onProgress({
@@ -185,7 +180,7 @@ describe('finished job', () => {
       },
     });
     expect(useStatusCenterStore().getOperation(jobId)?.progress).toBe(70);
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId,
         success: true,
@@ -215,7 +210,7 @@ describe('finished job', () => {
     });
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId,
         success: true,
@@ -237,7 +232,7 @@ describe('finished job', () => {
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
 
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId,
         cancelled: false,
@@ -266,7 +261,7 @@ describe('lifetime stats', () => {
     });
     await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     const { jobId } = (mocks.invoke.mock.calls[0] as unknown as [string, { request: { jobId: string } }])[1].request;
-    mocks.listeners.get('copy-move-job-finished')!({
+    eventListeners.get('copy-move-job-finished')!({
       payload: {
         jobId,
         cancelled: false,

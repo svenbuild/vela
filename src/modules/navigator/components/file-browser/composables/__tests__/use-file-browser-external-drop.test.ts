@@ -14,6 +14,8 @@ import {
   it,
   vi,
 } from 'vitest';
+import type { NativeDragEvent } from '@/utils/file-drag';
+import { eventListeners } from '@/test-support/tauri-events';
 import {
   registerDropContainer,
   unregisterDropContainer,
@@ -21,25 +23,12 @@ import {
 import { useFileBrowserExternalDrop } from '../use-file-browser-external-drop';
 import type { DragOperationType } from '../use-file-browser-drag';
 
-interface DragDropEventPayload {
-  type: 'enter' | 'over' | 'leave' | 'drop';
-  paths?: string[];
-  operation?: DragOperationType | null;
-  moveTargetPath?: string;
-  gtkWidgetCoordinates?: boolean;
-  position?: {
-    x: number;
-    y: number;
-  };
-}
-
-const webviewHandlers = new Map<string, (event: { payload: DragDropEventPayload }) => void>();
+const webviewHandlers = new Map<string, (event: { payload: NativeDragEvent }) => void>();
 const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
-let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
+let dragDropHandler: ((event: { payload: NativeDragEvent }) => void) | null = null;
 let uiZoomLevel = 1;
-const eventHandlers = new Map<string, (event: { payload: unknown }) => void>();
 const invokeMock = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock('pinia', () => ({
@@ -53,7 +42,7 @@ vi.mock('pinia', () => ({
 vi.mock('@tauri-apps/api/webview', () => ({
   getCurrentWebview: () => ({
     label: 'main',
-    listen: (name: string, handler: (event: { payload: DragDropEventPayload }) => void) => {
+    listen: (name: string, handler: (event: { payload: NativeDragEvent }) => void) => {
       webviewHandlers.set(name, handler);
 
       dragDropHandler = ({ payload }) => {
@@ -84,20 +73,9 @@ vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
 }));
 
-vi.mock('@/localization', () => ({
-  i18n: {
-    global: {
-      t: (key: string) => key,
-    },
-  },
-}));
+vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 
-vi.mock('@tauri-apps/api/event', () => ({
-  listen: vi.fn((eventName: string, handler: (event: { payload: unknown }) => void) => {
-    eventHandlers.set(eventName, handler);
-    return Promise.resolve(vi.fn());
-  }),
-}));
+vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-events'));
 
 vi.mock('@/stores/runtime/dismissal-layer', () => ({
   useDismissalLayerStore: () => ({
@@ -282,7 +260,7 @@ describe('useFileBrowserExternalDrop', () => {
   });
 
   function emitVirtualFileCount(count: number) {
-    eventHandlers.get('app://virtual-files-drag-enter')?.({
+    eventListeners.get('app://virtual-files-drag-enter')?.({
       payload: {
         count,
       },
@@ -290,7 +268,7 @@ describe('useFileBrowserExternalDrop', () => {
   }
 
   function emitDrop(paths: string[], x = 150, y = 150, gtkWidgetCoordinates = false) {
-    eventHandlers.get('tauri://drag-drop')?.({
+    eventListeners.get('tauri://drag-drop')?.({
       payload: {
         paths,
       },

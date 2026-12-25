@@ -10,22 +10,17 @@ import {
   vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { eventListeners } from '@/test-support/tauri-events';
 import type { DirEntry } from '@/types/dir-entry';
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
-  listeners: new Map<string, (event: { payload: unknown }) => unknown>(),
   hostName: 'explorer',
 }));
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
-vi.mock('@tauri-apps/api/event', () => ({
-  listen: async (event: string, handler: (event: { payload: unknown }) => unknown) => {
-    mocks.listeners.set(event, handler);
-    return () => mocks.listeners.delete(event);
-  },
-}));
+vi.mock('@tauri-apps/api/event', () => import('@/test-support/tauri-events'));
 vi.mock('qrcode', () => ({ default: { toDataURL: async (text: string) => `qr:${text}` } }));
 vi.mock('@/components/ui/toaster', () => ({
   toast: { custom: vi.fn() },
@@ -393,7 +388,7 @@ describe('useLanShare', () => {
     await startShare([entry('/tmp/a.txt')]);
     await startShare([entry('/tmp/b.txt')]);
     await listenForStoppedShares();
-    await mocks.listeners.get('lan-share-stopped')!({ payload: 's1' });
+    await eventListeners.get('lan-share-stopped')!({ payload: 's1' });
 
     expect(store.sessions.map(session => session.id)).toEqual(['s2']);
   });
@@ -424,7 +419,7 @@ describe('useLanShare', () => {
 
     await startShare([entry('/tmp/a.txt')]);
     await listenForLinkChanges();
-    await mocks.listeners.get('lan-share-links-changed')!({
+    await eventListeners.get('lan-share-links-changed')!({
       payload: [{
         id: 's1',
         name: 'a.txt',
@@ -438,7 +433,7 @@ describe('useLanShare', () => {
     expect(store.sessions[0].mdnsAddress).toBe('http://explorer-2.local:55000/a.txt/');
 
     // A late event with an older state changes nothing.
-    await mocks.listeners.get('lan-share-links-changed')!({
+    await eventListeners.get('lan-share-links-changed')!({
       payload: [{
         id: 's1',
         name: 'a.txt',
@@ -455,7 +450,7 @@ describe('useLanShare', () => {
     fakeBackend();
     const { startShare, listenForLinkChanges } = useLanShare();
     await listenForLinkChanges();
-    await mocks.listeners.get('lan-share-links-changed')!({
+    await eventListeners.get('lan-share-links-changed')!({
       payload: [{
         id: 's1',
         name: 'a.txt',

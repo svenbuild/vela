@@ -66,13 +66,7 @@ vi.mock('vue-i18n', () => ({
   }),
 }));
 
-vi.mock('@/localization', () => ({
-  i18n: {
-    global: {
-      t: (key: string) => key,
-    },
-  },
-}));
+vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 
 const ItemsPopoverStub = defineComponent({
   props: {

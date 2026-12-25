@@ -20,9 +20,7 @@ vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
 }));
 
-vi.mock('@/localization', () => ({
-  i18n: { global: { t: (key: string) => key } },
-}));
+vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 
 const {
   detectFileType,
