@@ -432,8 +432,12 @@ fn copy_file_cancellable(
         .open(dest)?;
     let mut copied_bytes = 0u64;
     // `std::io::copy` moves 64 KB at a time when the kernel cannot copy from one to the other.
-    let mut block = needs_plain_copy(&source_file, &dest_file)
-        .then(|| vec![0; metadata.len().clamp(64 * 1024, BLOCK_BYTES) as usize]);
+    // Inside GVfs it does not say so: GVfs has no copy of its own, and the kernel then moves 64 KB
+    // at a time itself.
+    let plain_copy = needs_plain_copy(&source_file, &dest_file)
+        || crate::dir_reader::is_linux_gvfs_path(&dest.to_string_lossy());
+    let mut block =
+        plain_copy.then(|| vec![0; metadata.len().clamp(64 * 1024, BLOCK_BYTES) as usize]);
 
     let result = loop {
         with_progress(wait_while_paused);

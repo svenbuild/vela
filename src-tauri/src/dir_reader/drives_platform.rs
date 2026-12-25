@@ -105,8 +105,9 @@ pub(super) fn linux_gvfs_root() -> std::path::PathBuf {
         .join("gvfs")
 }
 
+/// Whether the path is on a network folder of the desktop. Looks at the path only.
 #[cfg(target_os = "linux")]
-pub(super) fn is_linux_gvfs_path(path: &str) -> bool {
+pub(crate) fn is_linux_gvfs_path(path: &str) -> bool {
     std::path::Path::new(path).starts_with(linux_gvfs_root())
 }
 
@@ -773,6 +774,16 @@ mod tests {
             "gvfsd-fuse",
             "/run/user/1000/gvfs"
         ));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_paths_in_the_gvfs_folder_are_gvfs_paths() {
+        let root = super::linux_gvfs_root();
+        let is_gvfs = |path: std::path::PathBuf| super::is_linux_gvfs_path(&path.to_string_lossy());
+        assert!(is_gvfs(root.join("smb-share:server=nas,share=media/a.txt")));
+        assert!(!is_gvfs(root.with_file_name("gvfs-copy").join("a.txt")));
+        assert!(!is_gvfs("/home/user/gvfs/a.txt".into()));
     }
 
     #[test]
