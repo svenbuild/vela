@@ -5,6 +5,8 @@ the heading format `## [version] - date`.
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-26
+
 - Favorites and tags of files on a network share or drive are no longer deleted
   when Vela starts before it is connected. The history and the frequent list
   keep them too for shares that the Linux desktop connects and for Windows
