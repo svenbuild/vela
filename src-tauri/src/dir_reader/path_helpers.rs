@@ -24,7 +24,8 @@ pub fn path_exists(path: String) -> bool {
     Path::new(&path).exists()
 }
 
-/// None when it is not known: no answer in time, or the drive of the path is not connected.
+/// None when it is not known: no answer in time, the drive of the path is not connected, or
+/// another error than "not found", such as a host that is down or an access that is denied.
 pub async fn path_exists_with_timeout(
     path: String,
     timeout_ms: u64,
@@ -32,17 +33,23 @@ pub async fn path_exists_with_timeout(
 ) -> Option<bool> {
     probe_path(timeout_ms, move || {
         let path = Path::new(&path);
-        let exists = if directory_only {
-            path.is_dir()
-        } else {
-            path.exists()
-        };
-        (exists || drive_root(path).is_none_or(|root| root.exists())).then_some(exists)
+        match fs::metadata(path) {
+            Ok(metadata) => Some(!directory_only || metadata.is_dir()),
+            Err(error) if is_missing_error(&error) => drive_root(path)
+                .is_none_or(|root| root.exists())
+                .then_some(false),
+            Err(_) => None,
+        }
     })
     .await
     .ok()
     .flatten()
     .flatten()
+}
+
+/// A part of the path does not exist, or is a file where a folder is needed.
+fn is_missing_error(error: &std::io::Error) -> bool {
+    matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
 }
 
 /// The folder that is missing while the drive or network folder of the path is not connected.
@@ -127,6 +134,41 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         assert_eq!(exists(temp.path()).await, Some(true));
         assert_eq!(exists(&temp.path().join("a.txt")).await, Some(false));
+    }
+
+    #[tokio::test]
+    async fn only_a_clear_answer_counts_as_missing() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("a.txt");
+        fs::write(&file, "a").unwrap();
+        assert_eq!(exists(&file.join("b")).await, Some(false));
+        let file = file.to_string_lossy().into_owned();
+        assert_eq!(
+            path_exists_with_timeout(file, 10_000, true).await,
+            Some(false)
+        );
+
+        #[cfg(unix)]
+        {
+            // Stands for any error that says nothing about the path, also when run as root.
+            let link = temp.path().join("link");
+            std::os::unix::fs::symlink(&link, &link).unwrap();
+            assert_eq!(exists(&link).await, None);
+            assert_eq!(exists(&link.join("b")).await, None);
+
+            for (code, is_missing) in [
+                (libc::ENOENT, true),
+                (libc::ENOTDIR, true),
+                (libc::EHOSTDOWN, false),
+                (libc::ENOTCONN, false),
+                (libc::ESTALE, false),
+                (libc::EACCES, false),
+                (libc::EIO, false),
+            ] {
+                let error = std::io::Error::from_raw_os_error(code);
+                assert_eq!(is_missing_error(&error), is_missing, "{error}");
+            }
+        }
     }
 
     #[cfg(target_os = "linux")]

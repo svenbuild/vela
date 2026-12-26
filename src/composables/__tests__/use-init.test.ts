@@ -42,6 +42,12 @@ const {
   userStatsRunDeferredMaintenanceMock,
   workspacesInitMock,
   workspacesLoadCurrentTabMock,
+  closeTabMock,
+  currentRoute,
+  mountedCallbacks,
+  openNewTabMock,
+  eventListeners,
+  workspaceTabs,
   userSettingsMock,
   userSettingsSetMock,
 } = vi.hoisted(() => ({
@@ -79,6 +85,27 @@ const {
   userStatsRunDeferredMaintenanceMock: vi.fn(),
   workspacesInitMock: vi.fn(),
   workspacesLoadCurrentTabMock: vi.fn(),
+  closeTabMock: vi.fn(),
+  currentRoute: {
+    value: {
+      name: 'home',
+      fullPath: '/',
+      params: {},
+    },
+  },
+  mountedCallbacks: [] as (() => void)[],
+  openNewTabMock: vi.fn(),
+  eventListeners: new Map<string, (event: { payload: unknown }) => Promise<void>>(),
+  workspaceTabs: {
+    current: null as {
+      id: string;
+      path: string;
+    } | null,
+    all: [] as {
+      id: string;
+      path: string;
+    }[],
+  },
   userSettingsMock: {
     launchAtStartup: false,
     launchAtStartupHidden: false,
@@ -95,7 +122,7 @@ vi.mock('vue', async () => {
   return {
     ...actual,
     nextTick: () => Promise.resolve(),
-    onMounted: () => {},
+    onMounted: (callback: () => void) => mountedCallbacks.push(callback),
     onUnmounted: () => {},
   };
 });
@@ -107,12 +134,7 @@ vi.mock('vue-router', async (importOriginal) => {
     useRouter: () => ({
       push: routerPushMock,
       afterEach: vi.fn(),
-      currentRoute: {
-        value: {
-          name: 'home',
-          params: {},
-        },
-      },
+      currentRoute,
     }),
   };
 });
@@ -128,7 +150,11 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: vi.fn(async () => () => {}),
+  listen: vi.fn(async (name: string, callback: (event: { payload: unknown }) => Promise<void>) => {
+    eventListeners.set(name, callback);
+
+    return () => {};
+  }),
 }));
 
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
@@ -179,6 +205,17 @@ vi.mock('@/stores/storage/workspaces', () => ({
     loadCurrentTab: workspacesLoadCurrentTabMock,
     openOrFocusTab: openOrFocusTabMock,
     getDirEntry: getDirEntryMock,
+    openNewTab: openNewTabMock,
+    closeTab: closeTabMock,
+    get currentTab() {
+      return workspaceTabs.current;
+    },
+    get tabs() {
+      return workspaceTabs.all;
+    },
+    get panes() {
+      return [{ tabs: workspaceTabs.all }];
+    },
     clearPendingLaunchReveals: vi.fn(),
     setPendingLaunchReveal: setPendingLaunchRevealMock,
   }),
@@ -202,6 +239,7 @@ vi.mock('@/stores/runtime/shortcuts', () => ({
   BUILTIN_NAVIGATION_PAGE_SHORTCUTS: [],
   useShortcutsStore: () => ({
     init: shortcutsInitMock,
+    registerHandler: vi.fn(),
   }),
 }));
 
@@ -306,6 +344,11 @@ vi.mock('@/stores/storage/utils/startup-storage-recovery-notice', () => ({
   showStartupStorageRecoveryNotice: vi.fn(async () => undefined),
 }));
 
+vi.mock('@/utils/main-window-close', () => ({
+  listenForMainWindowCloseRequests: vi.fn(async () => () => {}),
+  listenForSecondaryWindowCloseRequests: vi.fn(async () => () => {}),
+}));
+
 vi.mock('@/utils/open-navigator-directory', () => ({
   preloadNavigatorRoute: vi.fn(),
 }));
@@ -349,6 +392,16 @@ describe('useInit startup restoration', () => {
     workspacesInitMock.mockReset().mockResolvedValue(undefined);
     workspacesLoadCurrentTabMock.mockReset().mockResolvedValue(undefined);
     userSettingsSetMock.mockReset().mockResolvedValue(undefined);
+    openNewTabMock.mockReset().mockResolvedValue(undefined);
+    closeTabMock.mockReset().mockResolvedValue(undefined);
+    mountedCallbacks.length = 0;
+    eventListeners.clear();
+    currentRoute.value.fullPath = '/';
+    workspaceTabs.current = {
+      id: 'start',
+      path: '/home',
+    };
+    workspaceTabs.all = [workspaceTabs.current];
     userSettingsMock.launchAtStartup = false;
     userSettingsMock.launchAtStartupHidden = false;
     userSettingsMock.startupPage = 'home';
@@ -588,6 +641,306 @@ describe('useInit startup restoration', () => {
         timeoutMs: expect.any(Number),
       }),
     );
+  });
+
+  describe('a launch path that does not answer in time', () => {
+    const share = '/run/share/folder';
+
+    // The first ask ends without an answer after its time limit, the second gets one after `answerMs`.
+    function answerAfter(answerMs: number, exists = true) {
+      getDirEntryMock.mockImplementation(({ path, timeoutMs }: {
+        path: string;
+        timeoutMs: number;
+      }) => new Promise((resolve) => {
+        const isLate = path === share && answerMs > timeoutMs;
+        const waitMs = path === share ? Math.min(answerMs, timeoutMs) : 0;
+        setTimeout(() => resolve(isLate || !exists
+          ? null
+          : {
+              path,
+              is_dir: true,
+              is_file: false,
+            }), waitMs);
+      }));
+    }
+
+    async function useRealResolver() {
+      const actual = await vi.importActual<typeof import('@/utils/launch-directories')>('@/utils/launch-directories');
+      resolveLaunchTargetsFromArgsMock.mockImplementation(actual.resolveLaunchTargetsFromArgs);
+    }
+
+    async function launchWhileOpen(...paths: string[]) {
+      await useRealResolver();
+      useInit();
+      mountedCallbacks.forEach(callback => callback());
+      await vi.advanceTimersByTimeAsync(5000);
+      showWindowMock.mockClear();
+      setFocusMock.mockClear();
+      openOrFocusTabMock.mockClear();
+      void eventListeners.get('app-launch-args')!({ payload: createLaunchContext({ args: ['vela', ...paths] }) });
+    }
+
+    beforeEach(() => {
+      invokeMock.mockResolvedValue(createLaunchContext({ args: ['vela'] }));
+    });
+
+    it('is opened when it answers late, without taking the focus a second time', async () => {
+      answerAfter(9000);
+      await launchWhileOpen(share);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(openOrFocusTabMock).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(openedPaths()).toEqual([share]);
+      expect(showWindowMock).not.toHaveBeenCalled();
+      expect(setFocusMock).not.toHaveBeenCalled();
+    });
+
+    function openTab(path: string) {
+      let tab = workspaceTabs.all.find(openTab => openTab.path === path);
+
+      if (!tab) {
+        tab = {
+          id: path,
+          path,
+        };
+        workspaceTabs.all.push(tab);
+      }
+
+      workspaceTabs.current = tab;
+    }
+
+    // Like in the app: the tab is the current one at once, its folder is listed after it.
+    function openTabs(listingMs = 100) {
+      openOrFocusTabMock.mockImplementation(async (path: string, options?: { onActivated?: () => void }) => {
+        openTab(path);
+        options?.onActivated?.();
+        await new Promise(resolve => setTimeout(resolve, listingMs));
+      });
+    }
+
+    function openedPaths() {
+      return openOrFocusTabMock.mock.calls.map(([path]) => path);
+    }
+
+    function answerTogether(isFile: boolean) {
+      getDirEntryMock.mockImplementation(({ path, timeoutMs }: {
+        path: string;
+        timeoutMs: number;
+      }) => new Promise((resolve) => {
+        setTimeout(() => resolve(timeoutMs < 9000
+          ? null
+          : {
+              path,
+              is_dir: !isFile,
+              is_file: isFile,
+            }), Math.min(timeoutMs, 9000));
+      }));
+    }
+
+    // The first check takes 2 s for each path, the second one starts for all of them together.
+    it('is opened together with another one that answers at the same moment', async () => {
+      answerTogether(false);
+      await launchWhileOpen('/share/a', '/share/b');
+      openTabs();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(openedPaths()).toEqual(['/share/a', '/share/b']);
+      expect(openNewTabMock).not.toHaveBeenCalled();
+      expect(workspaceTabs.current?.path).toBe('/share/b');
+    });
+
+    it('selects two files of one folder that is open already', async () => {
+      answerTogether(true);
+      await launchWhileOpen('/share/1.txt', '/share/2.txt');
+      openTabs();
+      workspaceTabs.all.push({
+        id: 'open',
+        path: '/share',
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(workspaceTabs.current?.id).toBe('open');
+      expect(workspaceTabs.all).toHaveLength(2);
+      expect(setPendingLaunchRevealMock).toHaveBeenLastCalledWith('/share', ['/share/1.txt', '/share/2.txt']);
+    });
+
+    it('does nothing for a file whose folder is open when the user went on', async () => {
+      answerTogether(true);
+      await launchWhileOpen('/share/1.txt');
+      workspaceTabs.all.push({
+        id: 'open',
+        path: '/share',
+      });
+      currentRoute.value.fullPath = '/settings';
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(openOrFocusTabMock).not.toHaveBeenCalled();
+      expect(openNewTabMock).not.toHaveBeenCalled();
+      expect(setPendingLaunchRevealMock).not.toHaveBeenCalled();
+    });
+
+    it('gets only a background tab when the user leaves the first folder while it is listed', async () => {
+      answerTogether(false);
+      await launchWhileOpen('/share/a', '/share/b');
+      openTabs(5000);
+      openOrFocusTabMock.mockImplementationOnce(async (path: string, options?: { onActivated?: () => void }) => {
+        openTab(path);
+        options?.onActivated?.();
+        openTab('/other');
+        await new Promise(resolve => setTimeout(resolve, 60_000));
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(openedPaths()).toEqual(['/share/a']);
+      expect(openNewTabMock).toHaveBeenCalledExactlyOnceWith('/share/b', { activate: false });
+      expect(workspaceTabs.current?.path).toBe('/other');
+    });
+
+    it('does not wait for the list of the folder that opened before', async () => {
+      answerTogether(false);
+      await launchWhileOpen('/share/a', '/share/b');
+      openTabs(60_000);
+      await vi.advanceTimersByTimeAsync(14_000);
+      expect(openedPaths()).toEqual(['/share/a', '/share/b']);
+    });
+
+    it('selects a late file in the folder that the same launch opened at once', async () => {
+      const file = '/share/late.txt';
+      getDirEntryMock.mockImplementation(({ path, timeoutMs }: {
+        path: string;
+        timeoutMs: number;
+      }) => new Promise((resolve) => {
+        const waitMs = path === file ? Math.min(timeoutMs, 9000) : 0;
+        setTimeout(() => resolve(waitMs === 2000
+          ? null
+          : {
+              path,
+              is_dir: path !== file,
+              is_file: path === file,
+            }), waitMs);
+      }));
+      await launchWhileOpen('/share', file);
+      openTabs();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(openedPaths()).toEqual(['/share', '/share']);
+      expect(setPendingLaunchRevealMock).toHaveBeenLastCalledWith('/share', [file]);
+      expect(openNewTabMock).not.toHaveBeenCalled();
+    });
+
+    it.each([1000, 20_000])('takes the new place and time when it is launched again after %s ms', async (againMs) => {
+      const askedAt: number[] = [];
+      const start = Date.now();
+      getDirEntryMock.mockImplementation(({ timeoutMs }: { timeoutMs: number }) => new Promise((resolve) => {
+        askedAt.push(Date.now() - start);
+        // The share answers 45 s after the first launch, too late for its 30 s.
+        const answerMs = start + 5000 + 45_000 - Date.now();
+        setTimeout(() => resolve(answerMs > timeoutMs
+          ? null
+          : {
+              path: share,
+              is_dir: true,
+              is_file: false,
+            }), Math.min(answerMs, timeoutMs));
+      }));
+      await launchWhileOpen(share);
+      openTabs();
+      await vi.advanceTimersByTimeAsync(againMs);
+      openTab('/other');
+      void eventListeners.get('app-launch-args')!({ payload: createLaunchContext({ args: ['vela', share] }) });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(askedAt).toHaveLength(4);
+      expect(openedPaths()).toEqual(againMs === 1000 ? [] : [share]);
+      expect(openNewTabMock).not.toHaveBeenCalled();
+    });
+
+    it('comes to the front once when it answers while a second launch still asks', async () => {
+      answerAfter(9000);
+      await launchWhileOpen(share);
+      openTabs();
+      await vi.advanceTimersByTimeAsync(1000);
+      openTab('/other');
+      void eventListeners.get('app-launch-args')!({ payload: createLaunchContext({ args: ['vela', share] }) });
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(openedPaths()).toEqual([share]);
+      expect(openNewTabMock).not.toHaveBeenCalled();
+      expect(workspaceTabs.current?.path).toBe(share);
+    });
+
+    it('is opened only once when the user tries again, and does not hold up another folder', async () => {
+      answerAfter(9000);
+      await launchWhileOpen(share, '/local');
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(openedPaths()).toEqual(['/local']);
+
+      void eventListeners.get('app-launch-args')!({ payload: createLaunchContext({ args: ['vela', share] }) });
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(openOrFocusTabMock.mock.calls.filter(([path]) => path === share)).toHaveLength(1);
+    });
+
+    it.each(['tab', 'page'])('gets a tab in the background after the user went to another %s', async (place) => {
+      answerAfter(9000);
+      await launchWhileOpen(share);
+      await vi.advanceTimersByTimeAsync(3000);
+
+      if (place === 'tab') {
+        workspaceTabs.current = {
+          id: 'other',
+          path: '/other',
+        };
+      }
+      else {
+        currentRoute.value.fullPath = '/settings';
+      }
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(openNewTabMock).toHaveBeenCalledExactlyOnceWith(share, { activate: false });
+      expect(openOrFocusTabMock).not.toHaveBeenCalled();
+      expect(routerPushMock).not.toHaveBeenCalled();
+      expect(setFocusMock).not.toHaveBeenCalled();
+    });
+
+    it('gets no second tab when the user opened the folder meanwhile', async () => {
+      answerAfter(9000);
+      await launchWhileOpen(share);
+      workspaceTabs.current = {
+        id: 'share',
+        path: share,
+      };
+      workspaceTabs.all.push(workspaceTabs.current);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(openNewTabMock).not.toHaveBeenCalled();
+      expect(openOrFocusTabMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['does not exist', 0, false],
+      ['never answers', 60_000, true],
+    ])('opens nothing when it %s', async (_name, answerMs, exists) => {
+      answerAfter(answerMs, exists);
+      await launchWhileOpen(share);
+      await vi.advanceTimersByTimeAsync(70_000);
+      expect(openOrFocusTabMock).not.toHaveBeenCalled();
+      expect(openNewTabMock).not.toHaveBeenCalled();
+      expect(setFocusMock).not.toHaveBeenCalled();
+    });
+
+    it.each(['main', 'main-2'])('does not hold up a fresh start of the window %s', async (label) => {
+      webviewLabel.value = label;
+      invokeMock.mockResolvedValue(createLaunchContext({ args: ['vela', share] }));
+      answerAfter(9000);
+      await useRealResolver();
+      const { init } = useInit();
+      void init();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(removeAppSplashMock).toHaveBeenCalled();
+
+      openOrFocusTabMock.mockImplementation(async (path: string) => {
+        workspaceTabs.all.push({
+          id: 'share',
+          path,
+        });
+      });
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(openedPaths()).toEqual([share]);
+      expect(closeTabMock).toHaveBeenCalledTimes(label === 'main' ? 0 : 1);
+    });
   });
 
   it('hides the main window when launched only with delegated shell paths', async () => {

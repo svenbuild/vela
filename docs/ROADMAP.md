@@ -11,6 +11,7 @@ app with a screenshot (Linux; Windows where it applies).
 | Open a local Windows shortcut target in Vela and select the file | review | Automated tests, running app check pending |
 | Compare folders, inspect text side by side and copy selected files in either direction | review | Automated tests, running app check pending |
 | Save project views and restore the previous layout | review | Automated tests, running app check pending |
+| Sleeping network drives: a folder opened from another program opens when the drive answers (up to 30 s, in the background if the user went on), projects keep folders without an answer | done | Unit tests with no, late and missing answers; Linux (isolated X11, private SMB share awake and asleep for 3 and 9 s): Vela open, fresh start, user in another tab, project |
 | Paste and verify on demand, undo hints in existing conflict dialogs | review | Automated tests, running app check pending |
 | Use the file icon without logging an error for unsupported thumbnails | review | Automated tests, running app check pending |
 

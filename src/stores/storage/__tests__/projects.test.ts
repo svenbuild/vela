@@ -264,14 +264,14 @@ describe('projects storage', () => {
     expect(invokeMock).toHaveBeenCalledWith('read_dir_with_timeout', expect.objectContaining({ path: 'Z:/Share' }));
   });
 
-  it('skips folders that are not there and reports them', async () => {
+  it('skips folders that do not exist and reports them', async () => {
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createSplitWorkspace()];
     const projectsStore = useProjectsStore();
     const project = await projectsStore.createProject('Vela');
     mockPaths({
       'C:/Docs': false,
-      'Z:/Share': null,
+      'Z:/Share': false,
     });
 
     const result = await projectsStore.openProject(project!.id);
@@ -328,6 +328,84 @@ describe('projects storage', () => {
     expect(workspacesStore.panes.map(pane => pane.tabs.map(tab => tab.path))).toEqual([['C:/Work', 'C:/Docs'], ['Z:/Share']]);
   });
 
+  it('keeps folders without an answer, also when every folder has none', async () => {
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createSplitWorkspace()];
+    const projectsStore = useProjectsStore();
+    const project = await projectsStore.createProject('Vela');
+
+    function openPaths() {
+      return workspacesStore.panes.map(pane => pane.tabs.map(tab => tab.path));
+    }
+
+    mockPaths({
+      'C:/Docs': false,
+      'Z:/Share': null,
+    });
+
+    expect(await projectsStore.openProject(project!.id)).toEqual({
+      status: 'opened',
+      openedTabCount: 2,
+      skippedPaths: ['C:/Docs'],
+    });
+    expect(openPaths()).toEqual([['C:/Work'], ['Z:/Share']]);
+
+    mockPaths({}, async () => {
+      throw new Error('no answer');
+    });
+    expect(await projectsStore.openProject(project!.id)).toMatchObject({
+      status: 'opened',
+      skippedPaths: [],
+    });
+    expect(openPaths()).toEqual([['C:/Work', 'C:/Docs'], ['Z:/Share']]);
+  });
+
+  it('still checks the other folders of a drive after an error of one folder', async () => {
+    storedProjects = [createStoredProject('project-1', 'Denied', ['C:/Denied', 'C:/a', 'C:/b', 'C:/c', 'C:/gone'])];
+    mockPaths({
+      'C:/Denied': null,
+      'C:/gone': false,
+    });
+
+    expect((await useProjectsStore().openProject('project-1')).skippedPaths).toEqual(['C:/gone']);
+  });
+
+  it('does not wait for the listing of a focused folder whose drive did not answer', async () => {
+    storedProjects = [createStoredProject('project-1', 'Asleep', ['//nas/share/a', 'C:/Work'])];
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    mockPaths({}, async (path) => {
+      if (!path.startsWith('//nas/')) {
+        return true;
+      }
+
+      now += 100_000;
+      return null;
+    });
+    const answer = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((command: string, payload?: { path?: string }) => (
+      command === 'read_dir_with_timeout' ? new Promise(() => {}) : answer(command, payload)));
+
+    const result = await useProjectsStore().openProject('project-1');
+    clock.mockRestore();
+
+    expect(result.status).toBe('opened');
+    expect(useWorkspacesStore().currentTab?.path).toBe('//nas/share/a');
+  });
+
+  it('waits for a late answer', async () => {
+    storedProjects = [createStoredProject('project-1', 'Late', ['//nas/share/there', '//nas/share/gone', 'C:/Work'])];
+    mockPaths({}, async (path) => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return path !== '//nas/share/gone';
+    });
+
+    expect(await useProjectsStore().openProject('project-1')).toMatchObject({
+      openedTabCount: 2,
+      skippedPaths: ['//nas/share/gone'],
+    });
+  });
+
   it('checks a few folders at a time and stops asking a drive that timed out', async () => {
     const paths = [
       ...Array.from({ length: 10 }, (_, index) => `C:/Folder ${index}`),
@@ -335,6 +413,8 @@ describe('projects storage', () => {
       'vela://locations',
     ];
     storedProjects = [createStoredProject('project-1', 'Many', paths)];
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
     let runningCount = 0;
     let maxRunningCount = 0;
     const probedPaths: string[] = [];
@@ -344,15 +424,22 @@ describe('projects storage', () => {
       maxRunningCount = Math.max(maxRunningCount, runningCount);
       await new Promise(resolve => setTimeout(resolve, 1));
       runningCount--;
-      return path.startsWith('//nas/') ? null : true;
+
+      if (!path.startsWith('//nas/')) {
+        return true;
+      }
+
+      now += 100_000;
+      return null;
     });
     const projectsStore = useProjectsStore();
 
     const result = await projectsStore.openProject('project-1');
+    clock.mockRestore();
 
     expect(maxRunningCount).toBe(PATH_PROBE_CONCURRENCY);
-    expect(result.openedTabCount).toBe(11);
-    expect(result.skippedPaths).toHaveLength(10);
+    expect(result.openedTabCount).toBe(21);
+    expect(result.skippedPaths).toEqual([]);
     expect(probedPaths.filter(path => path.startsWith('//nas/')).length).toBeLessThanOrEqual(PATH_PROBE_CONCURRENCY);
     expect(probedPaths).not.toContain('vela://locations');
     expect(invokeMock).toHaveBeenCalledWith('path_exists_with_timeout', {

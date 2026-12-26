@@ -13,6 +13,11 @@ the heading format `## [version] - date`.
   right-click.
 - The Frequent list of the dashboard takes new files and folders again once it
   holds 100. The one not opened for the longest time makes room.
+- A folder on a sleeping network drive that another program opens in Vela is no
+  longer ignored: it opens as soon as the drive answers, for up to 30 seconds. If
+  you went on with something else meanwhile, it gets a tab in the background.
+- Opening a project keeps the folders of a network drive that does not answer yet
+  or cannot be reached. Only folders that do not exist are skipped.
 - A tab whose folder is on a network share or drive that is not connected keeps
   its folder instead of changing to the default folder. It says that the folder
   cannot be opened and has a Refresh button for when the share is back.

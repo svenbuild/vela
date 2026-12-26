@@ -478,11 +478,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   async function openNewTab(path?: string, options?: {
     activate?: boolean;
     paneId?: string;
+    onActivated?: () => void;
   }) {
     const newTab = await addNewTab(path, options?.paneId);
 
     if (newTab && options?.activate !== false) {
-      await activateTab(newTab);
+      await activateTab(newTab, { onActivated: options?.onActivated });
     }
   }
 
@@ -566,7 +567,8 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   // Prefers the focused tab, then a tab in the focused pane, then the first match in pane order.
-  async function openOrFocusTab(path: string) {
+  /** `onActivated` runs as soon as the tab is the current one, before its folder is listed. */
+  async function openOrFocusTab(path: string, options: { onActivated?: () => void } = {}) {
     function hasPath(tab: Tab | null | undefined) {
       return !!tab && arePathsEquivalent(tab.path, path);
     }
@@ -578,10 +580,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     ].find(hasPath);
 
     if (existingTab) {
-      await activateTab(existingTab);
+      await activateTab(existingTab, options);
     }
     else {
-      await openNewTab(path);
+      await openNewTab(path, options);
     }
   }
 
@@ -609,7 +611,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
-  async function activateTab(tab: Tab, options: { dirEntryTimeoutMs?: number } = {}) {
+  async function activateTab(tab: Tab, options: {
+    dirEntryTimeoutMs?: number;
+    onActivated?: () => void;
+  } = {}) {
     const workspace = currentWorkspace.value;
     const pane = workspace ? findPaneOfTab(workspace, tab.id) : null;
 
@@ -619,6 +624,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
     pane.activeTabId = tab.id;
     workspace.focusedPaneId = pane.id;
+    options.onActivated?.();
     await loadTabDirEntries(tab, { timeoutMs: options.dirEntryTimeoutMs });
     void updateInfoPanel(tab, options);
   }
@@ -747,7 +753,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   // Puts another pane layout into the current workspace, for example a saved project view. The
   // replaced tabs do not go to the closed-tab history, so their Back/Forward histories are dropped.
-  async function replacePanes(paneState: PaneState): Promise<boolean> {
+  async function replacePanes(
+    paneState: PaneState,
+    options: { waitForListing?: boolean } = {},
+  ): Promise<boolean> {
     const workspace = currentWorkspace.value;
 
     if (!workspace || !paneState.layout || paneState.panes.length === 0) {
@@ -759,7 +768,15 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     workspace.panes = paneState.panes;
     workspace.layout = paneState.layout;
     workspace.focusedPaneId = paneState.focusedPaneId;
-    await loadCurrentTab();
+    const listing = loadCurrentTab();
+
+    if (options.waitForListing === false) {
+      listing.catch(error => console.error('Failed to list the current tab:', error));
+    }
+    else {
+      await listing;
+    }
+
     return true;
   }
 

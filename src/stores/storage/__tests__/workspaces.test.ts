@@ -716,6 +716,17 @@ describe('workspaces storage tabs and panes', () => {
     expect(newTab?.path).toBe('D:/Work');
   });
 
+  it('tells when a tab is the current one, before its folder is listed', async () => {
+    invokeMock.mockImplementation(() => new Promise(() => {}));
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [createWorkspace([[createTab('one', 'C:/One'), createTab('two', 'C:/Two')]])];
+
+    for (const path of ['C:/Two', 'C:/New']) {
+      await new Promise<void>(resolve => void workspacesStore.openOrFocusTab(path, { onActivated: resolve }));
+      expect(workspacesStore.currentTab?.path).toBe(path);
+    }
+  });
+
   it('falls back to user home when the custom default directory is missing', async () => {
     mockDirectoryReadResponses({ existingPaths: [] });
     userSettingsMock.navigator.defaultDirectory = {

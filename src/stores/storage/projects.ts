@@ -18,8 +18,9 @@
  * file is written.
  *
  * Opening checks every folder first, at most PATH_PROBE_CONCURRENCY at a time and with the usual
- * read timeout of the path. Folders that are not there are left out and returned in
- * `skippedPaths`. When no folder is left the current view stays as it is.
+ * read timeout of the path. Folders that do not exist are left out and returned in `skippedPaths`.
+ * A folder without an answer, for example on a sleeping network drive, keeps its tab, which waits
+ * by itself. When no folder is left the current view stays as it is.
  */
 
 import { invoke } from '@tauri-apps/api/core';
@@ -82,7 +83,7 @@ export type ProjectOpenResult = {
   /**
    * opened: the view was opened, `skippedPaths` may still hold folders.
    * notFound: no project with this id, or no previous view.
-   * unavailable: no folder could be reached, the current view was not changed.
+   * unavailable: no folder exists, the current view was not changed.
    * superseded: another open or `cancelOpen` came first, the current view was not changed.
    */
   status: 'opened' | 'notFound' | 'unavailable' | 'superseded';
@@ -212,46 +213,53 @@ function getDriveKey(path: string): string | null {
   return getNetworkMountForPath(path)?.path ?? null;
 }
 
-// After a timeout the other folders of the same drive are skipped without another wait.
-async function isPathReachable(path: string, deadDrives: Set<string>): Promise<boolean> {
+type PathProbe = 'missing' | 'timedOut' | 'keep';
+
+// After a timeout the other folders of the same drive are kept without another wait.
+async function probePath(path: string, deadDrives: Set<string>): Promise<PathProbe> {
   if (virtualLocationPathExists(path)) {
-    return true;
+    return 'keep';
   }
 
   const driveKey = getDriveKey(path);
 
   if (driveKey && deadDrives.has(driveKey)) {
-    return false;
+    return 'timedOut';
   }
 
+  const timeoutMs = getPathReadTimeoutMs(path);
+  const startedAt = performance.now();
   const exists = await invoke<boolean | null>('path_exists_with_timeout', {
     path,
     directoryOnly: true,
-    timeoutMs: getPathReadTimeoutMs(path),
-  }).catch(() => false);
+    timeoutMs,
+  }).catch(() => null);
 
-  if (exists === null && driveKey) {
-    deadDrives.add(driveKey);
+  // Null without the wait is another error, for example a denied access to this folder only.
+  if (exists === null && performance.now() - startedAt >= timeoutMs) {
+    if (driveKey) {
+      deadDrives.add(driveKey);
+    }
+
+    return 'timedOut';
   }
 
-  return exists === true;
+  return exists === false ? 'missing' : 'keep';
 }
 
-async function findUnreachablePaths(paths: string[], cancelled: () => boolean): Promise<string[]> {
-  const unreachablePaths = new Set<string>();
+async function probePaths(paths: string[], cancelled: () => boolean): Promise<Map<string, PathProbe>> {
+  const probes = new Map<string, PathProbe>();
   const deadDrives = new Set<string>();
   const queue = [...paths];
 
   async function probeNext() {
     for (let path = queue.shift(); path !== undefined && !cancelled(); path = queue.shift()) {
-      if (!await isPathReachable(path, deadDrives)) {
-        unreachablePaths.add(path);
-      }
+      probes.set(path, await probePath(path, deadDrives));
     }
   }
 
   await Promise.all(Array.from({ length: Math.min(PATH_PROBE_CONCURRENCY, paths.length) }, probeNext));
-  return paths.filter(path => unreachablePaths.has(path));
+  return probes;
 }
 
 export const useProjectsStore = defineStore('projects', () => {
@@ -381,7 +389,8 @@ export const useProjectsStore = defineStore('projects', () => {
     }
 
     const paths = [...new Set(workspace.panes.flatMap(pane => pane.tabs.map(tab => tab.path)))];
-    const skippedPaths = await findUnreachablePaths(paths, () => requestId !== openRequestId);
+    const probes = await probePaths(paths, () => requestId !== openRequestId);
+    const skippedPaths = paths.filter(path => probes.get(path) === 'missing');
 
     if (requestId !== openRequestId) {
       return createOpenResult('superseded', 0, skippedPaths);
@@ -395,7 +404,13 @@ export const useProjectsStore = defineStore('projects', () => {
     const replacedView = captureCurrentView();
     const openedTabCount = workspace.panes.flatMap(pane => pane.tabs).length;
 
-    if (openedTabCount === 0 || !await workspacesStore.replacePanes(withFreshIds(workspace))) {
+    const focusedPane = workspace.panes.find(pane => pane.id === workspace.focusedPaneId);
+    const focusedPath = focusedPane?.tabs.find(tab => tab.id === focusedPane.activeTabId)?.path;
+
+    // The drive of the focused folder was waited for already, its tab goes on alone.
+    if (openedTabCount === 0 || !await workspacesStore.replacePanes(withFreshIds(workspace), {
+      waitForListing: !focusedPath || probes.get(focusedPath) !== 'timedOut',
+    })) {
       return createOpenResult('unavailable', 0, skippedPaths);
     }
 

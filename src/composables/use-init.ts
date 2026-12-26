@@ -46,8 +46,11 @@ import {
 import {
   hasLaunchDirectoryCandidates,
   resolveLaunchTargetsFromArgs,
+  resolvePathLaunchTarget,
   type LaunchContext,
+  type LaunchTarget,
 } from '@/utils/launch-directories';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { applyUiZoomStep } from '@/utils/ui-zoom';
 import { useClipboardFocusSync } from '@/composables/use-clipboard-focus-sync';
 import { toggleMainWindowFullscreen } from '@/utils/window-fullscreen';
@@ -67,6 +70,8 @@ import { isThisPcSearchRequested } from '@/modules/navigator/utils/this-pc-searc
 const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
 const STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS = 1500;
 const STARTUP_DIR_ENTRY_TIMEOUT_MS = 2000;
+// A sleeping network drive needs many seconds before it answers.
+const LATE_LAUNCH_PATH_TIMEOUT_MS = 30_000;
 // The hidden windows wait for the first file list, but not for good when a drive does not answer.
 export const HIDDEN_WINDOWS_MAX_DELAY_MS = 5000;
 // Session storage outlives the page, also when a crashed web process reloads it
@@ -241,24 +246,121 @@ export function useInit() {
     removeAppSplash();
   }
 
-  async function openDirectoriesFromLaunchArgs(launchContext: LaunchContext): Promise<boolean> {
-    const launchTargets = await resolveLaunchTargetsFromArgs(
-      launchContext,
-      path => workspacesStore.getDirEntry({
-        path,
-        timeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS,
-      }),
-    );
+  function getCurrentPlace(): string {
+    const tab = workspacesStore.currentTab;
+    return JSON.stringify([router.currentRoute.value.fullPath, tab?.id, tab?.path]);
+  }
 
-    if (launchTargets.length === 0) {
-      return false;
+  type LateLaunch = {
+    /** Where the user was at the launch, or where a folder of this launch took them since. */
+    place: string;
+    selections: Map<string, string[]>;
+    onOpened: () => Promise<void>;
+  };
+
+  // The last launch of each path that waits for an answer.
+  const lateLaunches = new Map<string, LateLaunch>();
+  let lateLaunchQueue = Promise.resolve();
+
+  /** Asks once more for a path that did not answer in time; a repeated launch asks anew. */
+  async function resolveLateLaunchPath(path: string, launch: LateLaunch, opened: Promise<unknown>) {
+    lateLaunches.set(path, launch);
+    const target = await resolvePathLaunchTarget(path, latePath => workspacesStore.getDirEntry({
+      path: latePath,
+      timeoutMs: LATE_LAUNCH_PATH_TIMEOUT_MS,
+    }));
+    // The folders that answered in time come first.
+    await opened.catch(() => {});
+
+    if (lateLaunches.get(path) !== launch) {
+      return;
     }
 
-    await openLaunchTargets(launchTargets.map(({ directoryPath, focusPath }) => ({
-      directoryPath,
-      selection: focusPath,
-    })));
-    return true;
+    lateLaunches.delete(path);
+
+    if (target) {
+      // One after another, so answers that come together do not get in each other's way.
+      lateLaunchQueue = lateLaunchQueue.then(() => openLateLaunchTarget(target, launch)).catch((error) => {
+        console.error('Failed to open a launch path that answered late:', error);
+      });
+    }
+  }
+
+  /** If the user went somewhere else meanwhile, the folder only gets a tab in the background. */
+  async function openLateLaunchTarget({ directoryPath, focusPath }: LaunchTarget, launch: LateLaunch) {
+    if (getCurrentPlace() === launch.place) {
+      await router.push({ name: 'navigator' });
+      // Goes on once the tab is the current one, the user may leave it before its folder is listed.
+      await new Promise<void>((resolve, reject) => {
+        workspacesStore.openOrFocusTab(directoryPath, {
+          onActivated: () => {
+            launch.place = getCurrentPlace();
+            resolve();
+          },
+        }).then(resolve, reject);
+      });
+
+      if (focusPath) {
+        const selection = [...(launch.selections.get(directoryPath) ?? []), focusPath];
+        launch.selections.set(directoryPath, selection);
+        workspacesStore.setPendingLaunchReveal(directoryPath, selection);
+      }
+
+      await launch.onOpened();
+    }
+    else if (!workspacesStore.panes.some(pane => pane.tabs.some(
+      tab => arePathsEquivalent(tab.path, directoryPath),
+    ))) {
+      await workspacesStore.openNewTab(directoryPath, { activate: false });
+    }
+  }
+
+  /** `onOpenedLate` runs when a path that did not answer in time is shown after all. */
+  async function openDirectoriesFromLaunchArgs(
+    launchContext: LaunchContext,
+    onOpenedLate: () => Promise<void> = async () => {},
+  ): Promise<boolean> {
+    const lateLaunch: LateLaunch = {
+      place: getCurrentPlace(),
+      selections: new Map(),
+      onOpened: onOpenedLate,
+    };
+    const unansweredPaths: string[] = [];
+    const launchTargets = await resolveLaunchTargetsFromArgs(
+      launchContext,
+      async (path) => {
+        const dirEntry = await workspacesStore.getDirEntry({
+          path,
+          timeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS,
+        });
+
+        if (dirEntry) {
+          // An earlier launch of this path has nothing to do any more.
+          lateLaunches.delete(path);
+        }
+        else {
+          unansweredPaths.push(path);
+        }
+
+        return dirEntry;
+      },
+    );
+
+    const opened = launchTargets.length === 0
+      ? Promise.resolve()
+      : openLaunchTargets(launchTargets.map(({ directoryPath, focusPath }) => ({
+          directoryPath,
+          selection: focusPath,
+        })), () => {
+          lateLaunch.place = getCurrentPlace();
+        });
+
+    for (const path of unansweredPaths) {
+      void resolveLateLaunchPath(path, lateLaunch, opened);
+    }
+
+    await opened;
+    return launchTargets.length > 0;
   }
 
   let launchRequest = 0;
@@ -266,7 +368,7 @@ export function useInit() {
   async function openLaunchTargets(targets: Array<{
     directoryPath: string;
     selection: string | string[] | null;
-  }>) {
+  }>, onActivated?: () => void) {
     const request = ++launchRequest;
     workspacesStore.clearPendingLaunchReveals();
 
@@ -281,7 +383,7 @@ export function useInit() {
         return;
       }
 
-      await workspacesStore.openOrFocusTab(directoryPath);
+      await workspacesStore.openOrFocusTab(directoryPath, { onActivated });
     }
 
     if (request === launchRequest) {
@@ -486,6 +588,13 @@ export function useInit() {
       preloadNavigatorRoute();
     });
 
+    // A further window opened for a folder shows only that folder, not also the start tab
+    async function closeSecondaryStartTab() {
+      if (secondaryStartTab && workspacesStore.tabs.length > 1) {
+        await workspacesStore.closeTab(secondaryStartTab);
+      }
+    }
+
     const startupTabsRestored = runInBackground('background:restoreStartupTabs', async () => {
       if (isFileDialogWindow) {
         return;
@@ -496,16 +605,15 @@ export function useInit() {
       }
 
       if (isBrowserWindow && initialLaunchContext && !openedInitialLaunchTargets) {
-        openedInitialLaunchTargets = await openDirectoriesFromLaunchArgs(initialLaunchContext);
+        openedInitialLaunchTargets = await openDirectoriesFromLaunchArgs(initialLaunchContext, closeSecondaryStartTab);
 
         if (openedInitialLaunchTargets) {
           await revealMainWindow(initialLaunchContext, true);
         }
       }
 
-      // A further window opened for a folder shows only that folder, not also the start tab
-      if (secondaryStartTab && openedInitialLaunchTargets && workspacesStore.tabs.length > 1) {
-        await workspacesStore.closeTab(secondaryStartTab);
+      if (openedInitialLaunchTargets) {
+        await closeSecondaryStartTab();
       }
 
       if (isMainWindow && platformStore.isLinux) {
