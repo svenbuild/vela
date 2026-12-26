@@ -19,11 +19,13 @@ const {
   invokeMock,
   lazyStoreGetMock,
   lazyStoreSaveMock,
+  lazyStoreSetMock,
   userSettingsMock,
 } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
   lazyStoreGetMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
+  lazyStoreSetMock: vi.fn(),
   userSettingsMock: {
     navigator: {
       lastTabCloseBehavior: 'createDefaultTab' as 'createDefaultTab' | 'closeWindow' | 'navigateToHomePage',
@@ -55,7 +57,9 @@ vi.mock('@tauri-apps/plugin-store', () => ({
       return lazyStoreGetMock(key);
     }
 
-    async set(): Promise<void> {}
+    async set(key: string, value: unknown): Promise<void> {
+      await lazyStoreSetMock(key, value);
+    }
   },
 }));
 
@@ -109,11 +113,98 @@ describe('workspaces storage tabs and panes', () => {
     invokeMock.mockReset();
     lazyStoreGetMock.mockReset();
     lazyStoreSaveMock.mockReset();
+    lazyStoreSetMock.mockReset();
     userSettingsMock.navigator.lastTabCloseBehavior = 'createDefaultTab';
     userSettingsMock.navigator.defaultDirectory = {
       kind: 'userHome',
       customPath: '',
     };
+  });
+
+  it('writes the tabs only when they changed, so a start leaves the file alone', async () => {
+    vi.useFakeTimers();
+    mockDirectoryReadResponses();
+
+    try {
+      const workspacesStore = useWorkspacesStore();
+      await workspacesStore.init(createBootstrap(createTab('tab', 'C:/Users/aleks/Projects')));
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+
+      await workspacesStore.openNewTab('C:/Users/aleks/Docs');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(lazyStoreSaveMock).toHaveBeenCalledOnce();
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never writes a file that could not be read', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    mockDirectoryReadResponses();
+    const workspacesStore = useWorkspacesStore();
+    await workspacesStore.init({
+      ...createBootstrap(createTab('tab', 'C:/Users/aleks/Projects')),
+      status: 'error',
+      data: null,
+    });
+    await workspacesStore.openNewTab('C:/Users/aleks/Docs');
+    await workspacesStore.saveWorkspaces();
+    expect(workspacesStore.tabs).toHaveLength(2);
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+  });
+
+  it('writes the layout as it was at the start of a save, and the later one with the next save', async () => {
+    mockDirectoryReadResponses();
+    const workspacesStore = useWorkspacesStore();
+    await workspacesStore.init(createBootstrap(createTab('tab', 'C:/A')));
+    workspacesStore.splitPane('right');
+    const layout = workspacesStore.currentWorkspace?.layout as { sizes: number[] };
+    const savedSizes: number[][] = [];
+
+    lazyStoreSetMock.mockImplementation((key: string, value: { layout: typeof layout }[]) => {
+      if (key === 'paneWorkspaces') {
+        savedSizes.push([...value[0].layout.sizes]);
+      }
+      else if (savedSizes.length === 0) {
+        layout.sizes = [30, 70];
+      }
+    });
+
+    layout.sizes = [60, 40];
+    await workspacesStore.saveWorkspaces();
+    await workspacesStore.saveWorkspaces();
+    expect(savedSizes).toEqual([[60, 40], [30, 70]]);
+  });
+
+  it('ends with the last tabs in the file when they change back during a save', async () => {
+    mockDirectoryReadResponses();
+    const workspacesStore = useWorkspacesStore();
+    await workspacesStore.init(createBootstrap(createTab('tab', 'C:/A')));
+    const tab = workspacesStore.tabs[0];
+    const savedPaths: string[] = [];
+
+    let finishFirstSave: (() => void) | undefined;
+
+    lazyStoreSaveMock
+      .mockImplementationOnce(() => new Promise<void>(resolve => finishFirstSave = resolve))
+      .mockResolvedValue(undefined);
+    lazyStoreSetMock.mockImplementation((key: string, value: { panes: { tabs: Tab[] }[] }[]) => {
+      if (key === 'paneWorkspaces') savedPaths.push(value[0].panes[0].tabs[0].path);
+    });
+
+    tab.path = 'C:/B';
+    const firstSave = workspacesStore.saveWorkspaces();
+    await vi.waitFor(() => expect(lazyStoreSaveMock).toHaveBeenCalledOnce());
+    tab.path = 'C:/A';
+    const secondSave = workspacesStore.saveWorkspaces();
+    finishFirstSave?.();
+    await Promise.all([firstSave, secondSave]);
+    expect(savedPaths).toEqual(['C:/B', 'C:/A']);
+
+    await workspacesStore.saveWorkspaces();
+    expect(savedPaths).toHaveLength(2);
   });
 
   it('closes duplicate path tabs only in the given pane and keeps the leftmost tab', async () => {

@@ -19,6 +19,7 @@ pub struct StorageFileNames {
     pub workspaces: String,
     pub projects: String,
     pub user_stats: String,
+    pub lifetime_stats: String,
 }
 
 static USER_STORAGE_FILES_CONFIG: OnceLock<UserStorageFilesConfig> = OnceLock::new();

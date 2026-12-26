@@ -16,6 +16,7 @@ import {
   SHORTCUT_POINTER_SAMPLES,
 } from '@/stores/schemas/lifetime-stats';
 import { useLanShareStore } from '@/stores/runtime/lan-share';
+import { getStartupStorageFile, isStartupStorageFileUnreadable } from './utils/startup-storage-bootstrap';
 import { useUserPathsStore } from './user-paths';
 import { useUserSettingsStore } from './user-settings';
 import { useUserStatsStore } from './user-stats';
@@ -363,7 +364,14 @@ export const useLifetimeStatsStore = defineStore('lifetimeStats', () => {
 
   async function load() {
     try {
+      const file = await getStartupStorageFile('lifetimeStats');
       const lazyStore = new LazyStore(userPathsStore.customPaths.appUserDataLifetimeStatsPath);
+
+      // The store plugin starts empty when its own read fails.
+      if (isStartupStorageFileUnreadable(file) || (file?.status === 'ready' && await lazyStore.length() === 0)) {
+        throw new Error('The file cannot be read');
+      }
+
       await migrateLifetimeStatsStorage(lazyStore);
       stats.value = parseLifetimeStats(Object.fromEntries(await lazyStore.entries()));
 

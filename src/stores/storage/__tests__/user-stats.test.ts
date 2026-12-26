@@ -17,10 +17,12 @@ import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 const {
   lazyStoreSaveMock,
   lazyStoreSetMock,
+  isPluginEmpty,
   storedValues,
 } = vi.hoisted(() => ({
   lazyStoreSaveMock: vi.fn(),
   lazyStoreSetMock: vi.fn(),
+  isPluginEmpty: { value: false },
   storedValues: new Map<string, unknown>(),
 }));
 
@@ -38,6 +40,10 @@ vi.mock('@tauri-apps/plugin-store', () => ({
 
     async get(key: string): Promise<unknown> {
       return storedValues.get(key);
+    }
+
+    async length(): Promise<number> {
+      return isPluginEmpty.value ? 0 : 1;
     }
 
     async onChange(): Promise<() => void> {
@@ -102,6 +108,7 @@ function createStatsBootstrap(data: Record<string, unknown>): StartupStorageFile
 beforeEach(() => {
   setActivePinia(createPinia());
   storedValues.clear();
+  isPluginEmpty.value = false;
   lazyStoreSaveMock.mockReset();
   lazyStoreSetMock.mockReset();
 });
@@ -441,6 +448,55 @@ describe('user stats with a full frequent list', () => {
     expect(frequentItems.find(item => item.path === '/new')?.openCount).toBe(3);
     expect(frequentItems.some(item => item.path === '/file-5')).toBe(false);
     expect(frequentItems.some(item => item.path === '/file-0')).toBe(true);
+  });
+});
+
+describe('user stats at the start', () => {
+  it.each(['ready', 'missing'] as const)('writes a %s file only with the first change', async (status) => {
+    const store = useUserStatsStore();
+    await store.init({
+      ...createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }),
+      status,
+    });
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+
+    await store.createTag('Work', '#fff');
+    expect(lazyStoreSaveMock).toHaveBeenCalledOnce();
+    expect(storedValues.get('tags')).toHaveLength(DEFAULT_USER_STATS.tags.length + 1);
+  });
+});
+
+describe('user stats of a file that could not be read', () => {
+  it('are never written', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    const store = useUserStatsStore();
+    await store.init({
+      ...createStatsBootstrap({}),
+      status: 'error',
+      data: null,
+    });
+    await store.createTag('Work', '#fff');
+    expect(lazyStoreSetMock).not.toHaveBeenCalled();
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('user stats when the store plugin could not read the file', () => {
+  it('saves all lists with the first change', async () => {
+    isPluginEmpty.value = true;
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...structuredClone(DEFAULT_USER_STATS),
+      favorites: [createFavorite('/docs')],
+      later: 'kept',
+    }));
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+
+    await store.createTag('Work', '#fff');
+    expect(lazyStoreSaveMock).toHaveBeenCalledOnce();
+    expect(storedValues.get('favorites')).toEqual([createFavorite('/docs')]);
+    expect(storedValues.get('tags')).toHaveLength(DEFAULT_USER_STATS.tags.length + 1);
+    expect(storedValues.get('later')).toBe('kept');
   });
 });
 

@@ -63,6 +63,10 @@ vi.mock('@tauri-apps/plugin-store', () => ({
       saveMock();
     }
 
+    async length() {
+      return storedValues.size;
+    }
+
     async entries() {
       return Array.from(storedValues.entries());
     }
@@ -116,6 +120,31 @@ describe('lifetime stats store', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it.each(['error', 'ready'])('never writes a file with the status %s that could not be read', async (status) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementation(async command => (command === 'get_startup_storage_bootstrap'
+      ? {
+          lifetimeStats: {
+            path: 'lifetime-stats.json',
+            status,
+            data: null,
+          },
+        }
+      : 0));
+    vi.resetModules();
+    setActivePinia(createPinia());
+    const { useLifetimeStatsStore: useFreshStore } = await import('@/stores/storage/lifetime-stats');
+    const store = useFreshStore();
+    await store.init();
+    store.record({ kind: 'search' });
+    await store.flush();
+    vi.mocked(console.error).mockRestore();
+
+    expect(store.stats.totals.counters.searches).toBe(1);
+    expect(storedValues.size).toBe(0);
+    expect(saveMock).not.toHaveBeenCalled();
   });
 
   it('counts an event in the totals, the year, the day and the hour', () => {

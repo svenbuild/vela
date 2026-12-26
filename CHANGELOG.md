@@ -19,6 +19,14 @@ the heading format `## [version] - date`.
 - Moving to another drive: when another program replaces a file with a folder of
   the same name right before the file is deleted at its old place, that folder is
   kept.
+- Favorites, tags, settings and tabs survive a save that was cut off by a full
+  disk or a crash. When a file was cut off, Vela restores the last good copy also without free
+  space, and never replaces that copy with an empty file. Before, favorites and
+  tags could be lost for good.
+- The statistics of the dashboard have a backup like the other saved data, so a
+  damaged file no longer sets them back to zero.
+- Vela no longer writes settings, favorites and tabs again at every start when
+  nothing changed.
 
 ## [1.2.3] - 2026-12-25
 

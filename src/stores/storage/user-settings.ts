@@ -46,8 +46,10 @@ import {
 } from '@/utils/infusion-blend';
 import {
   canUseStartupStorageFastPath,
+  fillEmptyStorage,
   getStartupStorageFile,
   getStartupStorageRecord,
+  isStartupStorageFileUnreadable,
   type StartupStorageFileBootstrap,
 } from './utils/startup-storage-bootstrap';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS } from '@/types/icon-theme';
@@ -472,12 +474,13 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
   }
 
-  async function initUserSettings() {
+  async function initUserSettings(bootstrapFile?: StartupStorageFileBootstrap) {
     try {
-      if (!userSettingsStorage.value) {
-        userSettingsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
-        await userSettingsStorage.value.save();
-        await listenForSettingsChangesOfOtherWindows(userSettingsStorage.value);
+      if (!userSettingsStorage.value && !isStartupStorageFileUnreadable(bootstrapFile)) {
+        const storage = new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
+        await fillEmptyStorage(storage, bootstrapFile);
+        userSettingsStorage.value = storage;
+        await listenForSettingsChangesOfOtherWindows(storage);
       }
 
       if (!userSettingsDefault.value) {
@@ -799,7 +802,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     // Known before the stored custom CSS is applied
     const safeModeLoaded = loadSafeMode();
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userSettings');
-    await initUserSettings();
+    await initUserSettings(resolvedBootstrapFile);
     await safeModeLoaded;
     const loadedFromBootstrap = hydrateUserSettingsFromBootstrap(resolvedBootstrapFile);
 

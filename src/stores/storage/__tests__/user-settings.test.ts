@@ -31,12 +31,14 @@ type SettingsEventCallback = (event: {
 
 const {
   emitMock,
+  lazyStoreLengthMock,
   lazyStoreSaveMock,
   lazyStoreSetMock,
   listenMock,
   themeEventCallbacks,
 } = vi.hoisted(() => ({
   emitMock: vi.fn(),
+  lazyStoreLengthMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
   lazyStoreSetMock: vi.fn(),
   listenMock: vi.fn(),
@@ -51,6 +53,10 @@ vi.mock('@tauri-apps/plugin-store', () => ({
 
     async set(key: string, value: unknown): Promise<void> {
       await lazyStoreSetMock(key, value);
+    }
+
+    async length(): Promise<number> {
+      return lazyStoreLengthMock();
     }
 
     async entries(): Promise<[string, unknown][]> {
@@ -109,6 +115,7 @@ beforeEach(() => {
   document.documentElement.className = '';
   document.documentElement.style.cssText = '';
   emitMock.mockReset().mockResolvedValue(undefined);
+  lazyStoreLengthMock.mockReset().mockReturnValue(1);
   lazyStoreSaveMock.mockReset();
   lazyStoreSetMock.mockReset();
   themeEventCallbacks.clear();
@@ -367,6 +374,54 @@ describe('user settings infusion blend settings', () => {
     expect(lazyStoreSetMock).toHaveBeenCalledWith(USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION);
     expect(userSettingsStore.userSettings.navigator.enableBoxSelection).toBe(true);
     expect(userSettingsStore.userSettings.navigator.officePreviews).toBe(true);
+  });
+
+  it('writes only when something changed, so a start leaves the file alone', async () => {
+    const userSettingsStore = useUserSettingsStore();
+    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+
+    await userSettingsStore.set('tooltipDelayMs', 444);
+    expect(lazyStoreSaveMock).toHaveBeenCalledOnce();
+  });
+
+  it('gives the store plugin the settings of the start when it could not read the file', async () => {
+    lazyStoreLengthMock.mockReturnValue(0);
+    const userSettingsStore = useUserSettingsStore();
+    await userSettingsStore.init(createBootstrap({
+      theme: 'dark',
+      UIZoomLevel: 1.2,
+    }));
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+    expect(lazyStoreSetMock.mock.calls).toEqual([
+      [USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION],
+      ['theme', 'dark'],
+      ['UIZoomLevel', 1.2],
+    ]);
+  });
+
+  it('saves nothing when the store plugin does not answer', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    lazyStoreLengthMock.mockRejectedValue(new Error('no answer'));
+    const userSettingsStore = useUserSettingsStore();
+    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+    await userSettingsStore.set('tooltipDelayMs', 444);
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+  });
+
+  it('never writes a file that could not be read', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    const userSettingsStore = useUserSettingsStore();
+    await userSettingsStore.init({
+      ...createUserSettingsBootstrap('dark'),
+      status: 'error',
+      data: null,
+    });
+    await userSettingsStore.set('tooltipDelayMs', 444);
+
+    expect(userSettingsStore.userSettings.tooltipDelayMs).toBe(444);
+    expect(lazyStoreSetMock).not.toHaveBeenCalled();
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
   });
 
   it('loads old settings without blend target and fill color unchanged', async () => {

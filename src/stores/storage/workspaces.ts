@@ -80,6 +80,7 @@ import {
   canUseStartupStorageFastPath,
   getStartupStorageFile,
   getStartupStorageRecord,
+  isStartupStorageFileUnreadable,
   type StartupStorageFileBootstrap,
 } from './utils/startup-storage-bootstrap';
 import { isSecondaryWebviewWindow } from '@/utils/main-webview-window';
@@ -809,16 +810,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     lastDeletedPaths.value = paths;
   }
 
-  async function initStorage() {
-    try {
-      if (!workspacesStorage.value) {
-        workspacesStorage.value = new LazyStore(userPathsStore.customPaths.appUserDataWorkspacesPath);
-        await workspacesStorage.value.save();
-      }
+  function initStorage(bootstrapFile?: StartupStorageFileBootstrap) {
+    if (isStartupStorageFileUnreadable(bootstrapFile)) {
+      return;
     }
-    catch (error) {
-      console.error('Failed to initialize workspaces storage:', error);
-    }
+
+    workspacesStorage.value ??= new LazyStore(userPathsStore.customPaths.appUserDataWorkspacesPath);
   }
 
   async function loadWorkspaces() {
@@ -833,11 +830,28 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   const persistedWorkspaces = computed(() => serializeWorkspaces(workspaces.value));
 
-  async function saveWorkspaces() {
+  // The tabs as the file holds them, so a start does not write them again. Null while not known.
+  let storedWorkspacesJson: string | null = null;
+  let saveQueue = Promise.resolve();
+
+  /** Saves run one after another, so the last one always sees what the file holds. */
+  function saveWorkspaces(): Promise<void> {
+    saveQueue = saveQueue.then(writeChangedWorkspaces);
+    return saveQueue;
+  }
+
+  async function writeChangedWorkspaces() {
     try {
-      if (workspacesStorage.value && isInitialized.value) {
-        await writeStoredWorkspaces(workspacesStorage.value, persistedWorkspaces.value);
+      const workspacesJson = JSON.stringify(persistedWorkspaces.value);
+
+      if (!workspacesStorage.value || !isInitialized.value || workspacesJson === storedWorkspacesJson) {
+        return;
       }
+
+      storedWorkspacesJson = null;
+      // Exactly what was compared: the layout can change while it is written.
+      await writeStoredWorkspaces(workspacesStorage.value, JSON.parse(workspacesJson));
+      storedWorkspacesJson = workspacesJson;
     }
     catch (error) {
       console.error('Failed to save workspaces:', error);
@@ -860,6 +874,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
 
     workspaces.value = storedWorkspaces;
+    storedWorkspacesJson = JSON.stringify(persistedWorkspaces.value);
     return true;
   }
 
@@ -898,7 +913,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       }
 
       const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('workspaces');
-      await initStorage();
+      initStorage(resolvedBootstrapFile);
 
       let loaded = loadWorkspacesFromBootstrap(resolvedBootstrapFile);
 

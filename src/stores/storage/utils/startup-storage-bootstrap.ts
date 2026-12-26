@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import type { LazyStore } from '@tauri-apps/plugin-store';
 
 export type StartupStorageFileStatus = 'ready' | 'missing' | 'invalid' | 'error';
 
@@ -21,6 +22,8 @@ export interface StartupStorageBootstrap {
   userSettings: StartupStorageFileBootstrap;
   workspaces: StartupStorageFileBootstrap;
   userStats: StartupStorageFileBootstrap;
+  /** Without `data`, the store loads it itself. Here `ready` means that the file has values. */
+  lifetimeStats: StartupStorageFileBootstrap;
 }
 
 export type StartupStorageFileName = keyof StartupStorageBootstrap;
@@ -61,6 +64,21 @@ export async function getStartupStorageRecovery(): Promise<StartupStorageFileRec
   return null;
 }
 
+/**
+ * A file that is there but could not be read. The store plugin starts empty then, and its first
+ * save would write over the file, so it is not used in this session.
+ */
+export function isStartupStorageFileUnreadable(
+  bootstrapFile: StartupStorageFileBootstrap | null | undefined,
+): boolean {
+  if (bootstrapFile?.status !== 'error') {
+    return false;
+  }
+
+  console.error(`Changes are not saved, the file cannot be read: ${bootstrapFile.path}`, bootstrapFile.error);
+  return true;
+}
+
 export function getStartupStorageRecord(
   bootstrapFile: StartupStorageFileBootstrap | null | undefined,
 ): Record<string, unknown> | null {
@@ -69,6 +87,25 @@ export function getStartupStorageRecord(
   }
 
   return bootstrapFile.data ?? null;
+}
+
+/**
+ * The store plugin starts empty when its own read of the file fails, and its next save would keep
+ * only the values set since. It gets the values of the start then.
+ */
+export async function fillEmptyStorage(
+  storage: Pick<LazyStore, 'length' | 'set'>,
+  bootstrapFile: StartupStorageFileBootstrap | null | undefined,
+) {
+  const entries = Object.entries(getStartupStorageRecord(bootstrapFile) ?? {});
+
+  if (entries.length === 0 || await storage.length() > 0) {
+    return;
+  }
+
+  for (const [key, value] of entries) {
+    await storage.set(key, value);
+  }
 }
 
 export function canUseStartupStorageFastPath(

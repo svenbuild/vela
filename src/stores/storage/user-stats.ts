@@ -20,8 +20,10 @@ import type {
 import { DEFAULT_USER_STATS } from '@/types/user-stats';
 import {
   canUseStartupStorageFastPath,
+  fillEmptyStorage,
   getStartupStorageFile,
   getStartupStorageRecord,
+  isStartupStorageFileUnreadable,
   type StartupStorageFileBootstrap,
 } from './utils/startup-storage-bootstrap';
 import { i18n } from '@/localization';
@@ -72,13 +74,14 @@ export const useUserStatsStore = defineStore('userStats', () => {
     return [...userStats.value.frequentItems].sort((itemA, itemB) => itemB.openCount - itemA.openCount);
   });
 
-  async function initStorage() {
+  async function initStorage(bootstrapFile?: StartupStorageFileBootstrap) {
     try {
-      if (!userStatsStorage.value) {
-        userStatsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataStatsPath);
-        await userStatsStorage.value.save();
+      if (!userStatsStorage.value && !isStartupStorageFileUnreadable(bootstrapFile)) {
+        const storage = new LazyStore(userPathsStore.customPaths.appUserDataStatsPath);
+        await fillEmptyStorage(storage, bootstrapFile);
+        userStatsStorage.value = storage;
         // Registered before the first write, so every own write's echo is heard
-        await listenForStatsChangesOfOtherWindows(userStatsStorage.value);
+        await listenForStatsChangesOfOtherWindows(storage);
       }
     }
     catch (error) {
@@ -738,7 +741,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userStats');
-    await initStorage();
+    await initStorage(resolvedBootstrapFile);
     const loadedFromBootstrap = await loadStatsFromBootstrap(resolvedBootstrapFile);
 
     if (!loadedFromBootstrap) {
